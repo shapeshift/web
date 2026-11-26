@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { getAssetService, initAssetService } from './AssetService'
@@ -79,6 +80,12 @@ vi.mock('axios', () => {
       get: mockGet,
     },
   }
+})
+
+// The asset data is fetched with fetch(), answered by the same mocked responses as axios
+vi.stubGlobal('fetch', async (url: string) => {
+  const { data } = await axios.get(url)
+  return { ok: true, status: 200, json: () => Promise.resolve(data) }
 })
 
 beforeAll(async () => {

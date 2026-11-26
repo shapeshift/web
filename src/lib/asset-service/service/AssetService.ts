@@ -89,6 +89,10 @@ class _AssetService {
       } else {
         // Browser environment - fetch with cache-busting hash
         const manifest = await (async () => {
+          const assetData = import.meta.env.VITE_ASSET_DATA_HASH
+          const relatedAssetIndex = import.meta.env.VITE_RELATED_ASSET_INDEX_HASH
+          if (assetData && relatedAssetIndex) return { assetData, relatedAssetIndex }
+
           try {
             const { data } = await axios.get<{ assetData: string; relatedAssetIndex: string }>(
               '/generated/asset-manifest.json',
@@ -106,12 +110,17 @@ class _AssetService {
           ? `${commitHash}:${manifest.assetData}:${manifest.relatedAssetIndex}`
           : undefined
 
-        const [{ data: assetData }, { data: relatedData }] = await Promise.all([
-          axios.get(`/generated/generatedAssetData.json?v=${manifest.assetData}`),
-          axios.get(`/generated/relatedAssetIndex.json?v=${manifest.relatedAssetIndex}`),
-        ])
+        // fetch() rather than axios, so builds reuse the responses index.html preloads
+        const fetchGeneratedJson = async (url: string) => {
+          const response = await fetch(url)
+          if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`)
+          return response.json()
+        }
 
-        return [assetData, relatedData]
+        return Promise.all([
+          fetchGeneratedJson(`/generated/generatedAssetData.json?v=${manifest.assetData}`),
+          fetchGeneratedJson(`/generated/relatedAssetIndex.json?v=${manifest.relatedAssetIndex}`),
+        ])
       }
     })()
 

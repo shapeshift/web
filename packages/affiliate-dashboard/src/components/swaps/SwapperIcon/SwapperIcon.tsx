@@ -18,6 +18,7 @@ import NearIntentsIcon from './near-intents-icon.png'
 import PanoraIcon from './panora-icon.png'
 import PortalsIcon from './portals-icon.png'
 import RelayIcon from './relay-icon.svg'
+import RiftIcon from './rift-icon.png'
 import StonfiIcon from './stonfi-icon.png'
 import SunioIcon from './sunio-icon.png'
 import SymbiosisIcon from './symbiosis-icon.png'
@@ -46,6 +47,7 @@ const icons: Record<string, string> = {
   'BOB Gateway': BobGatewayIcon,
   Symbiosis: SymbiosisIcon,
   Panora: PanoraIcon,
+  Rift: RiftIcon,
 }
 
 interface SwapperIconProps {

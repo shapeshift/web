@@ -17,6 +17,7 @@ import { nearIntentsApi, nearIntentsSwapper } from './swappers/NearIntentsSwappe
 import { panoraApi, panoraSwapper } from './swappers/PanoraSwapper'
 import { portalsApi, portalsSwapper } from './swappers/PortalsSwapper'
 import { relayApi, relaySwapper } from './swappers/RelaySwapper'
+import { riftApi, riftSwapper } from './swappers/RiftSwapper'
 import { stonfiApi, stonfiSwapper } from './swappers/StonfiSwapper'
 import { sunioApi, sunioSwapper } from './swappers/SunioSwapper'
 import { symbiosisApi, symbiosisSwapper } from './swappers/SymbiosisSwapper'
@@ -124,6 +125,10 @@ export const swappers: Record<SwapperName, (SwapperApi & Swapper) | undefined> =
     ...panoraSwapper,
     ...panoraApi,
   },
+  [SwapperName.Rift]: {
+    ...riftSwapper,
+    ...riftApi,
+  },
   [SwapperName.Test]: undefined,
 }
 
@@ -157,6 +162,7 @@ export const getDefaultSlippageDecimalPercentageForSwapper = (
     case SwapperName.Bebop:
     case SwapperName.Fynd:
     case SwapperName.KyberSwap:
+    case SwapperName.Rift:
     case SwapperName.Test:
       return DEFAULT_SLIPPAGE_DECIMAL_PERCENTAGE
     case SwapperName.CowSwap:

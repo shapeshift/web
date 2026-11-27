@@ -25,6 +25,7 @@ export const isCrossAccountTradeSupported = (swapperName: SwapperName) => {
     case SwapperName.Symbiosis:
     case SwapperName.Fynd:
     case SwapperName.KyberSwap:
+    case SwapperName.Rift:
       return true
     case SwapperName.Zrx:
     case SwapperName.CowSwap:
@@ -65,6 +66,7 @@ export const getEnabledSwappers = (
     BobGatewaySwap,
     SymbiosisSwap,
     PanoraSwap,
+    RiftSwap,
   }: FeatureFlags,
   isCrossAccountTrade: boolean,
   walletName?: string,
@@ -138,6 +140,8 @@ export const getEnabledSwappers = (
       !isLedgerTronSell,
     [SwapperName.Panora]:
       PanoraSwap && (!isCrossAccountTrade || isCrossAccountTradeSupported(SwapperName.Panora)),
+    [SwapperName.Rift]:
+      RiftSwap && (!isCrossAccountTrade || isCrossAccountTradeSupported(SwapperName.Rift)),
     [SwapperName.Test]: false,
   }
 }

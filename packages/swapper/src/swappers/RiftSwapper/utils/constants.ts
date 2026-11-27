@@ -5,9 +5,29 @@ export const RIFT_CHAINS = {
   [KnownChainIds.EthereumMainnet]: 'evm:1',
   [KnownChainIds.ArbitrumMainnet]: 'evm:42161',
   [KnownChainIds.BaseMainnet]: 'evm:8453',
+  [KnownChainIds.BnbSmartChainMainnet]: 'evm:56',
+  [KnownChainIds.PolygonMainnet]: 'evm:137',
+  [KnownChainIds.GnosisMainnet]: 'evm:100',
+  [KnownChainIds.InkMainnet]: 'evm:57073',
+  [KnownChainIds.MantleMainnet]: 'evm:5000',
+  [KnownChainIds.PlasmaMainnet]: 'evm:9745',
 } as const
 
 export type RiftSupportedChainId = keyof typeof RIFT_CHAINS
+
+// Rift's `.eth` is bridged WETH on chains whose gas coin is not ETH
+export const RIFT_NATIVE_ASSETS: Record<RiftSupportedChainId, string> = {
+  [KnownChainIds.BitcoinMainnet]: 'bitcoin.btc',
+  [KnownChainIds.EthereumMainnet]: 'evm:1.eth',
+  [KnownChainIds.ArbitrumMainnet]: 'evm:42161.eth',
+  [KnownChainIds.BaseMainnet]: 'evm:8453.eth',
+  [KnownChainIds.BnbSmartChainMainnet]: 'evm:56.bnb',
+  [KnownChainIds.PolygonMainnet]: 'evm:137.pol',
+  [KnownChainIds.GnosisMainnet]: 'evm:100.xdai',
+  [KnownChainIds.InkMainnet]: 'evm:57073.eth',
+  [KnownChainIds.MantleMainnet]: 'evm:5000.mnt',
+  [KnownChainIds.PlasmaMainnet]: 'evm:9745.xpl',
+}
 
 export const RIFT_MAX_FEE_BPS = 1000
 

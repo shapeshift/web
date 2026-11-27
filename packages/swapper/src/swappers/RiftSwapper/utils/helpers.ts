@@ -24,7 +24,7 @@ import type {
   RiftQuoteResponse,
 } from '../types'
 import type { RiftSupportedChainId } from './constants'
-import { RIFT_CHAINS, RIFT_MAX_FEE_BPS, RiftStatusMessage } from './constants'
+import { RIFT_CHAINS, RIFT_MAX_FEE_BPS, RIFT_NATIVE_ASSETS, RiftStatusMessage } from './constants'
 
 type RiftChainIds = { sellChainId: RiftSupportedChainId; buyChainId: RiftSupportedChainId }
 
@@ -73,8 +73,9 @@ export const assertValidTrade = ({
 }
 
 export const toRiftAsset = (chainId: RiftSupportedChainId, assetId: AssetId): string => {
-  if (chainId === KnownChainIds.BitcoinMainnet) return `${RIFT_CHAINS[chainId]}.btc`
-  if (isNativeEvmAsset(assetId)) return `${RIFT_CHAINS[chainId]}.eth`
+  if (chainId === KnownChainIds.BitcoinMainnet || isNativeEvmAsset(assetId)) {
+    return RIFT_NATIVE_ASSETS[chainId]
+  }
 
   return `${RIFT_CHAINS[chainId]}.${fromAssetId(assetId).assetReference}`
 }

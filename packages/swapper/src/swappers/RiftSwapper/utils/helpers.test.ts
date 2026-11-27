@@ -1,3 +1,10 @@
+import {
+  arbitrumAssetId,
+  bscAssetId,
+  btcAssetId,
+  polygonAssetId,
+  usdcOnArbitrumOneAssetId,
+} from '@shapeshiftoss/caip'
 import { KnownChainIds } from '@shapeshiftoss/types'
 import { TxStatus } from '@shapeshiftoss/unchained-client'
 import { DAO_TREASURY_BASE, DAO_TREASURY_BITCOIN } from '@shapeshiftoss/utils'
@@ -5,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TradeQuoteError } from '../../../types'
 import type { RiftDeliveryStep, RiftOrderResponse, RiftQuoteResponse } from '../types'
-import { getRiftDelivery, getRiftFeeParams, getRiftTradeStatus } from './helpers'
+import { getRiftDelivery, getRiftFeeParams, getRiftTradeStatus, toRiftAsset } from './helpers'
 
 const DELIVERY: RiftDeliveryStep = {
   type: 'delivery',
@@ -61,6 +68,21 @@ const ORDER: RiftOrderResponse = {
 
 const DEPOSIT_TX = 'a551cbbd63eb73e47f4fa356cba1cde24db23702c7490de67d19266d714d763c'
 const PAYOUT_TX = '0x9626b0f92d41d6cac47e30e50c95c49ec90b5b8ccd19c83c2b680ef28d6fecdf'
+
+describe('toRiftAsset', () => {
+  it('maps each native gas coin to its own Rift asset, not bridged WETH', () => {
+    expect(toRiftAsset(KnownChainIds.ArbitrumMainnet, arbitrumAssetId)).toBe('evm:42161.eth')
+    expect(toRiftAsset(KnownChainIds.BnbSmartChainMainnet, bscAssetId)).toBe('evm:56.bnb')
+    expect(toRiftAsset(KnownChainIds.PolygonMainnet, polygonAssetId)).toBe('evm:137.pol')
+    expect(toRiftAsset(KnownChainIds.BitcoinMainnet, btcAssetId)).toBe('bitcoin.btc')
+  })
+
+  it('maps a token to its contract on its chain', () => {
+    expect(toRiftAsset(KnownChainIds.ArbitrumMainnet, usdcOnArbitrumOneAssetId)).toBe(
+      'evm:42161.0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+    )
+  })
+})
 
 describe('getRiftFeeParams', () => {
   it('omits the fee for a fee-free swap', () => {

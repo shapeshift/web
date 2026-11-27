@@ -3,6 +3,7 @@ import { bnOrZero } from '@shapeshiftoss/chain-adapters'
 import type { AmountDisplayMeta, SwapSource } from '@shapeshiftoss/swapper'
 import {
   MAYACHAIN_STREAM_SWAP_SOURCE,
+  SwapperName,
   THORCHAIN_LONGTAIL_STREAMING_SWAP_SOURCE,
   THORCHAIN_STREAM_SWAP_SOURCE,
 } from '@shapeshiftoss/swapper'
@@ -50,7 +51,8 @@ export const MaxSlippage: React.FC<MaxSlippageProps> = ({
     () =>
       swapSource === THORCHAIN_STREAM_SWAP_SOURCE ||
       swapSource === THORCHAIN_LONGTAIL_STREAMING_SWAP_SOURCE ||
-      swapSource === MAYACHAIN_STREAM_SWAP_SOURCE,
+      swapSource === MAYACHAIN_STREAM_SWAP_SOURCE ||
+      swapSource === SwapperName.Rift,
     [swapSource],
   )
   const userSlippagePercentage = useAppSelector(selectUserSlippagePercentage)

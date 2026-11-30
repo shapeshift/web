@@ -50,6 +50,7 @@ export type RelayRequestData = {
 export type RelayRequest = {
   id?: string
   status?: RelayStatus['status']
+  supersededByRequestId?: string | null
   depositAddress?: { depositTxHash?: string | null } | null
   data?: RelayRequestData
 }

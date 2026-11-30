@@ -53,15 +53,17 @@ export const fetchRelayRequestIdByDepositAddress = async (
   config: SwapperConfig,
 ): Promise<Result<string | undefined, SwapErrorRight>> => {
   const maybeResponse = await relayService.get<{ requests?: RelayRequest[] }>(
-    `${config.VITE_RELAY_API_URL}/requests/v3?depositAddress=${depositAddress}&sortBy=updatedAt&sortDirection=desc&limit=20`,
+    `${config.VITE_RELAY_API_URL}/requests/v3?depositAddress=${depositAddress}&depositTxHash=${txHash}`,
     getRelayRequestConfig(config),
   )
 
-  // An open address can hold several deposits, keep the request funded by this tx
+  // A requote leaves our deposit tx on the superseded quote request too, match the one relay fills
   return maybeResponse.map(
     ({ data }) =>
       data.requests?.find(
-        request => request.depositAddress?.depositTxHash?.toLowerCase() === txHash.toLowerCase(),
+        request =>
+          !request.supersededByRequestId &&
+          request.depositAddress?.depositTxHash?.toLowerCase() === txHash.toLowerCase(),
       )?.id,
   )
 }

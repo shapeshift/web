@@ -1,6 +1,5 @@
 import type { AddEthereumChainParameter, ETHSignedMessage } from '@shapeshiftoss/hdwallet-core'
 import * as core from '@shapeshiftoss/hdwallet-core'
-import { ethErrors, serializeError } from 'eth-rpc-errors'
 import { isHexString } from 'ethers/lib/utils'
 
 import type { VultisigEvmProvider } from './types'
@@ -126,44 +125,12 @@ export async function ethAddChain(
   evmProvider: VultisigEvmProvider,
   params: AddEthereumChainParameter,
 ): Promise<void> {
-  // at this point, we know that we're in the context of a valid Coinbase provider
-  await evmProvider?.request?.({ method: 'wallet_addEthereumChain', params: [params] })
+  await core.addEthereumChain(evmProvider, params)
 }
 
 export async function ethSwitchChain(
   evmProvider: VultisigEvmProvider,
   params: AddEthereumChainParameter,
 ): Promise<void> {
-  try {
-    // at this point, we know that we're in the context of a valid Coinbase provider
-    await evmProvider?.request?.({
-      method: 'wallet_switchEthereumChain',
-      params: [{ chainId: params.chainId }],
-    })
-  } catch (e: any) {
-    const error = serializeError(e)
-    if (error.code === -32603) {
-      try {
-        await ethAddChain(evmProvider, params)
-        return
-      } catch (addChainE: any) {
-        const addChainError = serializeError(addChainE)
-
-        if (addChainError.code === 4001) {
-          throw ethErrors.provider.userRejectedRequest()
-        }
-
-        throw (
-          (addChainError.data as { originalError?: unknown } | undefined)?.originalError ??
-          addChainError
-        )
-      }
-    }
-
-    if (error.code === 4001) {
-      throw ethErrors.provider.userRejectedRequest()
-    }
-
-    throw (error.data as { originalError?: unknown } | undefined)?.originalError ?? error
-  }
+  await core.switchEthereumChain(evmProvider, params)
 }

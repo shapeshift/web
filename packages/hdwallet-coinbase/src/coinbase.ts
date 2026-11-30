@@ -1,7 +1,6 @@
 import type { CoinbaseWalletProvider } from '@coinbase/wallet-sdk'
 import type { AddEthereumChainParameter, Address } from '@shapeshiftoss/hdwallet-core'
 import * as core from '@shapeshiftoss/hdwallet-core'
-import { ethErrors, serializeError } from 'eth-rpc-errors'
 
 import * as eth from './ethereum'
 
@@ -291,47 +290,13 @@ export class CoinbaseHDWallet implements core.HDWallet, core.ETHWallet {
   }
 
   public async ethAddChain(params: AddEthereumChainParameter): Promise<void> {
-    // at this point, we know that we're in the context of a valid Coinbase provider
-    await this.provider?.request({ method: 'wallet_addEthereumChain', params: [params] })
+    if (!this.provider) return
+    await core.addEthereumChain(this.provider, params)
   }
 
   public async ethSwitchChain(params: AddEthereumChainParameter): Promise<void> {
-    try {
-      // at this point, we know that we're in the context of a valid Coinbase provider
-      await this.provider?.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: params.chainId }],
-      })
-    } catch (e: any) {
-      const error = serializeError(e)
-      // https://docs.metamask.io/guide/ethereum-provider.html#errors
-      // Internal error, which in the case of wallet_switchEthereumChain call means the chain isn't currently added to the wallet
-      if (error.code === -32603) {
-        // We only support Avalanche C-Chain currently. It is supported natively in XDEFI, and unsupported in Tally, both with no capabilities to add a new chain
-        // TODO(gomes): Find a better home for these. When that's done, we'll want to call ethSwitchChain with (params: AddEthereumChainParameter) instead
-        try {
-          await this.ethAddChain(params)
-          return
-        } catch (addChainE: any) {
-          const addChainError = serializeError(addChainE)
-
-          if (addChainError.code === 4001) {
-            throw ethErrors.provider.userRejectedRequest()
-          }
-
-          throw (
-            (addChainError.data as { originalError?: unknown } | undefined)?.originalError ??
-            addChainError
-          )
-        }
-      }
-
-      if (error.code === 4001) {
-        throw ethErrors.provider.userRejectedRequest()
-      }
-
-      throw (error.data as { originalError?: unknown } | undefined)?.originalError ?? error
-    }
+    if (!this.provider) return
+    await core.switchEthereumChain(this.provider, params)
   }
 
   public async ethSupportsSecureTransfer(): Promise<boolean> {

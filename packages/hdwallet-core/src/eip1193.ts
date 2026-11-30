@@ -12,11 +12,14 @@ export type ProviderError = { code: number; message: string }
 
 export const unwrapProviderError = (error: unknown): ProviderError => {
   const serializedError = serializeError(error)
-  const originalError = (serializedError.data as { originalError?: { code?: unknown } } | undefined)
-    ?.originalError
+  const originalError = (
+    serializedError.data as { originalError?: { code?: unknown; message?: unknown } } | undefined
+  )?.originalError
   const code = typeof originalError?.code === 'number' ? originalError.code : serializedError.code
-  // originalError is a shallow copy that drops an Error's non-enumerable message, so take it from the serialized error
-  return { code, message: serializedError.message }
+  // A shallow-copied Error loses its non-enumerable message, so fall back to the serialized one
+  const message =
+    typeof originalError?.message === 'string' ? originalError.message : serializedError.message
+  return { code, message }
 }
 
 const toSwitchChainError = (providerError: ProviderError) =>

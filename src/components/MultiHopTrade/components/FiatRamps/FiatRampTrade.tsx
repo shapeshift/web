@@ -476,7 +476,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
   }, [selectedQuote?.providerLogo])
 
   const rateValue = useMemo(() => {
-    if (!selectedQuote?.rate) return '1'
+    if (!selectedQuote?.rate) return
 
     // For buy operations, invert the rate to show "1 BTC = $X" instead of "1 USD = X BTC"
     if (direction === FiatRampAction.Buy) {

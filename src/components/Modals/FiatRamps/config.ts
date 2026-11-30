@@ -1,32 +1,23 @@
 import type { AssetId } from '@shapeshiftoss/caip'
 import { adapters, fromAssetId, gnosisChainId } from '@shapeshiftoss/caip'
 
-import { createBanxaUrl, getSupportedBanxaFiatCurrencies } from './fiatRampProviders/banxa'
+import { createBanxaUrl } from './fiatRampProviders/banxa'
 import {
   createCoinbaseUrl,
+  getCoinbaseQuote,
   getCoinbaseSupportedAssets,
-  getSupportedCoinbaseFiatCurrencies,
 } from './fiatRampProviders/coinbase'
 import {
   createMtPelerinUrl,
   getMtPelerinAssets,
-  getMtPelerinFiatCurrencies,
   getMtPelerinQuote,
 } from './fiatRampProviders/mtpelerin'
 import { createOnRamperUrl, getOnRamperAssets } from './fiatRampProviders/onramper'
-import { SUPPORTED_ONRAMPER_FIAT_CURRENCIES } from './fiatRampProviders/onramper/constants'
 import type { CreateUrlProps } from './types'
 
-import banxaLogo from '@/assets/banxa.png'
-import CoinbaseLogo from '@/assets/coinbase-logo.svg'
-import MtPelerinLogo from '@/assets/mtpelerin.png'
-import OnRamperLogo from '@/assets/onramper-logo.svg'
 import { getBanxaQuote } from '@/components/Modals/FiatRamps/fiatRampProviders/banxa/utils'
 import { getOnramperQuote } from '@/components/Modals/FiatRamps/fiatRampProviders/onramper/utils'
-import type { CommonFiatCurrencies, FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
-import type { FeatureFlags } from '@/state/slices/preferencesSlice/preferencesSlice'
-
-export const usdcAssetId: AssetId = 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
+import type { FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
 
 export type RampQuote = {
   id: string
@@ -34,8 +25,8 @@ export type RampQuote = {
   providerLogo?: string
   fiatFee?: string
   networkFee?: string
-  rate: string
-  amount: string
+  rate?: string
+  amount?: string
   isBestRate?: boolean
   isCreditCard?: boolean
   isBankTransfer?: boolean
@@ -53,21 +44,9 @@ export type GetQuotesArgs = {
 
 export interface SupportedFiatRampConfig {
   id: FiatRamp
-  // key of translation jsons, will be used to show the provider name in the list
-  label: string
-  // key of translation jsons, will be used to show the provider info in the list
-  info?: string
-  // array of keys of translation jsons, will be used to show the tags in the list
-  tags?: string[]
-  logo: string
-  // manul sort of the ramps
-  order: number
-  isActive: (featureFlags: FeatureFlags) => boolean
   getBuyAndSellList: () => Promise<[AssetId[], AssetId[]]>
-  getSupportedFiatList: () => CommonFiatCurrencies[]
-  getQuotes?: (args: GetQuotesArgs) => Promise<RampQuote | null>
+  getQuotes: (args: GetQuotesArgs) => Promise<RampQuote | null>
   onSubmit: (args: CreateUrlProps) => Promise<string | undefined>
-  minimumSellThreshold?: number
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -78,30 +57,18 @@ export type SupportedFiatRamp = Record<FiatRamp, SupportedFiatRampConfig>
 export const supportedFiatRamps: SupportedFiatRamp = {
   Coinbase: {
     id: 'Coinbase',
-    label: 'fiatRamps.coinbase',
-    logo: CoinbaseLogo,
-    order: 3,
     getBuyAndSellList: () => {
       const buyList = getCoinbaseSupportedAssets().buy
       const sellList = getCoinbaseSupportedAssets().sell
       return Promise.resolve([buyList, sellList])
     },
-    getSupportedFiatList: () => getSupportedCoinbaseFiatCurrencies(),
+    getQuotes: getCoinbaseQuote,
     onSubmit: props => {
       return Promise.resolve(createCoinbaseUrl(props))
     },
-    isActive: () => true,
-    minimumSellThreshold: 0,
   },
   OnRamper: {
     id: 'OnRamper',
-    label: 'fiatRamps.onRamper',
-    info: 'fiatRamps.onramperWalletVerification',
-    tags: ['Aggregator'],
-    logo: OnRamperLogo,
-    isActive: () => true,
-    minimumSellThreshold: 0,
-    order: 3,
     getBuyAndSellList: async () => {
       const buyAndSellAssetIds = await getOnRamperAssets()
       // Gnosis network is listed in supported assets, but is not currently working (pending support ticket response)
@@ -110,23 +77,16 @@ export const supportedFiatRamps: SupportedFiatRamp = {
       )
       return [filteredBuyAndSellAssetIds, filteredBuyAndSellAssetIds]
     },
-    getSupportedFiatList: () => SUPPORTED_ONRAMPER_FIAT_CURRENCIES,
     getQuotes: getOnramperQuote,
     onSubmit: createOnRamperUrl,
   },
   Banxa: {
     id: 'Banxa',
-    label: 'fiatRamps.banxa',
-    logo: banxaLogo,
-    isActive: () => true,
-    minimumSellThreshold: 50,
-    order: 2,
     getBuyAndSellList: () => {
       const buyAssetIds = adapters.getSupportedBanxaAssets().map(({ assetId }) => assetId)
       const sellAssetIds = adapters.getSupportedBanxaSellAssets()
       return Promise.resolve([buyAssetIds, sellAssetIds])
     },
-    getSupportedFiatList: () => getSupportedBanxaFiatCurrencies(),
     getQuotes: getBanxaQuote,
     onSubmit: props => {
       try {
@@ -140,20 +100,10 @@ export const supportedFiatRamps: SupportedFiatRamp = {
   },
   MtPelerin: {
     id: 'MtPelerin',
-    label: 'fiatRamps.mtPelerin',
-    tags: ['fiatRamps.noKYC', 'fiatRamps.nonUS'],
-    logo: MtPelerinLogo,
-    order: 5,
-    isActive: () => true,
-    // https://developers.mtpelerin.com/service-information/pricing-and-limits#limits-2
-    // 50 CHF is currently equivalent to 51.72 USD
-    // note that Mt Pelerin has a minimum of 50 CHF, and our fiat balance is denoted in USD
-    minimumSellThreshold: 55,
     getBuyAndSellList: async () => {
       const buyAndSellAssetIds = await getMtPelerinAssets()
       return [buyAndSellAssetIds, buyAndSellAssetIds]
     },
-    getSupportedFiatList: () => getMtPelerinFiatCurrencies(),
     getQuotes: getMtPelerinQuote,
     onSubmit: props => {
       try {

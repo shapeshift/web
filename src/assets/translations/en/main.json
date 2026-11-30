@@ -495,21 +495,15 @@
     }
   },
   "fiatRamps": {
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "OnRamper",
-    "coinbase": "Coinbase",
     "buy": "Buy",
     "sell": "Sell",
-    "noKYC": "NO KYC",
-    "nonUS": "NON-US",
     "previewPurchase": "Preview Purchase",
     "previewSale": "Preview Sale",
-    "onramperWalletVerification": "A wallet signature is required to authorize checkout. It does not send a transaction.",
     "onramperWalletChanged": "Your wallet changed. Start checkout again with the selected wallet.",
     "onramperWalletUnsupported": "Onramper checkout currently requires an EVM wallet that supports message signing.",
     "onramperWalletMismatch": "Use a checkout destination controlled by your selected wallet.",
-    "onramperCheckoutFailed": "Onramper checkout could not be authorized. Check that your wallet is connected and try again."
+    "onramperCheckoutFailed": "Onramper checkout could not be authorized. Check that your wallet is connected and try again.",
+    "priceShownByProvider": "Price shown on %{provider}"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",

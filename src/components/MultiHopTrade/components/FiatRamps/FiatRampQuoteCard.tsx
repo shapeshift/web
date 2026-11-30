@@ -10,6 +10,7 @@ import { AssetIcon } from '@/components/AssetIcon'
 import type { RampQuote } from '@/components/Modals/FiatRamps/config'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
 import { FiatRampBadges } from '@/components/MultiHopTrade/components/FiatRamps/FiatRampBadges'
+import { Text } from '@/components/Text'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import type { FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
 import { marketData } from '@/state/slices/marketDataSlice/marketDataSlice'
@@ -50,6 +51,8 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     )
 
     const fiatMarketData = useAppSelector(marketData.selectors.selectFiatMarketData)
+
+    const isPricedByProvider = quote.amount === undefined
 
     const buyAmountUserCurrency = useMemo(() => {
       return bnOrZero(quote.amount)
@@ -123,6 +126,15 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     }, [isBestRate])
 
     const amounts = useMemo(() => {
+      if (isPricedByProvider) {
+        return (
+          <Text
+            color='text.subtle'
+            translation={['fiatRamps.priceShownByProvider', { provider: quote.provider }]}
+          />
+        )
+      }
+
       if (direction === FiatRampAction.Buy) {
         return (
           <>
@@ -166,7 +178,9 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
       buyFiatCurrency,
       direction,
       fiatAmountDisplay,
+      isPricedByProvider,
       quote.amount,
+      quote.provider,
       buyAmountCryptoPrecision,
     ])
 
@@ -191,7 +205,7 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     }, [quote, amounts])
 
     const isDisabled = isLoading
-    const isActionable = bnOrZero(quote.rate).gt(0)
+    const isActionable = isPricedByProvider || bnOrZero(quote.rate).gt(0)
 
     return (
       <TradeQuoteCard

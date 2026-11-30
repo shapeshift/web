@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import { memo } from 'react'
 
-import { SparkLine } from '@/pages/Buy/components/Sparkline'
+import { SparkLine } from '@/components/Sparkline/Sparkline'
 
 type SparkLineCellProps = {
   assetId: string

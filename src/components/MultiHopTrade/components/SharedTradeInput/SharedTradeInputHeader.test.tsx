@@ -21,7 +21,7 @@ describe('SharedTradeInputHeader route changes', () => {
       <ChakraProvider>
         <I18n locale='en' messages={messages}>
           <Card>
-            <SharedTradeInputHeader initialTab={tab} onChangeTab={onChangeTab} />
+            <SharedTradeInputHeader selectedTab={tab} onChangeTab={onChangeTab} />
           </Card>
         </I18n>
       </ChakraProvider>

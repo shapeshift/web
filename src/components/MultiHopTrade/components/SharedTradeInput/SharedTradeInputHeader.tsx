@@ -46,7 +46,7 @@ const ToggleSwitcher: React.FC<ToggleSwitcherProps> = ({ label, onClick }) => (
 )
 
 type SharedTradeInputHeaderProps = {
-  initialTab: TradeInputTab
+  selectedTab: TradeInputTab
   isStandalone?: boolean
   rightContent?: JSX.Element
   onChangeTab: (newTab: TradeInputTab) => void
@@ -69,13 +69,12 @@ const cardMarginTop = {
 }
 
 export const SharedTradeInputHeader = ({
-  initialTab,
+  selectedTab,
   rightContent,
   onChangeTab,
   isStandalone,
 }: SharedTradeInputHeaderProps) => {
   const translate = useTranslate()
-  const selectedTab = initialTab
   const activeTextColor = useColorModeValue('black', 'white')
   const activeBgColor = useColorModeValue('blackAlpha.50', 'whiteAlpha.50')
 
@@ -102,40 +101,33 @@ export const SharedTradeInputHeader = ({
       : translate('fiatRamps.buy')
   }, [selectedTab, translate])
 
-  const handleChangeTab = useCallback(
-    (newTab: TradeInputTab) => {
-      onChangeTab(newTab)
-    },
-    [onChangeTab],
-  )
-
   const handleClickTrade = useCallback(() => {
-    handleChangeTab(TradeInputTab.Trade)
-  }, [handleChangeTab])
+    onChangeTab(TradeInputTab.Trade)
+  }, [onChangeTab])
 
   const handleToggleOrderType = useCallback(() => {
     if (selectedTab === TradeInputTab.LimitOrder) {
-      handleChangeTab(TradeInputTab.Trade)
+      onChangeTab(TradeInputTab.Trade)
     } else {
-      handleChangeTab(TradeInputTab.LimitOrder)
+      onChangeTab(TradeInputTab.LimitOrder)
     }
-  }, [selectedTab, handleChangeTab])
+  }, [selectedTab, onChangeTab])
 
   const handleClickBuyFiat = useCallback(() => {
-    handleChangeTab(TradeInputTab.BuyFiat)
-  }, [handleChangeTab])
+    onChangeTab(TradeInputTab.BuyFiat)
+  }, [onChangeTab])
 
   const handleToggleBuySell = useCallback(() => {
     if (selectedTab === TradeInputTab.SellFiat) {
-      handleChangeTab(TradeInputTab.BuyFiat)
+      onChangeTab(TradeInputTab.BuyFiat)
     } else {
-      handleChangeTab(TradeInputTab.SellFiat)
+      onChangeTab(TradeInputTab.SellFiat)
     }
-  }, [selectedTab, handleChangeTab])
+  }, [selectedTab, onChangeTab])
 
   const handleClickEarn = useCallback(() => {
-    handleChangeTab(TradeInputTab.Earn)
-  }, [handleChangeTab])
+    onChangeTab(TradeInputTab.Earn)
+  }, [onChangeTab])
 
   return (
     <CardHeader

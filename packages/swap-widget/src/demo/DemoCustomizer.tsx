@@ -274,14 +274,13 @@ ${formatColors(lightColors, 'light')}
         </a>
       </div>
 
-      <div className='demo-customizer-tabs' role='tablist'>
+      <div className='demo-customizer-tabs'>
         {CUSTOMIZER_TABS.map(tab => (
           <button
             key={tab.id}
             className={`demo-customizer-tab${activeTab === tab.id ? ' active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
-            role='tab'
-            aria-selected={activeTab === tab.id}
+            aria-pressed={activeTab === tab.id}
             type='button'
           >
             {tab.label}

@@ -319,11 +319,10 @@ export class CoinbaseHDWallet implements core.HDWallet, core.ETHWallet {
             throw ethErrors.provider.userRejectedRequest()
           }
 
-          throw (addChainError.data as any).originalError as {
-            code: number
-            message: string
-            stack: string
-          }
+          throw (
+            (addChainError.data as { originalError?: unknown } | undefined)?.originalError ??
+            addChainError
+          )
         }
       }
 
@@ -331,11 +330,7 @@ export class CoinbaseHDWallet implements core.HDWallet, core.ETHWallet {
         throw ethErrors.provider.userRejectedRequest()
       }
 
-      throw (error.data as any).originalError as {
-        code: number
-        message: string
-        stack: string
-      }
+      throw (error.data as { originalError?: unknown } | undefined)?.originalError ?? error
     }
   }
 

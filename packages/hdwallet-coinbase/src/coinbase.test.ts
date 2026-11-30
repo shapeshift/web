@@ -168,3 +168,58 @@ describe('CoinbaseHDWallet', () => {
     ).toEqual(null)
   })
 })
+
+describe('EVM network switching errors', () => {
+  const params: core.AddEthereumChainParameter = {
+    chainId: '0xdef1',
+    chainName: 'Ink',
+    rpcUrls: ['https://rpc-gel.inkonchain.com'],
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  }
+  it.each([4902, -32603])('adds an unknown chain for error %s', async code => {
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce({ code, message: 'Unknown chain' })
+      .mockResolvedValueOnce(null)
+    const wallet = new CoinbaseHDWallet({ request } as unknown as ConstructorParameters<
+      typeof CoinbaseHDWallet
+    >[0])
+    await wallet.ethSwitchChain(params)
+    expect(request).toHaveBeenNthCalledWith(2, {
+      method: 'wallet_addEthereumChain',
+      params: [params],
+    })
+  })
+  it('preserves switch failures without nested error data', async () => {
+    const request = vi.fn().mockRejectedValue({ code: 4200, message: 'Unsupported method' })
+    const wallet = new CoinbaseHDWallet({ request } as unknown as ConstructorParameters<
+      typeof CoinbaseHDWallet
+    >[0])
+    await expect(wallet.ethSwitchChain(params)).rejects.toMatchObject({
+      code: 4200,
+      message: 'Unsupported method',
+    })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+  it('preserves add-chain failures without nested error data', async () => {
+    const request = vi
+      .fn()
+      .mockRejectedValueOnce({ code: 4902, message: 'Unknown chain' })
+      .mockRejectedValueOnce({ code: 4200, message: 'Cannot add chain' })
+    const wallet = new CoinbaseHDWallet({ request } as unknown as ConstructorParameters<
+      typeof CoinbaseHDWallet
+    >[0])
+    await expect(wallet.ethSwitchChain(params)).rejects.toMatchObject({
+      code: 4200,
+      message: 'Cannot add chain',
+    })
+  })
+  it('keeps user rejection as error 4001', async () => {
+    const request = vi.fn().mockRejectedValue({ code: 4001, message: 'User rejected' })
+    const wallet = new CoinbaseHDWallet({ request } as unknown as ConstructorParameters<
+      typeof CoinbaseHDWallet
+    >[0])
+    await expect(wallet.ethSwitchChain(params)).rejects.toMatchObject({ code: 4001 })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+})

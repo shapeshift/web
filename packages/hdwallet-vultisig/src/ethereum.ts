@@ -153,11 +153,10 @@ export async function ethSwitchChain(
           throw ethErrors.provider.userRejectedRequest()
         }
 
-        throw (addChainError.data as any).originalError as {
-          code: number
-          message: string
-          stack: string
-        }
+        throw (
+          (addChainError.data as { originalError?: unknown } | undefined)?.originalError ??
+          addChainError
+        )
       }
     }
 
@@ -165,10 +164,6 @@ export async function ethSwitchChain(
       throw ethErrors.provider.userRejectedRequest()
     }
 
-    throw (error.data as any).originalError as {
-      code: number
-      message: string
-      stack: string
-    }
+    throw (error.data as { originalError?: unknown } | undefined)?.originalError ?? error
   }
 }

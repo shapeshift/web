@@ -79,7 +79,6 @@ export const SharedTradeInputHeader = ({
   const activeBgColor = useColorModeValue('blackAlpha.50', 'whiteAlpha.50')
 
   const enableLimitOrders = useFeatureFlag('LimitOrders')
-  const enableSwapperFiatRamps = useFeatureFlag('SwapperFiatRamps')
   const enableEarnTab = useFeatureFlag('EarnTab')
 
   const isSwapOrLimit =
@@ -87,7 +86,7 @@ export const SharedTradeInputHeader = ({
   const isBuyOrSell =
     selectedTab === TradeInputTab.BuyFiat || selectedTab === TradeInputTab.SellFiat
   const showOrderTypeSwitcher = enableLimitOrders && !isStandalone && isSwapOrLimit
-  const showBuySellSwitcher = enableSwapperFiatRamps && !isStandalone && isBuyOrSell
+  const showBuySellSwitcher = !isStandalone && isBuyOrSell
 
   const orderTypeLabel = useMemo(() => {
     return selectedTab === TradeInputTab.LimitOrder
@@ -153,7 +152,7 @@ export const SharedTradeInputHeader = ({
             >
               {translate('navBar.swap')}
             </Heading>
-            {enableSwapperFiatRamps && !isStandalone && (
+            {!isStandalone && (
               <Heading
                 as='h5'
                 fontSize='md'
@@ -214,7 +213,7 @@ export const SharedTradeInputHeader = ({
             >
               {translate('navBar.swap')}
             </Box>
-            {enableSwapperFiatRamps && !isStandalone && (
+            {!isStandalone && (
               <Box
                 as='button'
                 px={6}

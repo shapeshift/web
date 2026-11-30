@@ -243,7 +243,6 @@ const validators = {
   VITE_PANORA_API_KEY: str(),
   VITE_AFFILIATE_REVENUE_URL: url(),
   VITE_FEATURE_LEDGER_READ_ONLY: bool({ default: false }),
-  VITE_FEATURE_SWAPPER_FIAT_RAMPS: bool({ default: false }),
   VITE_TENDERLY_ACCOUNT_SLUG: str(),
   VITE_TENDERLY_PROJECT_SLUG: str(),
   VITE_TENDERLY_API_KEY: str(),

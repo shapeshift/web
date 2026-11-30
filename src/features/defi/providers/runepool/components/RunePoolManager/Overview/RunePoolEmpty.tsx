@@ -17,11 +17,11 @@ import { useTranslate } from 'react-polyglot'
 import RunePoolTop from '@/assets/runepool-top.png'
 import { AssetIcon } from '@/components/AssetIcon'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
+import { useRampNavigation } from '@/components/MultiHopTrade/components/FiatRamps/hooks/useRampNavigation'
 import { RawText, Text } from '@/components/Text'
 import type { TextPropTypes } from '@/components/Text/Text'
 import { DefiModalContent } from '@/features/defi/components/DefiModal/DefiModalContent'
 import { EmptyOverview } from '@/features/defi/components/EmptyOverview/EmptyOverview'
-import { useModal } from '@/hooks/useModal/useModal'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import { selectSupportsFiatRampByAssetId } from '@/state/apis/fiatRamps/selectors'
 import {
@@ -42,7 +42,7 @@ const RUNEPOOL_ARTICLE_LINK =
 
 export const RunePoolEmpty = ({ assetId, onClick }: RunePoolEmptyProps) => {
   const translate = useTranslate()
-  const { open: openFiatRamp } = useModal('fiatRamps')
+  const { navigateToRamp } = useRampNavigation()
   const asset = useAppSelector(state => selectAssetById(state, assetId))
   const filter = useMemo(() => ({ assetId }), [assetId])
   const assetSupportsBuy = useAppSelector(s => selectSupportsFiatRampByAssetId(s, filter))
@@ -79,8 +79,8 @@ export const RunePoolEmpty = ({ assetId, onClick }: RunePoolEmptyProps) => {
   )
 
   const handleAssetBuyClick = useCallback(() => {
-    openFiatRamp({ assetId, fiatRampAction: FiatRampAction.Buy })
-  }, [assetId, openFiatRamp])
+    navigateToRamp({ action: FiatRampAction.Buy, assetId })
+  }, [assetId, navigateToRamp])
 
   const needAssetTranslation: TextPropTypes['translation'] = useMemo(
     () => ['common.needAsset', { asset: asset?.symbol }],

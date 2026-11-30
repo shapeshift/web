@@ -31,7 +31,6 @@ import { SwapWidget } from '../components/SwapWidget'
 import { elysium } from '../constants/viemChains'
 import { truncateAddress } from '../types'
 import { DemoCustomizer, useDemoTheme } from './DemoCustomizer'
-import { useIntegratorParams } from './useIntegratorParams'
 import { WidgetModal } from './WidgetModal'
 
 const PROJECT_ID = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
@@ -96,8 +95,6 @@ const ExternalDemoBody = ({ theme, setTheme }: ExternalDemoBodyProps) => {
   const themeState = useDemoTheme(theme)
   const { themeConfig, partnerCode, demoStyle, displayMode } = themeState
 
-  const integratorProps = useIntegratorParams()
-
   const handleSwapSuccess = useCallback((txHash: string) => {
     console.log('Swap successful:', txHash)
   }, [])
@@ -116,10 +113,9 @@ const ExternalDemoBody = ({ theme, setTheme }: ExternalDemoBodyProps) => {
         onSwapError={handleSwapError}
         showPoweredBy={true}
         showConnectButton={false}
-        {...integratorProps}
       />
     ),
-    [partnerCode, themeConfig, handleSwapSuccess, handleSwapError, integratorProps],
+    [partnerCode, themeConfig, handleSwapSuccess, handleSwapError],
   )
 
   return (

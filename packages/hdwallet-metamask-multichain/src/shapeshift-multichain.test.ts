@@ -253,16 +253,29 @@ describe('MetaMaskMultiChainHDWallet', () => {
       params: [addChainParams],
     })
   })
-  it('ethSwitchChain resolves when MetaMask errors after adding the chain', async () => {
-    wallet.provider = {
-      request: vi
-        .fn()
-        .mockRejectedValueOnce({ code: 4902, message: 'Unrecognized chain ID' })
-        .mockRejectedValueOnce({ code: -32603, message: 'n.find is not a function' }),
-    }
+  it.each([
+    ['unwrapped', { code: -32603, message: 'n.find is not a function' }],
+    [
+      'wrapped',
+      {
+        code: -32603,
+        message: 'Internal JSON-RPC error.',
+        data: { originalError: { code: -32603, message: 'n.find is not a function' } },
+      },
+    ],
+  ])(
+    'ethSwitchChain resolves when MetaMask errors after adding the chain (%s)',
+    async (_, addChainError) => {
+      wallet.provider = {
+        request: vi
+          .fn()
+          .mockRejectedValueOnce({ code: 4902, message: 'Unrecognized chain ID' })
+          .mockRejectedValueOnce(addChainError),
+      }
 
-    await expect(wallet.ethSwitchChain(addChainParams)).resolves.toBeUndefined()
-  })
+      await expect(wallet.ethSwitchChain(addChainParams)).resolves.toBeUndefined()
+    },
+  )
   it('ethSwitchChain adds the chain when the provider error has no code', async () => {
     wallet.provider = {
       request: vi

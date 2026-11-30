@@ -106,19 +106,19 @@ export class CoinbaseHDWallet implements core.HDWallet, core.ETHWallet {
   readonly _supportsArbitrum = true
   readonly _supportsArbitrumNova = true
   readonly _supportsBase = true
-  readonly _supportsMonad = false
-  readonly _supportsPlasma = false
-  readonly _supportsKatana = false
-  readonly _supportsSonic = false
-  readonly _supportsBob = false
-  readonly _supportsSei = false
-  readonly _supportsHyperEvm = false
-  readonly _supportsMantle = false
-  readonly _supportsInk = false
-  readonly _supportsMegaEth = false
-  readonly _supportsCelo = false
-  readonly _supportsCronos = false
-  readonly _supportsUnichain = false
+  readonly _supportsMonad = true
+  readonly _supportsPlasma = true
+  readonly _supportsKatana = true
+  readonly _supportsSonic = true
+  readonly _supportsBob = true
+  readonly _supportsSei = true
+  readonly _supportsHyperEvm = true
+  readonly _supportsMantle = true
+  readonly _supportsInk = true
+  readonly _supportsMegaEth = true
+  readonly _supportsCelo = true
+  readonly _supportsCronos = true
+  readonly _supportsUnichain = true
   readonly _supportsOsmosisInfo = false
   readonly _supportsOsmosis = false
   readonly _supportsBinanceInfo = false
@@ -139,8 +139,8 @@ export class CoinbaseHDWallet implements core.HDWallet, core.ETHWallet {
   readonly _supportsKavaInfo = false
   readonly _supportsTerra = false
   readonly _supportsTerraInfo = false
-  readonly _supportsRobinhood = false
-  readonly _supportsElysium = false
+  readonly _supportsRobinhood = true
+  readonly _supportsElysium = true
 
   info: CoinbaseHDWalletInfo & core.HDWalletInfo
   ethAddress?: Address | null

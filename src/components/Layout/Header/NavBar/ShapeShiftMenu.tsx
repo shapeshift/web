@@ -26,6 +26,7 @@ import { OGIcon } from '@/components/Icons/OGIcon'
 import { ShapeShiftLogoText } from '@/components/Icons/ShapeShiftLogoText'
 import { WalletIcon } from '@/components/Icons/WalletIcon'
 import { openUserbackWidget } from '@/components/UserbackWidget/UserbackWidget'
+import { DISCORD_URL } from '@/constants/urls'
 import { useHoverIntent } from '@/hooks/useHoverIntent'
 import { breakpoints } from '@/theme/theme'
 
@@ -263,7 +264,7 @@ export const ShapeShiftMenu = () => {
                   label={translate('shapeShiftMenu.footer.github')}
                 />
                 <SocialIcon
-                  href='https://discord.gg/shapeshift'
+                  href={DISCORD_URL}
                   icon={FaDiscord}
                   label={translate('shapeShiftMenu.footer.discord')}
                 />

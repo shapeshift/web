@@ -11,11 +11,11 @@ import { EIP155_SigningMethod } from '@/plugins/walletConnectToDapps/types'
 
 const ADDRESS = '0xa44c286ba83bb771cd0107b2c1df678435bd1535'
 
-const typedData = (chainId?: unknown) => ({
+const typedData = (chainId?: unknown, declareChainId = true) => ({
   types: {
     EIP712Domain: [
       { name: 'name', type: 'string' },
-      { name: 'chainId', type: 'uint256' },
+      ...(declareChainId ? [{ name: 'chainId', type: 'uint256' }] : []),
     ],
     Mail: [{ name: 'contents', type: 'string' }],
   },
@@ -24,7 +24,7 @@ const typedData = (chainId?: unknown) => ({
   message: { contents: 'hi' },
 })
 
-const signTypedData = (chainId?: unknown) => {
+const signTypedData = (chainId?: unknown, declareChainId = true) => {
   const ethSignTypedData = vi.fn().mockResolvedValue({ address: ADDRESS, signature: '0xsig' })
   const promise = approveEIP155Request({
     requestEvent: {
@@ -34,7 +34,7 @@ const signTypedData = (chainId?: unknown) => {
         chainId: ethChainId,
         request: {
           method: EIP155_SigningMethod.ETH_SIGN_TYPED_DATA_V4,
-          params: [ADDRESS, JSON.stringify(typedData(chainId))],
+          params: [ADDRESS, JSON.stringify(typedData(chainId, declareChainId))],
         },
       },
     } as unknown as SupportedSessionRequest,
@@ -73,5 +73,14 @@ describe('approveEIP155Request typed data domain chainId', () => {
     const { promise, ethSignTypedData } = signTypedData()
     await promise
     expect(ethSignTypedData.mock.calls[0][0].typedData.domain).toEqual({ name: 'Test' })
+  })
+
+  it('signs a chainId the domain type does not declare unchanged', async () => {
+    const { promise, ethSignTypedData } = signTypedData(8453, false)
+    await promise
+    expect(ethSignTypedData.mock.calls[0][0].typedData.domain).toEqual({
+      name: 'Test',
+      chainId: 8453,
+    })
   })
 })

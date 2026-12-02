@@ -194,25 +194,48 @@ export const parseTypedDataChainReference = (chainId: unknown): string | undefin
   }
 }
 
+type TypedDataLike = {
+  types?: Record<string, { name?: unknown; type?: unknown }[] | undefined>
+  domain?: { chainId?: unknown }
+}
+
+// domain.chainId only binds the signature when the domain type declares it. Without an
+// EIP712Domain type, signers that infer one from the domain object (viem, eth-sig-util) include it.
+const getSignedDomainChainId = (
+  typedData: unknown,
+): { value: unknown; type: unknown } | undefined => {
+  const { types, domain } = (typedData ?? {}) as TypedDataLike
+  const value = domain?.chainId
+  if (value === undefined || value === null) return undefined
+
+  const domainTypes = types?.EIP712Domain
+  if (!Array.isArray(domainTypes)) return { value, type: 'uint256' }
+
+  const field = domainTypes.find(field => field?.name === 'chainId')
+  return field ? { value, type: field.type } : undefined
+}
+
+const isUintType = (type: unknown): boolean => typeof type === 'string' && /^uint\d*$/.test(type)
+
 export type TypedDataDomainChainStatus =
   | { status: 'match' }
   | { status: 'missing' }
   | { status: 'mismatch'; domainChainId: unknown }
 
 // A typed-data domain must either be bound to the request chain or not bound to any chain.
-// Anything else (hex for another chain, an unsupported chain, garbage) is rejected.
+// Anything else (hex for another chain, an unsupported chain, a non-uint chainId) is rejected.
 export const getTypedDataDomainChainStatus = (
   typedData: unknown,
   requestChainId: ChainId,
 ): TypedDataDomainChainStatus => {
-  const domain = (typedData as { domain?: { chainId?: unknown } } | null)?.domain
-  const domainChainId = domain?.chainId
-  if (domainChainId === undefined || domainChainId === null) return { status: 'missing' }
+  const signedChainId = getSignedDomainChainId(typedData)
+  if (!signedChainId) return { status: 'missing' }
 
   const { chainReference } = fromChainId(requestChainId)
-  return parseTypedDataChainReference(domainChainId) === chainReference
+  return isUintType(signedChainId.type) &&
+    parseTypedDataChainReference(signedChainId.value) === chainReference
     ? { status: 'match' }
-    : { status: 'mismatch', domainChainId }
+    : { status: 'mismatch', domainChainId: signedChainId.value }
 }
 
 export const getChainIdFromDomain = (message: string): ChainId | undefined => {
@@ -220,7 +243,10 @@ export const getChainIdFromDomain = (message: string): ChainId | undefined => {
     const parsed = JSON.parse(message)
     validateTypedData(parsed)
 
-    const chainReference = parseTypedDataChainReference(parsed?.domain?.chainId)
+    const signedChainId = getSignedDomainChainId(parsed)
+    if (!signedChainId || !isUintType(signedChainId.type)) return undefined
+
+    const chainReference = parseTypedDataChainReference(signedChainId.value)
     if (!chainReference) return undefined
 
     return toChainId({

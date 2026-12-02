@@ -198,4 +198,38 @@ describe('typed data domain chainId', () => {
   it('reports a domain without chainId as missing', () => {
     expect(getTypedDataDomainChainStatus(typedData(), ethChainId).status).toBe('missing')
   })
+
+  it('treats a chainId the domain type does not declare as unbound', () => {
+    const undeclared = { ...typedData(), domain: { name: 'Test', chainId: 8453 } }
+    expect(getTypedDataDomainChainStatus(undeclared, ethChainId).status).toBe('missing')
+    expect(getChainIdFromDomain(JSON.stringify(undeclared))).toBe(undefined)
+  })
+
+  it('checks domain.chainId when there is no EIP712Domain type to infer from', () => {
+    const { EIP712Domain: _, ...types } = typedData(1).types
+    expect(getTypedDataDomainChainStatus({ ...typedData(1), types }, ethChainId).status).toBe(
+      'match',
+    )
+    expect(getTypedDataDomainChainStatus({ ...typedData(8453), types }, ethChainId).status).toBe(
+      'mismatch',
+    )
+  })
+
+  it('flags a chainId declared with a non-uint type', () => {
+    const data = typedData('0x1')
+    const types = {
+      ...data.types,
+      EIP712Domain: [
+        { name: 'name', type: 'string' },
+        { name: 'chainId', type: 'string' },
+      ],
+    }
+    expect(getTypedDataDomainChainStatus({ ...data, types }, ethChainId).status).toBe('mismatch')
+  })
+
+  it('flags an object chainId without throwing', () => {
+    expect(getTypedDataDomainChainStatus(typedData({ toString: null }), ethChainId).status).toBe(
+      'mismatch',
+    )
+  })
 })

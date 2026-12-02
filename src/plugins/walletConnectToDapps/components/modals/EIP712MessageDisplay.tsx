@@ -36,6 +36,12 @@ type EIP712MessageDisplayProps = {
 const hoverSx = { bg: 'transparent' }
 const alertIcon = <AlertIcon />
 
+// domain.chainId comes from dApp JSON and may be an object, so avoid String() coercion on it
+const formatChainId = (chainId: unknown): string =>
+  typeof chainId === 'string' || typeof chainId === 'number' || typeof chainId === 'bigint'
+    ? String(chainId)
+    : JSON.stringify(chainId) ?? ''
+
 const RawMessage: React.FC<{ message: string }> = ({ message }) => (
   <Card borderRadius='2xl' p={4}>
     <RawText fontFamily='monospace' fontSize='sm' wordBreak='break-all'>
@@ -94,7 +100,7 @@ export const EIP712MessageDisplay: React.FC<EIP712MessageDisplayProps> = ({
           {alertIcon}
           <AlertDescription>
             {translate('plugins.walletConnectToDapps.modal.signMessage.domainChainMismatch', {
-              chainId: String(domainChainStatus.domainChainId),
+              chainId: formatChainId(domainChainStatus.domainChainId),
             })}
           </AlertDescription>
         </Alert>
@@ -104,6 +110,12 @@ export const EIP712MessageDisplay: React.FC<EIP712MessageDisplayProps> = ({
   }
 
   const { primaryType, domain, message: parsedMessage } = parsedData
+
+  // Domain-only requests (primaryType EIP712Domain) can omit message, so show the domain instead
+  const structuredFields = convertEIP712ToStructuredFields(
+    primaryType === 'EIP712Domain' ? (domain as EIP712TypedData['message']) : parsedMessage ?? {},
+    primaryType,
+  )
 
   return (
     <Card borderRadius='2xl' p={4}>
@@ -170,10 +182,7 @@ export const EIP712MessageDisplay: React.FC<EIP712MessageDisplayProps> = ({
             {isMessageExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
           </Button>
           {isMessageExpanded && (
-            <StructuredMessage
-              fields={convertEIP712ToStructuredFields(parsedMessage, primaryType)}
-              chainId={displayChainId}
-            />
+            <StructuredMessage fields={structuredFields} chainId={displayChainId} />
           )}
         </Box>
       </VStack>

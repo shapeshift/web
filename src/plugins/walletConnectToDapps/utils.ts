@@ -1,5 +1,11 @@
 import type { AccountId, ChainId, ChainReference } from '@shapeshiftoss/caip'
-import { CHAIN_NAMESPACE, fromAccountId, toAccountId, toChainId } from '@shapeshiftoss/caip'
+import {
+  CHAIN_NAMESPACE,
+  fromAccountId,
+  fromChainId,
+  toAccountId,
+  toChainId,
+} from '@shapeshiftoss/caip'
 import type { SessionTypes } from '@walletconnect/types'
 import BigNumber from 'bignumber.js'
 import {
@@ -175,16 +181,51 @@ export const getRequestAccount = (
   return matches.length === 1 ? matches[0] : undefined
 }
 
+// EIP-712 encoders read domain.chainId as a uint256, so "0x1", "01" and " 1" all sign for chain 1.
+// Parse it the same way, so we compare and display the chain the signature is actually valid on.
+export const parseTypedDataChainReference = (chainId: unknown): string | undefined => {
+  if (typeof chainId !== 'number' && typeof chainId !== 'string' && typeof chainId !== 'bigint')
+    return undefined
+  try {
+    const value = BigInt(chainId)
+    return value > 0n ? value.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export type TypedDataDomainChainStatus =
+  | { status: 'match' }
+  | { status: 'missing' }
+  | { status: 'mismatch'; domainChainId: unknown }
+
+// A typed-data domain must either be bound to the request chain or not bound to any chain.
+// Anything else (hex for another chain, an unsupported chain, garbage) is rejected.
+export const getTypedDataDomainChainStatus = (
+  typedData: unknown,
+  requestChainId: ChainId,
+): TypedDataDomainChainStatus => {
+  const domain = (typedData as { domain?: { chainId?: unknown } } | null)?.domain
+  const domainChainId = domain?.chainId
+  if (domainChainId === undefined || domainChainId === null) return { status: 'missing' }
+
+  const { chainReference } = fromChainId(requestChainId)
+  return parseTypedDataChainReference(domainChainId) === chainReference
+    ? { status: 'match' }
+    : { status: 'mismatch', domainChainId }
+}
+
 export const getChainIdFromDomain = (message: string): ChainId | undefined => {
   try {
     const parsed = JSON.parse(message)
     validateTypedData(parsed)
 
-    if (!parsed?.domain?.chainId) return undefined
+    const chainReference = parseTypedDataChainReference(parsed?.domain?.chainId)
+    if (!chainReference) return undefined
 
     return toChainId({
       chainNamespace: CHAIN_NAMESPACE.Evm,
-      chainReference: String(parsed.domain.chainId) as ChainReference,
+      chainReference: chainReference as ChainReference,
     })
   } catch {
     return undefined

@@ -25,6 +25,17 @@ const CHAIN_NAMESPACE = {
   Aptos: 'aptos',
 } as const
 
+// CAIP-2 mainnet references of the namespaces with one network; every eip155 chain shares the evm rule
+const MAINNET_REFERENCES = new Map<string, string>([
+  [CHAIN_NAMESPACE.Solana, '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'],
+  [CHAIN_NAMESPACE.Tron, '0x2b6653dc'],
+  [CHAIN_NAMESPACE.Ton, 'mainnet'],
+  [CHAIN_NAMESPACE.Sui, '35834a8a'],
+  [CHAIN_NAMESPACE.Near, 'mainnet'],
+  [CHAIN_NAMESPACE.Starknet, 'SN_MAIN'],
+  [CHAIN_NAMESPACE.Aptos, '1'],
+])
+
 const parseChainId = (chainId: string) => {
   const separator = chainId.indexOf(':')
   if (separator === -1) return { chainNamespace: '', chainReference: '' }
@@ -39,6 +50,9 @@ export const isValidAddress = (chainId: string, address: string): boolean => {
   if (typeof address !== 'string') return false
 
   const { chainNamespace, chainReference } = parseChainId(chainId)
+
+  const mainnetReference = MAINNET_REFERENCES.get(chainNamespace)
+  if (mainnetReference !== undefined && chainReference !== mainnetReference) return false
 
   switch (chainNamespace) {
     case CHAIN_NAMESPACE.Evm:

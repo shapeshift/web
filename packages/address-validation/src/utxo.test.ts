@@ -35,6 +35,17 @@ const XPUB =
 const withXpubVersion = (version: number[]) =>
   base58check.encode(Uint8Array.from([...version, ...base58check.decode(XPUB).slice(4)]))
 
+// BIP-32 test vector 1, m
+const MASTER_XPUB =
+  'xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8'
+
+// Edits the body after the version (depth, fingerprint, child number, chain code, key) and re-encodes
+const withBody = (xpub: string, edit: (body: Uint8Array) => void) => {
+  const payload = base58check.decode(xpub)
+  edit(payload.subarray(4))
+  return base58check.encode(payload)
+}
+
 const INHERITED_NAMES = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']
 
 // Lists the mismatches, so a failure names the offending address
@@ -364,6 +375,26 @@ describe('isValidXpub', () => {
         base58check.encode(Uint8Array.from([0x04, 0x88, 0xb2, 0x1e, ...body])),
       ),
     ).toBe(false)
+  })
+
+  it('accepts a master key (BIP-32 test vector 1, m)', () => {
+    expect(isValidXpub(btcChainId, MASTER_XPUB)).toBe(true)
+  })
+
+  it('rejects master keys with a parent fingerprint or child number (BIP-32)', () => {
+    const fromDerived = withBody(XPUB, body => (body[0] = 0))
+    const masterWithIndex = withBody(MASTER_XPUB, body => (body[8] = 1))
+    const masterWithParent = withBody(MASTER_XPUB, body => (body[1] = 1))
+    for (const xpub of [fromDerived, masterWithIndex, masterWithParent]) {
+      expect(isValidXpub(btcChainId, xpub)).toBe(false)
+    }
+  })
+
+  it('rejects a key that is not on the secp256k1 curve (BIP-32)', () => {
+    const notOnCurve = withBody(XPUB, body => body.set([0x02, ...new Array(31).fill(0), 0x07], 41))
+    const xAboveField = withBody(XPUB, body => body.set([0x02, ...new Array(32).fill(0xff)], 41))
+    expect(isValidXpub(btcChainId, notOnCurve)).toBe(false)
+    expect(isValidXpub(btcChainId, xAboveField)).toBe(false)
   })
 
   it('rejects addresses, and every non-utxo chain', () => {

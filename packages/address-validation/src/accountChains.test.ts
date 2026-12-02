@@ -337,6 +337,26 @@ describe('unsupported input', () => {
     expect(isValidAddress(ethChainId, undefined as unknown as string)).toBe(false)
   })
 
+  it('rejects testnet chain ids on single-network chains', () => {
+    const cases: [string, string, string][] = [
+      [
+        solanaChainId,
+        'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
+        '11111111111111111111111111111111',
+      ],
+      [tronChainId, 'tron:0xcd8690dc', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
+      [tonChainId, 'ton:testnet', 'EQBCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQmXi'],
+      [suiChainId, 'sui:4c78adac', `0x${'a'.repeat(64)}`],
+      [nearChainId, 'near:testnet', 'shapeshift.near'],
+      [starknetChainId, 'starknet:SN_SEPOLIA', '0x04a1b2c3'],
+      [aptosChainId, 'aptos:2', `0x${'a'.repeat(64)}`],
+    ]
+    for (const [mainnet, testnet, address] of cases) {
+      expect(isValidAddress(mainnet, address)).toBe(true)
+      expect(isValidAddress(testnet, address)).toBe(false)
+    }
+  })
+
   it('leaves case-sensitive formats alone when normalizing', () => {
     const address = 'EQBCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQmXi'
     expect(normalizeAddress(tonChainId, address)).toBe(address)

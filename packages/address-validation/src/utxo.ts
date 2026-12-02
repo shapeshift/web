@@ -1,3 +1,5 @@
+import { bytesToHex } from '@noble/hashes/utils'
+
 import { decodeBase58Check, decodeBech32, startsWithBytes, wordsToBytes } from './encoding'
 
 // CAIP-2 references: the first 32 hex digits of each chain's genesis block hash
@@ -162,8 +164,32 @@ export const normalizeUtxoAddress = (chainReference: string, address: string): s
   return address
 }
 
-// BIP-32 serialization: depth, parent fingerprint, child number, chain code, then a compressed public key
+// BIP-32 serialization after the version: depth, parent fingerprint, child number, chain code, key
+const DEPTH_OFFSET = 4
 const COMPRESSED_PUBLIC_KEY_OFFSET = 4 + 1 + 4 + 4 + 32
+
+const SECP256K1_P = 2n ** 256n - 2n ** 32n - 977n
+
+const modPow = (base: bigint, exponent: bigint, modulus: bigint): bigint => {
+  let result = 1n
+  for (let b = base % modulus, e = exponent; e > 0n; e >>= 1n, b = (b * b) % modulus) {
+    if (e & 1n) result = (result * b) % modulus
+  }
+  return result
+}
+
+// A compressed key is a curve point when x is a field element and x^3 + 7 is a square (Euler's criterion)
+const isCompressedSecp256k1Key = (key: Uint8Array): boolean => {
+  if (key[0] !== 0x02 && key[0] !== 0x03) return false
+  const x = BigInt(`0x${bytesToHex(key.subarray(1))}`)
+  if (x >= SECP256K1_P) return false
+  return modPow(x ** 3n + 7n, (SECP256K1_P - 1n) / 2n, SECP256K1_P) === 1n
+}
+
+// A master key (depth 0) has no parent, so its fingerprint and child number must be zero
+const hasConsistentDepth = (payload: Uint8Array): boolean =>
+  payload[DEPTH_OFFSET] !== 0 ||
+  payload.subarray(DEPTH_OFFSET + 1, DEPTH_OFFSET + 9).every(byte => byte === 0)
 
 export const isValidUtxoXpub = (chainReference: string, xpub: string): boolean => {
   const rules = UTXO_RULES.get(chainReference)
@@ -174,6 +200,8 @@ export const isValidUtxoXpub = (chainReference: string, xpub: string): boolean =
     return false
   }
 
-  const keyPrefix = payload[COMPRESSED_PUBLIC_KEY_OFFSET]
-  return keyPrefix === 0x02 || keyPrefix === 0x03
+  return (
+    hasConsistentDepth(payload) &&
+    isCompressedSecp256k1Key(payload.subarray(COMPRESSED_PUBLIC_KEY_OFFSET))
+  )
 }

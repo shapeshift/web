@@ -16,9 +16,9 @@ isValidXpub('bip122:000000000019d6689c085ae165831e93', 'zpub6rFR7y4Q…') // tru
 normalizeAddress('bip122:000000000000000000651ef99cb9fcbe', 'QPM2QSZN…') // 'bitcoincash:qpm2qszn…'
 ```
 
-- `isValidAddress(chainId, address)`: whether `address` is a well-formed mainnet address that can receive funds on `chainId`. It returns false for chains it does not support.
+- `isValidAddress(chainId, address)`: whether `address` is a well-formed mainnet address that can receive funds on `chainId`. It returns false for chains it does not support, including the testnets of Solana, Tron, TON, Sui, NEAR, Starknet and Aptos. Every `eip155` chain id is accepted, since EVM chains share one address format.
 - `isValidEvmAddress(address)`: the EVM rule on its own, for callers that take an address on any EVM chain. It gives the same answer as `isValidAddress` with any `eip155` chain id.
-- `isValidXpub(chainId, xpub)`: whether `xpub` is a mainnet extended public key for a UTXO chain. It returns false for every other chain. An endpoint that takes an address or an xpub checks `isValidAddress(chainId, value) || isValidXpub(chainId, value)`.
+- `isValidXpub(chainId, xpub)`: whether `xpub` is a mainnet extended public key for a UTXO chain, with a public key on the secp256k1 curve and, for a master key, no parent fingerprint or child number ([BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki)). It returns false for every other chain. An endpoint that takes an address or an xpub checks `isValidAddress(chainId, value) || isValidXpub(chainId, value)`.
 - `normalizeAddress(chainId, address)`: the canonical spelling of a valid address in its own encoding, for storing and comparing. It throws if the address is not valid. It does not convert between encodings, so a TON raw and friendly address, or a Bitcoin Cash legacy and CashAddr address, for the same account stay different.
 
 These are format checks: they don't call the network, check that an account exists, or screen against sanctions lists.

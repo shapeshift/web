@@ -33,14 +33,15 @@ These are format checks: they don't call the network, check that an account exis
 | Bitcoin Cash | legacy `1…`/`3…`, and [CashAddr](https://reference.cash/protocol/blockchain/encoding/cashaddr) P2PKH/P2SH with a 20-byte hash, lowercase, with or without the `bitcoincash:` prefix | `bitcoincash:` prefix |
 | Dogecoin | `D…`, `9…`/`A…` | unchanged |
 | Zcash | transparent `t1…`/`t3…` | unchanged |
-| Cosmos Hub, THORChain, MAYAChain | bech32 with the chain's prefix (`cosmos`, `thor`, `maya`) and a 20 or 32-byte payload | lowercase |
+| Cosmos Hub, THORChain | bech32 with the chain's prefix (`cosmos`, `thor`) and a 20 or 32-byte payload (key, or module, interchain and contract accounts) | lowercase |
+| MAYAChain | bech32 with the `maya` prefix and a 20-byte payload (it has no contract or interchain accounts) | lowercase |
 | Solana | base58 that decodes to 32 bytes, on or off the ed25519 curve | unchanged |
 | Tron | base58check `T…` (version `0x41` + 20 bytes) | unchanged |
 | TON | raw `0:`/`-1:` + 64 hex digits, or a 48-character base64/base64url [friendly address](https://github.com/ton-blockchain/TEPs/blob/master/text/0002-address.md), bounceable or not, on workchain 0 or -1 | unchanged |
 | Sui | `0x` + 64 hex digits | lowercase |
 | NEAR | an [account id](https://nomicon.io/DataStructures/Account#account-id-rules): named, implicit (64 hex digits) and eth-implicit (`0x` + 40 hex digits), all lowercase | unchanged |
 | Starknet | `0x` + 1-64 hex digits, above zero and below the contract address bound 2^251 - 256 | `0x` + 64 lowercase hex digits |
-| Aptos | `0x` + 64 hex digits, except the framework's special addresses `0x0`-`0xf` ([AIP-40](https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-40.md)) | lowercase |
+| Aptos | `0x` + 64 hex digits (the long form of [AIP-40](https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-40.md)) | lowercase |
 
 Rejected on purpose:
 

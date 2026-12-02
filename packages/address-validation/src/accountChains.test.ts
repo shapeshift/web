@@ -93,10 +93,10 @@ describe('cosmos sdk', () => {
   const account = (prefix: string, length = 20) =>
     bech32.encode(prefix, bech32.toWords(bytes(length)))
 
-  it('accepts 20 and 32 byte addresses with the chain’s prefix', () => {
+  it('accepts key accounts, and 32-byte accounts on chains with contracts or interchain accounts', () => {
     expectAll(cosmosChainId, [account('cosmos'), account('cosmos', 32)], true)
     expectAll(thorchainChainId, [account('thor'), account('thor', 32)], true)
-    expectAll(mayachainChainId, [account('maya'), account('maya', 32)], true)
+    expectAll(mayachainChainId, [account('maya')], true)
     expectAll(thorchainChainId, [account('thor').toUpperCase()], true)
   })
 
@@ -111,7 +111,7 @@ describe('cosmos sdk', () => {
       [account('cosmos'), account('thor', 33), account('thor', 19)],
       false,
     )
-    expectAll(mayachainChainId, [account('thor')], false)
+    expectAll(mayachainChainId, [account('thor'), account('maya', 32)], false)
   })
 
   it('rejects bech32m and bad checksums', () => {
@@ -247,16 +247,12 @@ describe('sui', () => {
 })
 
 describe('aptos', () => {
-  it('accepts the long form, including addresses just past the special range', () => {
-    expectAll(aptosChainId, [`0x${'ab'.repeat(32)}`, `0x${'0'.repeat(62)}10`], true)
+  it('accepts the long form, including the framework addresses', () => {
+    expectAll(aptosChainId, [`0x${'ab'.repeat(32)}`, `0x${'0'.repeat(63)}1`], true)
   })
 
-  it('rejects special framework addresses in either form, and short forms', () => {
-    expectAll(
-      aptosChainId,
-      ['0x1', '0xa', `0x${'0'.repeat(63)}1`, `0x${'0'.repeat(63)}f`, '0x1234', 'ab'.repeat(32)],
-      false,
-    )
+  it('rejects short forms and a missing prefix', () => {
+    expectAll(aptosChainId, ['0x1', '0xa', '0x1234', 'ab'.repeat(32)], false)
   })
 
   it('normalizes to lowercase', () => {
@@ -335,6 +331,7 @@ describe('unsupported input', () => {
   it('rejects unknown namespaces and non-string input', () => {
     expect(isValidAddress('polkadot:91b171bb158e2d3848fa23a9f1c25182', '1')).toBe(false)
     expect(isValidAddress(ethChainId, undefined as unknown as string)).toBe(false)
+    expect(isValidAddress(undefined as unknown as string, '0x0')).toBe(false)
   })
 
   it('rejects testnet chain ids on single-network chains', () => {

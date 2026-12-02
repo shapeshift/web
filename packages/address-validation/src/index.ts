@@ -47,7 +47,7 @@ const parseChainId = (chainId: string) => {
 
 /** Whether `address` is a mainnet address that can receive funds on `chainId`, false for unsupported chains. */
 export const isValidAddress = (chainId: string, address: string): boolean => {
-  if (typeof address !== 'string') return false
+  if (typeof chainId !== 'string' || typeof address !== 'string') return false
 
   const { chainNamespace, chainReference } = parseChainId(chainId)
 
@@ -82,7 +82,7 @@ export const isValidAddress = (chainId: string, address: string): boolean => {
 
 /** Whether `xpub` is a mainnet extended public key for a UTXO `chainId`, false for every other chain. */
 export const isValidXpub = (chainId: string, xpub: string): boolean => {
-  if (typeof xpub !== 'string') return false
+  if (typeof chainId !== 'string' || typeof xpub !== 'string') return false
 
   const { chainNamespace, chainReference } = parseChainId(chainId)
   if (chainNamespace !== CHAIN_NAMESPACE.Utxo) return false

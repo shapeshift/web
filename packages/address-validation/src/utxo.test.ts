@@ -402,6 +402,11 @@ describe('isValidXpub', () => {
     expect(isValidXpub('eip155:1', XPUB)).toBe(false)
   })
 
+  it('rejects non-string input', () => {
+    expect(isValidXpub(btcChainId, undefined as unknown as string)).toBe(false)
+    expect(isValidXpub(undefined as unknown as string, XPUB)).toBe(false)
+  })
+
   it('is not an address', () => {
     expect(isValidAddress(btcChainId, XPUB)).toBe(false)
   })

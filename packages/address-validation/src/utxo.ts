@@ -23,7 +23,6 @@ const DGUB = [0x02, 0xfa, 0xca, 0xfd]
 const BITCOIN_XPUBS = [XPUB, YPUB, ZPUB]
 
 type UtxoRules = {
-  // Leading bytes of a base58check P2PKH/P2SH payload, before the 20-byte hash
   base58Versions: number[][]
   segwitPrefix?: string
   xpubVersions: number[][]

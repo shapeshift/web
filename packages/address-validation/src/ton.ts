@@ -33,7 +33,6 @@ export const isValidTonAddress = (address: string): boolean => {
   if (RAW_ADDRESS_REGEX.test(address)) return true
   if (!FRIENDLY_ADDRESS_REGEX.test(address)) return false
 
-  // tag, workchain, 32-byte account id, crc16
   const bytes = decodeFriendlyAddress(address)
   if (bytes?.length !== 36) return false
   if (bytes[0] !== BOUNCEABLE_TAG && bytes[0] !== NON_BOUNCEABLE_TAG) return false

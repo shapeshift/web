@@ -1,7 +1,9 @@
+import { DISCORD_URL } from '@/constants/urls'
+
 export const renderConsoleArt = () => {
   console.info(`%c 🦊 ShapeShift DAO`, 'color: #3761F9; font-size: 16px; font-family: monospace')
   console.info(
-    `%c 💬 Join our Discord https://discord.gg/shapeshift`,
+    `%c 💬 Join our Discord ${DISCORD_URL}`,
     'color: #3761F9; font-size: 12px; font-family: monospace',
   )
   console.info(

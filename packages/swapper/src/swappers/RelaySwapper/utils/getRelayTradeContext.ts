@@ -29,7 +29,7 @@ import { MAXIMUM_SUPPORTED_RELAY_STEPS, relayErrorCodeToTradeQuoteError } from '
 import { getRelayAssetAddress } from '../utils/getRelayAssetAddress'
 import { relayTokenToAsset } from '../utils/relayTokenToAsset'
 import { relayTokenToAssetId } from '../utils/relayTokenToAssetId'
-import { fetchRelayTrade } from './fetchRelayTrade'
+import { fetchRelayBtcTrade, fetchRelayTrade } from './fetchRelayTrade'
 import type { GetRelayStepDataArgs } from './getRelayStepData'
 import { assertValidTrade, getRelayAllowanceContract, resolveRelayAddresses } from './helpers'
 import type {
@@ -86,7 +86,9 @@ export const getRelayTradeContext = async ({
     buyChainId: buyAsset.chainId,
   })
 
-  const maybeQuote = await fetchRelayTrade(
+  const fetchQuote = sellAsset.chainId === btcChainId ? fetchRelayBtcTrade : fetchRelayTrade
+
+  const maybeQuote = await fetchQuote(
     {
       originChainId: sellRelayChainId,
       originCurrency: getRelayAssetAddress(sellAsset),

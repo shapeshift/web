@@ -29,10 +29,11 @@ import type {
   TxHistoryResponse,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, CONTRACT_INTERACTION, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName, CONTRACT_INTERACTION } from '../types'
 import { toAddressNList } from '../utils'
 import { verifyLedgerAppOpen } from '../utils/ledgerAppGate'
 import { assertAddressNotSanctioned } from '../utils/validateAddress'
+import { validateAddressFormat } from '../utils/validateAddressFormat'
 import type { TronSignTx, TronUnsignedTx } from './types'
 import {
   getTronContractCallBandwidthBytes,
@@ -652,17 +653,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.TronMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    try {
-      // isAddress also takes the 41-prefixed hex form, which is not an address a user should paste
-      const valid = address.startsWith('T') && TronWeb.isAddress(address)
-      return Promise.resolve(
-        valid
-          ? { valid: true, result: ValidAddressResultType.Valid }
-          : { valid: false, result: ValidAddressResultType.Invalid },
-      )
-    } catch (err) {
-      return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-    }
+    return validateAddressFormat(this.chainId, address)
   }
 
   subscribeTxs(

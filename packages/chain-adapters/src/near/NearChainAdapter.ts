@@ -37,8 +37,9 @@ import type {
   Transaction,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
+import { validateAddressFormat } from '../utils/validateAddressFormat'
 import type { FastNearFtResponse, NearSignTx } from './types'
 
 const supportsNear = (wallet: HDWallet): wallet is NearWallet => {
@@ -321,29 +322,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.NearMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    const valid = {
-      valid: true,
-      result: ValidAddressResultType.Valid,
-    } as const
-    const invalid = {
-      valid: false,
-      result: ValidAddressResultType.Invalid,
-    } as const
-
-    // NEAR-implicit accounts: 64 lowercase hex characters
-    if (/^[0-9a-f]{64}$/.test(address)) return Promise.resolve(valid)
-
-    // ETH-implicit accounts: 0x + 40 hex characters
-    if (/^0x[0-9a-f]{40}$/i.test(address)) return Promise.resolve(valid)
-
-    // Named accounts: 2-64 chars, alphanumeric with .-_ separators
-    // Cannot start/end with separators, no consecutive separators
-    if (address.length >= 2 && address.length <= 64) {
-      const namedAccountRegex = /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/
-      if (namedAccountRegex.test(address)) return Promise.resolve(valid)
-    }
-
-    return Promise.resolve(invalid)
+    return validateAddressFormat(this.chainId, address)
   }
 
   getTxHistory(): Promise<never> {

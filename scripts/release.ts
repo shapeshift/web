@@ -176,7 +176,7 @@ A commit is also dev-only if it cannot change anything in production:
 - it only touches local dev tooling or dev env config (.env.development), or
 - it removes a flag that was OFF in production, keeping the production path and deleting only the branch production never took (check the flag's old value in .env and .env.production).
 
-This does not cover refactors, migrations, dependency bumps, removing a flag that was ON in production, or any other change to code that runs in production, even if behavior should stay the same: those are never dev-only and go in production changes or "Fixes, deps, and infra" as usual. If you are not sure, keep the commit in production changes.
+This does not cover refactors, migrations, dependency bumps, removing a flag that was ON in production, or any other change to code that runs in production, even if behavior should stay the same: those are never dev-only. Bucket them as usual: refactors and migrations go in production changes with their regression steps, and dependency bumps go in "Fixes, deps, and infra". If you are not sure, keep the commit in production changes.
 
 ## Step 2: bucket the commits
 

@@ -116,6 +116,8 @@ export const getRelayTradeContext = async ({
   if (maybeQuote.isErr()) {
     const error = maybeQuote.unwrapErr()
 
+    if (error.code === TradeQuoteError.NoRouteFound) return Err(error)
+
     if (!axios.isAxiosError(error.cause)) {
       return Err(
         makeSwapErrorRight({ message: 'Unknown error', code: TradeQuoteError.UnknownError }),

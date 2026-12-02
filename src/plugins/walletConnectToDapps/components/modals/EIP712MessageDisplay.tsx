@@ -113,7 +113,9 @@ export const EIP712MessageDisplay: React.FC<EIP712MessageDisplayProps> = ({
 
   // Domain-only requests (primaryType EIP712Domain) can omit message, so show the domain instead
   const structuredFields = convertEIP712ToStructuredFields(
-    primaryType === 'EIP712Domain' ? (domain as EIP712TypedData['message']) : parsedMessage ?? {},
+    primaryType === 'EIP712Domain'
+      ? ((domain ?? {}) as EIP712TypedData['message'])
+      : parsedMessage ?? {},
     primaryType,
   )
 

@@ -52,7 +52,7 @@ Rejected on purpose:
 
 Extended public keys use the mainnet [SLIP-132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) versions: `xpub` on every UTXO chain, `ypub`/`zpub` on Bitcoin and Litecoin, `Ltub`/`Mtub` on Litecoin and `dgub` on Dogecoin.
 
-The test vectors in `src/*.test.ts` are the contract, including the spec vectors that must fail. `src/parity.test.ts` runs the same vectors through viem, @solana/web3.js, TronWeb, @ton/core, starknet, the Aptos SDK and multicoin-address-validator, and lists every case where this package deliberately disagrees.
+The test vectors in `src/*.test.ts` are the contract, including the spec vectors that must fail.
 
 ## Versioning
 

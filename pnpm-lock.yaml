@@ -808,33 +808,9 @@ importers:
         specifier: ^1.2.6
         version: 1.2.6
     devDependencies:
-      '@aptos-labs/ts-sdk':
-        specifier: 6.3.1
-        version: 6.3.1(got@11.8.6)
       '@shapeshiftoss/caip':
         specifier: workspace:^
         version: link:../caip
-      '@solana/web3.js':
-        specifier: 1.98.0
-        version: 1.98.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      '@ton/core':
-        specifier: ^0.62.1
-        version: 0.62.1(@ton/crypto@3.3.0)
-      '@types/multicoin-address-validator':
-        specifier: ^0.5.0
-        version: 0.5.3
-      multicoin-address-validator:
-        specifier: ^0.5.12
-        version: 0.5.26
-      starknet:
-        specifier: 9.4.0
-        version: 9.4.0(typescript@5.8.2)(zod@3.25.76)
-      tronweb:
-        specifier: 6.1.0
-        version: 6.1.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      viem:
-        specifier: 2.55.11
-        version: 2.55.11(bufferutil@4.1.0)(typescript@5.8.2)(utf-8-validate@5.0.10)(zod@3.25.76)
 
   packages/affiliate-dashboard:
     dependencies:
@@ -7336,9 +7312,6 @@ packages:
   '@types/ms@2.1.0':
     resolution: {integrity: sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA==}
 
-  '@types/multicoin-address-validator@0.5.3':
-    resolution: {integrity: sha512-faImIjJkbXz6HdgZX4Hfr7GwuiEyGjcp49ugfu5rh8IhHNfaa5gNroQY4pARaaEgX1pgybVdc2iSc1h4B2fGMw==}
-
   '@types/mute-stream@0.0.4':
     resolution: {integrity: sha512-CPM9nzrCPPJHQNA9keH9CVkVI+WR5kMa+7XEs5jcGQ0VoAGnLv242w8lIVgwAEfmE4oufJRaTc9PNLQl0ioAow==}
 
@@ -9092,9 +9065,6 @@ packages:
   browserify-aes@1.2.0:
     resolution: {integrity: sha512-+7CHXqGuspUn/Sl5aO7Ea0xWGAtETPXNSAjHo48JfLdPWcMng33Xe4znFvQweqc/uzk5zSOI3H52CYnjCfb5hA==}
 
-  browserify-bignum@1.3.0-2:
-    resolution: {integrity: sha512-PwVvKC3WIV7ENfsG6VAIDq4R5st6kQt+Fod3WL5l7+MRONClo3J6xGQvRJHHM/ScwcNCH3GfYX5UOCuoNN/rLw==}
-
   browserify-cipher@1.0.1:
     resolution: {integrity: sha512-sPhkz0ARKbf4rRQt2hTpAHqn47X3llLkUGn+xEJzLjwY8LRs2p0v7ljvI5EyoRO/mexrNunNECisZs+gw2zz1w==}
 
@@ -9194,9 +9164,6 @@ packages:
     peerDependencies:
       esbuild: 0.25.12
 
-  bundle@2.1.0:
-    resolution: {integrity: sha512-d7TeT8m2HuymDjSEmMppWe/h5SSPPUZkaWKrAofx6gNXDdZ3FL/81oOTGPG+LIaZbNr9m4rtUi98Yw0Q1vHIIw==}
-
   bytebuffer@5.0.1:
     resolution: {integrity: sha512-IuzSdmADppkZ6DlpycMkm8l9zeEq16fWtLvunEwFiYciR/BHo4E8/xs5piFquG+Za8OWmMqHF8zuRviz2LHvRQ==}
     engines: {node: '>=0.8'}
@@ -9283,9 +9250,6 @@ packages:
     engines: {node: '>=20'}
     peerDependencies:
       bignumber.js: ^9.1.0
-
-  cbor-js@0.1.0:
-    resolution: {integrity: sha512-7sQ/TvDZPl7csT1Sif9G0+MA0I0JOVah8+wWlJVQdVEgIbCzlN/ab3x+uvMNsc34TUvO6osQTAmB2ls80JX6tw==}
 
   cbor@10.0.11:
     resolution: {integrity: sha512-vIwORDd/WyB8Nc23o2zNN5RrtFGlR6Fca61TtjkUXueI3Jf2DOZDl1zsshvBntZ3wZHBM9ztjnkXSmzQDaq3WA==}
@@ -9683,15 +9647,6 @@ packages:
     resolution: {integrity: sha512-ROmzCKrTnOwybPcJApAA6WBWij23HVfGVNKqqrZpuyZOHqK2CwHSvpGuyt/UNNvaIjEd8X5IFGp4Mh+Ie1IHJQ==}
     engines: {node: '>=0.8'}
     hasBin: true
-
-  crc@4.3.2:
-    resolution: {integrity: sha512-uGDHf4KLLh2zsHa8D8hIQ1H/HtFQhyHrc0uhHBcoKGol/Xnb+MPYfUMw7cvON6ze/GUESTudKayDcJC5HnJv1A==}
-    engines: {node: '>=12'}
-    peerDependencies:
-      buffer: '>=6.0.3'
-    peerDependenciesMeta:
-      buffer:
-        optional: true
 
   create-ecdh@4.0.4:
     resolution: {integrity: sha512-mf+TCx8wWc9VpuxfP2ht0iSISLZnt0JgWlrOKZiNqyUZWnjIaCIVNQArMHnCZKfEYRg6IM7A+NeJoN8gf/Ws0A==}
@@ -11965,9 +11920,6 @@ packages:
   js-sha512@0.8.0:
     resolution: {integrity: sha512-PWsmefG6Jkodqt+ePTvBZCSMFgN7Clckjd0O7su3I0+BW2QWUTJNzjktHsztGLhncP2h8mcF9V9Y2Ha59pAViQ==}
 
-  js-sha512@0.9.0:
-    resolution: {integrity: sha512-mirki9WS/SUahm+1TbAPkqvbCiCfOAAsyXeHxK1UkullnJVVqoJG2pL9ObvT05CN+tM7fxhfYm0NbXn+1hWoZg==}
-
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
@@ -12091,9 +12043,6 @@ packages:
 
   jssha@3.2.0:
     resolution: {integrity: sha512-QuruyBENDWdN4tZwJbQq7/eAK85FqrI4oDbXjy5IBhYD+2pTJyBUWZe8ctWaCkrV0gy6AaelgOZZBMeswEa/6Q==}
-
-  jssha@3.3.3:
-    resolution: {integrity: sha512-skZBbG6E/w6L9++oenmL01B/cKANNb4xUr5LZii6tLNdcwt09ASie7T65VJ4SL0AmNGflF483X8+Gv4dJPGCxg==}
 
   jsx-ast-utils@3.3.5:
     resolution: {integrity: sha512-ZZow9HBI5O6EPgSJLUb8n2NKgmVWTwCvHGwFuJlMjvLFqlGG6pjirPhtdsseaLZjSibD8eegzmYpUZwoIlj2cQ==}
@@ -12748,10 +12697,6 @@ packages:
   multicodec@3.2.1:
     resolution: {integrity: sha512-+expTPftro8VAW8kfvcuNNNBgb9gPeNYV9dn+z1kJRWF2vih+/S79f2RVeIwmrJBUJ6NT9IUPWnZDQvegEh5pw==}
     deprecated: This module has been superseded by the multiformats module
-
-  multicoin-address-validator@0.5.26:
-    resolution: {integrity: sha512-WM9Zo7J+eVBa1tgzC/LZwaI1eu+FEwE+8X8KbEIIrb1Ghyi5tK38mzZdVp8PmIypZ1x4BHlNncWGOqvWw2/Cmg==}
-    engines: {node: '>=12.0.0'}
 
   multiformats@9.9.0:
     resolution: {integrity: sha512-HoMUjhH9T8DDBNT+6xzkrd9ga/XiBI4xLr58LJACwK6G3HTOPeMz4nB4KJs33L2BelrIJa7P0VuNaVF3hMYfjg==}
@@ -28051,8 +27996,6 @@ snapshots:
 
   '@types/ms@2.1.0': {}
 
-  '@types/multicoin-address-validator@0.5.3': {}
-
   '@types/mute-stream@0.0.4':
     dependencies:
       '@types/node': 22.19.13
@@ -33137,8 +33080,6 @@ snapshots:
       inherits: 2.0.4
       safe-buffer: 5.2.1
 
-  browserify-bignum@1.3.0-2: {}
-
   browserify-cipher@1.0.1:
     dependencies:
       browserify-aes: 1.2.0
@@ -33260,8 +33201,6 @@ snapshots:
       esbuild: 0.25.12
       load-tsconfig: 0.2.5
 
-  bundle@2.1.0: {}
-
   bytebuffer@5.0.1:
     dependencies:
       long: 3.2.0
@@ -33341,8 +33280,6 @@ snapshots:
   cbor-bigdecimal@10.0.11(bignumber.js@9.3.1):
     dependencies:
       bignumber.js: 9.3.1
-
-  cbor-js@0.1.0: {}
 
   cbor@10.0.11:
     dependencies:
@@ -33720,10 +33657,6 @@ snapshots:
       protobufjs: 6.11.4
 
   crc-32@1.2.2: {}
-
-  crc@4.3.2(buffer@6.0.3):
-    optionalDependencies:
-      buffer: 6.0.3
 
   create-ecdh@4.0.4:
     dependencies:
@@ -35253,19 +35186,6 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  ethers@6.13.5(bufferutil@4.1.0)(utf-8-validate@5.0.10):
-    dependencies:
-      '@adraffy/ens-normalize': 1.10.1
-      '@noble/curves': 1.2.0
-      '@noble/hashes': 1.3.2
-      '@types/node': 22.7.5
-      aes-js: 4.0.0-beta.5
-      tslib: 2.7.0
-      ws: 8.18.3(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
   ethers@6.13.5(bufferutil@4.1.0)(utf-8-validate@6.0.6):
     dependencies:
       '@adraffy/ens-normalize': 1.10.1
@@ -36750,8 +36670,6 @@ snapshots:
 
   js-sha512@0.8.0: {}
 
-  js-sha512@0.9.0: {}
-
   js-tokens@4.0.0: {}
 
   js-yaml@4.1.1:
@@ -36880,8 +36798,6 @@ snapshots:
       verror: 1.10.0
 
   jssha@3.2.0: {}
-
-  jssha@3.3.3: {}
 
   jsx-ast-utils@3.3.5:
     dependencies:
@@ -37827,18 +37743,6 @@ snapshots:
     dependencies:
       uint8arrays: 3.1.1
       varint: 6.0.0
-
-  multicoin-address-validator@0.5.26:
-    dependencies:
-      base-x: 4.0.1
-      browserify-bignum: 1.3.0-2
-      buffer: 6.0.3
-      bundle: 2.1.0
-      cbor-js: 0.1.0
-      crc: 4.3.2(buffer@6.0.3)
-      js-sha512: 0.9.0
-      jssha: 3.3.3
-      lodash.isequal: 4.5.0
 
   multiformats@9.9.0: {}
 
@@ -40772,22 +40676,6 @@ snapshots:
   trim-lines@3.0.1: {}
 
   trim-newlines@3.0.1: {}
-
-  tronweb@6.1.0(bufferutil@4.1.0)(utf-8-validate@5.0.10):
-    dependencies:
-      '@babel/runtime': 7.26.10
-      axios: 1.12.2
-      bignumber.js: 9.1.2
-      ethereum-cryptography: 2.2.1
-      ethers: 6.13.5(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      eventemitter3: 5.0.1
-      google-protobuf: 3.21.4
-      semver: 7.7.1
-      validator: 13.15.26
-    transitivePeerDependencies:
-      - bufferutil
-      - debug
-      - utf-8-validate
 
   tronweb@6.1.0(bufferutil@4.1.0)(utf-8-validate@6.0.6):
     dependencies:

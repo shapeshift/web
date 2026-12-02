@@ -24,6 +24,7 @@ import { useModal } from '@/hooks/useModal/useModal'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { parseAddress, parseAddressInputWithChainId } from '@/lib/address/address'
 import { parseUrlDirect } from '@/lib/address/bip21'
+import { normalizeScannedText } from '@/lib/address/utils'
 import { getMixPanel } from '@/lib/mixpanel/mixPanelSingleton'
 import { MixPanelEvent } from '@/lib/mixpanel/types'
 import { preferences } from '@/state/slices/preferencesSlice/preferencesSlice'
@@ -182,18 +183,19 @@ export const Form: React.FC<SendFormProps> = ({ initialAssetId, input = '', acco
   const handleQrSuccess = useCallback(
     async (decodedText: string) => {
       setAddressError(null)
+      const scannedText = normalizeScannedText(decodedText)
       try {
-        const urlDirectResult = parseUrlDirect(decodedText)
+        const urlDirectResult = parseUrlDirect(scannedText)
 
         const maybeUrlResult = await (() => {
           if (urlDirectResult)
             return {
               assetId: urlDirectResult.assetId,
               chainId: urlDirectResult.chainId,
-              value: decodedText,
+              value: scannedText,
               amountCryptoPrecision: urlDirectResult.amountCryptoPrecision,
             }
-          return parseAddress({ address: decodedText })
+          return parseAddress({ address: scannedText })
         })()
 
         const { address, vanityAddress } = urlDirectResult
@@ -204,7 +206,7 @@ export const Form: React.FC<SendFormProps> = ({ initialAssetId, input = '', acco
           : await parseAddressInputWithChainId({
               assetId: maybeUrlResult.assetId,
               chainId: maybeUrlResult.chainId,
-              urlOrAddress: decodedText,
+              urlOrAddress: scannedText,
             })
 
         methods.setValue(SendFormFields.Input, address)

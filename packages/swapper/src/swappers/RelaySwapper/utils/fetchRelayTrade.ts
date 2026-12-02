@@ -48,7 +48,7 @@ export const fetchRelayBtcTrade = async <T extends 'quote' | 'rate'>(
   if (isInsufficientFunds(maybeQuote)) {
     return Err(
       makeSwapErrorRight({
-        message: 'No Relay btc placeholder covers this amount',
+        message: 'No routes found for this pair and amount',
         code: TradeQuoteError.NoRouteFound,
       }),
     )

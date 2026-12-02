@@ -25,12 +25,12 @@ import { getUtxoNetworkFeeCryptoBaseUnit } from '../../../utils/utxo'
 import { RELAY_TRON_FALLBACK_DEPOSIT_ENERGY } from '../constant'
 import { getRelayPsbtRelayer } from './getRelayPsbtRelayer'
 import { convertRelaySolanaInstruction } from './helpers'
-import type { RelayQuoteItem } from './types'
+import type { RelayStepData } from './types'
 import {
-  isRelayQuoteEvmItemData,
-  isRelayQuoteSolanaItemData,
-  isRelayQuoteTronItemData,
-  isRelayQuoteUtxoItemData,
+  isRelayEvmStepData,
+  isRelaySolanaStepData,
+  isRelayTronStepData,
+  isRelayUtxoStepData,
 } from './types'
 
 // Bridge-out deposits measure constant compute consumption, but same-chain routes swap through
@@ -39,7 +39,7 @@ import {
 export const RELAY_SOLANA_COMPUTE_BUDGET: SolanaComputeBudgetOptions = { marginMultiplier: 1.4 }
 
 type BaseArgs = {
-  data: RelayQuoteItem['data']
+  data: RelayStepData
   sellAmountCryptoBaseUnit: string
   spenderAddress: string
   orderId: string | undefined
@@ -74,11 +74,9 @@ export async function getRelayStepData({
   fallbackNetworkFeeCryptoBaseUnit,
   deps,
 }: GetRelayStepDataArgs): Promise<Result<RelayRateStepData | RelayQuoteStepData, SwapErrorRight>> {
-  if (!data) return Err(makeTradeStepBuildFailedErr('getRelayStepData'))
-
   const supportsEIP1559 = 'supportsEIP1559' in input ? input.supportsEIP1559 : false
 
-  if (isRelayQuoteEvmItemData(data)) {
+  if (isRelayEvmStepData(data)) {
     const { data: callData, gas: relayGasLimit, to, value: _value } = data
 
     if (!to) return Err(makeTradeStepBuildFailedErr('getRelayStepData'))
@@ -136,7 +134,7 @@ export async function getRelayStepData({
     }
   }
 
-  if (isRelayQuoteUtxoItemData(data)) {
+  if (isRelayUtxoStepData(data)) {
     if (!data.psbt) return Err(makeTradeStepBuildFailedErr('getRelayStepData'))
 
     const relayer = getRelayPsbtRelayer(data.psbt, sellAmountCryptoBaseUnit)
@@ -187,7 +185,7 @@ export async function getRelayStepData({
     }
   }
 
-  if (isRelayQuoteSolanaItemData(data)) {
+  if (isRelaySolanaStepData(data)) {
     const adapter = deps.assertGetSolanaChainAdapter(sellAsset.chainId)
 
     const instructions = omitComputeBudgetInstructions(
@@ -248,7 +246,7 @@ export async function getRelayStepData({
   }
 
   // Native and token sells alike are a call into relay's depositor contract
-  if (isRelayQuoteTronItemData(data)) {
+  if (isRelayTronStepData(data)) {
     const {
       contract_address: contractAddress,
       data: callData,

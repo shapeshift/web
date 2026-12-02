@@ -39,7 +39,7 @@ import type {
 } from '../types'
 import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import type { FastNearFtResponse, NearSignTx } from './types'
 
 const supportsNear = (wallet: HDWallet): wallet is NearWallet => {
@@ -322,7 +322,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.NearMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   getTxHistory(): Promise<never> {

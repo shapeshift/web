@@ -75,9 +75,9 @@ import {
   toRootDerivationPath,
   verifyLedgerAppOpen,
 } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import type {
   BuildCustomApiTxInput,
   BuildCustomTxInput,
@@ -786,7 +786,7 @@ export abstract class EvmBaseAdapter<T extends EvmChainId> implements IChainAdap
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   async subscribeTxs(

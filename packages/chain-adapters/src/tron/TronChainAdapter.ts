@@ -31,9 +31,9 @@ import type {
 } from '../types'
 import { ChainAdapterDisplayName, CONTRACT_INTERACTION } from '../types'
 import { toAddressNList } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { verifyLedgerAppOpen } from '../utils/ledgerAppGate'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import type { TronSignTx, TronUnsignedTx } from './types'
 import {
   getTronContractCallBandwidthBytes,
@@ -653,7 +653,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.TronMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   subscribeTxs(

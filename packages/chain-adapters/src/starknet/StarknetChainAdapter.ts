@@ -29,7 +29,7 @@ import type {
 } from '../types'
 import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList } from '../utils'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import type {
   RpcJsonResponse,
   SignTxWithDetails,
@@ -284,7 +284,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.StarknetMainnet
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   getStarknetProvider(): RpcProvider {

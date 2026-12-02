@@ -34,9 +34,9 @@ import type {
 } from '../types'
 import { CONTRACT_INTERACTION } from '../types'
 import { toAddressNList, toRootDerivationPath } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import type {
   BuildTransactionInput,
   CosmosSDKToken,
@@ -389,7 +389,7 @@ export abstract class CosmosSdkBaseAdapter<T extends CosmosSdkChainId> implement
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   async subscribeTxs(

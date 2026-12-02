@@ -70,8 +70,8 @@ import type {
 } from '../types'
 import { ChainAdapterDisplayName, CONTRACT_INTERACTION } from '../types'
 import { toAddressNList, toRootDerivationPath, verifyLedgerAppOpen } from '../utils'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
+import { validateAddress } from '../utils/validateAddress'
 import { SOLANA_COMPUTE_UNITS_BUFFER_MULTIPLIER } from './constants'
 import { isToken2022AccountInfo } from './types'
 import { microLamportsToLamports } from './utils'
@@ -548,7 +548,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   async subscribeTxs(

@@ -51,9 +51,9 @@ import {
   toRootDerivationPath,
   verifyLedgerAppOpen,
 } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bn, bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import type { GetAddressInput, GetUtxosInput } from './types'
 import { getAddresses } from './utils'
 import { utxoSelect } from './utxoSelect'
@@ -643,7 +643,7 @@ export abstract class UtxoBaseAdapter<T extends UtxoChainId> implements IChainAd
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   async getPublicKey(

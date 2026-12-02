@@ -9,7 +9,7 @@ import type { Account, BuildSendTxInput, GetFeeDataInput } from '../../types'
 import type { ChainAdapterArgs } from '../UtxoBaseAdapter'
 import * as dogecoin from './DogecoinChainAdapter'
 
-vi.mock('../../utils/validateAddress', () => ({
+vi.mock('../../utils/assertAddressNotSanctioned', () => ({
   assertAddressNotSanctioned: vi.fn(),
 }))
 

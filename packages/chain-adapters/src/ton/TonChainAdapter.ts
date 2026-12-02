@@ -27,7 +27,7 @@ import type {
 } from '../types'
 import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import {
   PARSE_TX_CACHE_TTL_MS,
   TON_REQUEST_QUEUE_INTERVAL_MS,
@@ -308,7 +308,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.TonMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   async getTxHistory(input: TxHistoryInput): Promise<TxHistoryResponse> {

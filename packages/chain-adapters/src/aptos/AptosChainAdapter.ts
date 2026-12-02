@@ -52,7 +52,7 @@ import type {
 } from '../types'
 import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
-import { validateAddressFormat } from '../utils/validateAddressFormat'
+import { validateAddress } from '../utils/validateAddress'
 import {
   APT_COIN_TYPE,
   FEE_STATEMENT_EVENT_TYPE,
@@ -305,7 +305,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.AptosMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    return validateAddressFormat(this.chainId, address)
+    return validateAddress(this.chainId, address)
   }
 
   getTxHistory(): Promise<never> {

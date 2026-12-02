@@ -1,13 +1,16 @@
-import { solanaChainId } from '@shapeshiftoss/caip'
+import { baseChainId, ethChainId, solanaChainId } from '@shapeshiftoss/caip'
 import type { SessionTypes } from '@walletconnect/types'
 import { BaseError, ExecutionRevertedError, HttpRequestError, InsufficientFundsError } from 'viem'
 import { describe, expect, it } from 'vitest'
 
 import {
   extractConnectedAccounts,
+  getChainIdFromDomain,
   getGasEstimateFailure,
   getRecommendedGasLimit,
+  getTypedDataDomainChainStatus,
   isMethodPermittedForAccount,
+  parseTypedDataChainReference,
 } from './utils'
 
 const SOLANA_ADDRESS = '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV'
@@ -142,5 +145,91 @@ describe('getGasEstimateFailure', () => {
     )
     expect(getGasEstimateFailure(new Error('unchained unavailable'))).toBe(undefined)
     expect(getGasEstimateFailure(null)).toBe(undefined)
+  })
+})
+
+describe('typed data domain chainId', () => {
+  const typedData = (chainId?: unknown) => ({
+    types: {
+      EIP712Domain: [
+        { name: 'name', type: 'string' },
+        ...(chainId === undefined ? [] : [{ name: 'chainId', type: 'uint256' }]),
+      ],
+      Mail: [{ name: 'contents', type: 'string' }],
+    },
+    primaryType: 'Mail',
+    domain: chainId === undefined ? { name: 'Test' } : { name: 'Test', chainId },
+    message: { contents: 'hi' },
+  })
+
+  it('parses domain chainId the way EIP-712 encoders do', () => {
+    expect(parseTypedDataChainReference(1)).toBe('1')
+    expect(parseTypedDataChainReference('0x1')).toBe('1')
+    expect(parseTypedDataChainReference('01')).toBe('1')
+    expect(parseTypedDataChainReference(' 1')).toBe('1')
+    expect(parseTypedDataChainReference('0x2105')).toBe('8453')
+    expect(parseTypedDataChainReference(0)).toBe(undefined)
+    expect(parseTypedDataChainReference('')).toBe(undefined)
+    expect(parseTypedDataChainReference('-1')).toBe(undefined)
+    expect(parseTypedDataChainReference('1.5')).toBe(undefined)
+    expect(parseTypedDataChainReference({})).toBe(undefined)
+  })
+
+  it('resolves hex and padded chainIds to the supported chain', () => {
+    expect(getChainIdFromDomain(JSON.stringify(typedData('0x1')))).toBe(ethChainId)
+    expect(getChainIdFromDomain(JSON.stringify(typedData(' 1')))).toBe(ethChainId)
+    expect(getChainIdFromDomain(JSON.stringify(typedData('0x2105')))).toBe(baseChainId)
+    expect(getChainIdFromDomain(JSON.stringify(typedData(11155111)))).toBe(undefined)
+  })
+
+  it('matches the request chain in any encoding', () => {
+    expect(getTypedDataDomainChainStatus(typedData(1), ethChainId).status).toBe('match')
+    expect(getTypedDataDomainChainStatus(typedData('0x1'), ethChainId).status).toBe('match')
+    expect(getTypedDataDomainChainStatus(typedData('01'), ethChainId).status).toBe('match')
+  })
+
+  it('flags a domain bound to another chain', () => {
+    expect(getTypedDataDomainChainStatus(typedData('0x2105'), ethChainId).status).toBe('mismatch')
+    expect(getTypedDataDomainChainStatus(typedData(8453), ethChainId).status).toBe('mismatch')
+    expect(getTypedDataDomainChainStatus(typedData(11155111), ethChainId).status).toBe('mismatch')
+    expect(getTypedDataDomainChainStatus(typedData('garbage'), ethChainId).status).toBe('mismatch')
+  })
+
+  it('reports a domain without chainId as missing', () => {
+    expect(getTypedDataDomainChainStatus(typedData(), ethChainId).status).toBe('missing')
+  })
+
+  it('treats a chainId the domain type does not declare as unbound', () => {
+    const undeclared = { ...typedData(), domain: { name: 'Test', chainId: 8453 } }
+    expect(getTypedDataDomainChainStatus(undeclared, ethChainId).status).toBe('missing')
+    expect(getChainIdFromDomain(JSON.stringify(undeclared))).toBe(undefined)
+  })
+
+  it('checks domain.chainId when there is no EIP712Domain type to infer from', () => {
+    const { EIP712Domain: _, ...types } = typedData(1).types
+    expect(getTypedDataDomainChainStatus({ ...typedData(1), types }, ethChainId).status).toBe(
+      'match',
+    )
+    expect(getTypedDataDomainChainStatus({ ...typedData(8453), types }, ethChainId).status).toBe(
+      'mismatch',
+    )
+  })
+
+  it('flags a chainId declared with a non-uint type', () => {
+    const data = typedData('0x1')
+    const types = {
+      ...data.types,
+      EIP712Domain: [
+        { name: 'name', type: 'string' },
+        { name: 'chainId', type: 'string' },
+      ],
+    }
+    expect(getTypedDataDomainChainStatus({ ...data, types }, ethChainId).status).toBe('mismatch')
+  })
+
+  it('flags an object chainId without throwing', () => {
+    expect(getTypedDataDomainChainStatus(typedData({ toString: null }), ethChainId).status).toBe(
+      'mismatch',
+    )
   })
 })

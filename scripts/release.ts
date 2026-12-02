@@ -54,13 +54,30 @@ export const extractPrNumbers = (messages: string[]): number[] => {
   return Array.from(new Set(prNumbers))
 }
 
+const stripHtmlComments = (text: string): string => text.replace(/<!--[\s\S]*?-->/g, '')
+
+const truncate = (text: string, maxLength: number): string =>
+  text.length > maxLength ? `${text.slice(0, maxLength)}...` : text
+
 export const extractDescription = (prBody: string): string | undefined => {
   const descMatch = prBody.match(/## Description\s*\n([\s\S]*?)(?=\n## |$)/)
   if (!descMatch) return undefined
-  const desc = descMatch[1].replace(/<!--[\s\S]*?-->/g, '').trim()
+  const desc = stripHtmlComments(descMatch[1]).trim()
   if (!desc || desc.length < 10) return undefined
-  const MAX_DESC_LENGTH = 500
-  return desc.length > MAX_DESC_LENGTH ? `${desc.slice(0, MAX_DESC_LENGTH)}...` : desc
+  return truncate(desc, 500)
+}
+
+const FLAG_CHECKBOX_REGEX = /^- \[[ xX]\] :checkered_flag:.*$/m
+
+export const isMarkedBehindFlag = (prBody: string): boolean =>
+  /^- \[[xX]\] :checkered_flag:/m.test(prBody)
+
+export const extractOperationsTesting = (prBody: string): string | undefined => {
+  const opsMatch = prBody.match(/### Operations\s*\n([\s\S]*?)(?=\n#{1,3} |$)/)
+  if (!opsMatch) return undefined
+  const steps = stripHtmlComments(opsMatch[1]).replace(FLAG_CHECKBOX_REGEX, '').trim()
+  if (!steps || steps.length < 10) return undefined
+  return truncate(steps, 3000)
 }
 
 export const deriveReleaseState = ({
@@ -109,7 +126,13 @@ export const deriveHotfixState = ({
 // AI release notes
 // ---------------------------------------------------------------------------
 
-const CLAUDE_TIMEOUT_MS = 120_000
+const CLAUDE_TIMEOUT_MS = 300_000
+
+const indent = (text: string, prefix: string): string =>
+  text
+    .split('\n')
+    .map(line => `${prefix}${line}`)
+    .join('\n')
 
 export const buildReleasePrompt = (
   version: string,
@@ -121,49 +144,103 @@ export const buildReleasePrompt = (
       const match = msg.match(PR_NUMBER_REGEX)
       const prNum = match ? Number(match[1]) : null
       const body = prNum ? prBodies.get(prNum) : undefined
-      const description = body ? extractDescription(body) : undefined
       const lines = [`- ${msg}`]
-      if (description) lines.push(`  Context: ${description}`)
+      if (!body) return lines.join('\n')
+
+      const description = extractDescription(body)
+      const operationsTesting = extractOperationsTesting(body)
+      if (isMarkedBehindFlag(body)) lines.push('  Author marked this PR as behind a feature flag.')
+      if (description) lines.push(`  Description: ${description}`)
+      if (operationsTesting)
+        lines.push(`  Operations testing:\n${indent(operationsTesting, '    ')}`)
       return lines.join('\n')
     })
     .join('\n')
 
-  return `You are a release notes generator for ShapeShift Web, a decentralized crypto exchange.
+  return `You write the release PR description for ShapeShift Web ${version}, a decentralized crypto exchange. Operations testers use it to check each feature for bugs and regressions before release. Keep it short and easy to follow: testers can open each PR for details.
 
-Given the commit list below for ${version}, produce grouped release notes in markdown with two clearly separated top-level sections.
+Output only the markdown description, with no preamble or closing remarks.
 
-## STEP 1: Determine which features are behind a flag (OFF in production)
+## Step 1: find features that are off in production
 
-Read the env files to determine which VITE_FEATURE_* flags are OFF in production:
-- .env is the base (all environments inherit from it)
-- .env.production overrides base for production
-- .env.development overrides base for development
+Read the env files to work out which VITE_FEATURE_* flags are OFF in production:
+- .env is the base that every environment inherits
+- .env.production overrides it for production
+- .env.development overrides it for development
 
-A feature is "under flag" (not in production) if its effective production value is false, i.e. it is false in .env and not overridden to true in .env.production, OR it is overridden to false in .env.production.
+A flag is off in production if its effective production value is false.
 
-A feature is "dev-only" if it is ON in development (.env + .env.development overrides) but OFF in production.
+A commit is dev-only if it belongs to a feature whose flag is OFF in production. Match feature names in the commit to flag names (e.g. "celo" -> VITE_FEATURE_CELO, "across" -> VITE_FEATURE_ACROSS_SWAP). Commits saying "behind feature flag" or "under flag" count, and so do PRs the author marked as behind a flag, but only if you find the matching flag and it is OFF in production.
 
-For each commit below, check if it relates to a flagged-off-in-prod feature by matching the feature name in the commit message to a VITE_FEATURE_* flag name (e.g. "celo" matches VITE_FEATURE_CELO, "across" matches VITE_FEATURE_ACROSS_SWAP, "agentic" matches VITE_FEATURE_AGENTIC_CHAT). Commits explicitly saying "behind feature flag" or "under flag" also count.
+A commit is also dev-only if it cannot change anything in production:
+- it only touches local dev tooling or dev env config (.env.development), or
+- it removes a flag that was OFF in production, keeping the production path and deleting only the branch production never took (check the flag's old value in .env and .env.production).
 
-## STEP 2: Write grouped release notes
+This does not cover refactors, migrations, dependency bumps, removing a flag that was ON in production, or any other change to code that runs in production, even if behavior should stay the same: those keep their regression steps. If you are not sure, keep the commit in production changes.
 
-### Section 1: "# Production changes - testing required"
-1. Contains all PRs/commits that are NOT behind a flagged-off-in-prod feature
-2. Group related commits under descriptive ## headings by feature domain (e.g. "TON chain + Stonfi swapper", "Yield improvements", "BigAmount migration")
-3. List each commit as a bullet under its group, preserving the original text and PR number
-4. After the bullet list, write 1-2 sentences summarizing what changed and what to test
-5. For internal refactors with no user-facing changes (e.g. migrations, type changes, selector renames), note **regression testing only** and what to sanity-check
-6. For dependency bumps, CI fixes, infra, docker, CSP, and asset data regeneration, group under "## Fixes, deps, and infra" with **no testing required**
+## Step 2: bucket the commits
 
-### Section 2: "# Dev/local only - no production testing required"
-7. Contains ALL commits behind a feature flag that is OFF in production
-8. Group by feature domain with brief description only - no testing notes needed since these are not visible in production
+- Group commits into features by user-facing area (e.g. "Across v1 API migration", "Send and QR scanning", "Swap widget"). Merge related PRs into one bucket.
+- Dependency bumps, CI, infra, docker, CSP, translations, and asset data regeneration go in "## Fixes, deps, and infra".
+- Small chores with a visible result (e.g. a changed link, label, or copy) also go in "## Fixes, deps, and infra", but each gets one quick spot-check step.
+- Drop merge commits (e.g. "Merge branch 'main' into develop", "chore: merge develop into release").
+
+## Step 3: write the description
+
+Use exactly this structure:
+
+# Where to test
+
+- **Web:** https://release.shapeshift.com
+- **Swap widget:** https://release-widget.shapeshift.com
+- **Mobile app:** only steps marked **mobile app** need it. To point the app at release: in the app, open the wallet menu, tap **Settings**, then tap the **Settings** title 5 times. The **Flags** page opens. Under **Debugging**, tap the **Mobile environment** button (it shows \`app\`) and pick **release**. When you're done, repeat this and pick **app** to go back to production.
+
+# Production changes - testing required
+
+## <Feature name>
+- <commit message, unchanged, with its PR number>
+- <commit message, unchanged, with its PR number>
+
+<One or two short sentences: what changed for the user, plus any setup or funds needed (e.g. "Each swap needs about $5.").>
+
+1. **<Short label>:** <What to do, with UI labels in bold.>
+   - <Expected result.>
+2. **<Short label> (mobile view):** <What to do.>
+   - <Expected result.>
+
+## Fixes, deps, and infra
+- <commit message, unchanged, with its PR number>
+
+**No testing required.** (or, if it has visible chores, "**Spot checks only:**" followed by one numbered step per visible chore)
+
+# Dev/local only - no production testing required
+
+## <Feature name>
+- <commit message, unchanged, with its PR number>
+
+<One sentence on what it is and which flag keeps it off in production.>
+
+### Rules for "Where to test"
+- Always include **Web**.
+- Include **Swap widget** only if a commit touches the swap widget. Its steps say to use the widget URL.
+- Include **Mobile app** only if a step is marked with it.
+
+### Rules for test steps
+- Build the steps from each PR's "Operations testing" notes. Do not invent new scenarios when a PR already has steps.
+- Write one set of steps per feature, not per PR. When PRs in the same feature test the same flow (e.g. two PRs that both do a swap or open the same screen), combine them into one step and list every PR's expected results under it. Never test the same flow twice.
+- If a PR has no operations notes, write the fewest steps that exercise the change, based on its description.
+- Keep the minimum steps that give confidence: one per changed behavior. Drop duplicates and edge cases the change doesn't target.
+- Each step is one action with its expected results as nested bullets. Write for a non-technical tester: no network tabs, curl, env vars, logs, or code.
+- Name a specific asset or network only when the change is specific to it, or when the bug only reproduces with it. Otherwise keep the step generic (e.g. "an ERC-20 token", "any EVM network") so testers cover a different flow than the PR author did. Add a short example list when it helps the tester choose (e.g. "an ERC-20 token, e.g. LINK or UNI").
+- Never copy values that move with the market (prices, quoted or received amounts, rates). Describe the expected result relative to something stable instead (e.g. "close to other swappers' quotes").
+- When a bucket has many steps, split them into short bold subgroups (e.g. "**Bitcoin swaps.** Connect Xverse or Leather.") and keep numbering continuous.
+- For internal refactors with no user-facing change, give 1-2 regression steps that sanity-check the affected area.
+- Mark a step "(mobile view)" if it needs a phone-sized layout, or "(mobile app)" if it needs the native app.
 
 ### General rules
-9. Merge commits (e.g. "Merge branch 'main' into develop", "chore: merge develop into release") should be silently dropped
-10. Keep testing notes brief and actionable - what a QA person should click on, not implementation details
-11. Use present tense for summaries ("Enables TON chain" not "Enabled TON chain")
-12. Do NOT use emdashes. Use regular hyphens.
+- If nothing is dev-only, write only "None." under the dev-only heading. Don't mention PRs the author marked as behind a flag unless they actually land in dev-only.
+- Use present tense ("Across now uses its new API", not "Migrated Across").
+- Do NOT use emdashes. Use regular hyphens.
 
 ## Commits
 

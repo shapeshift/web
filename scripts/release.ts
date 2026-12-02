@@ -76,7 +76,7 @@ export const extractOperationsTesting = (prBody: string): string | undefined => 
   const opsMatch = prBody.match(/### Operations\s*\n([\s\S]*?)(?=\n#{1,3} |$)/)
   if (!opsMatch) return undefined
   const steps = stripHtmlComments(opsMatch[1]).replace(FLAG_CHECKBOX_REGEX, '').trim()
-  if (!steps || steps.length < 10) return undefined
+  if (!steps) return undefined
   return truncate(steps, 3000)
 }
 

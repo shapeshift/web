@@ -8,6 +8,7 @@
   "include": [],
   "exclude": [],
   "references": [
+    { "path": "./packages/address-validation" },
     { "path": "./packages/caip" },
     { "path": "./packages/chain-adapters" },
     { "path": "./packages/contracts" },

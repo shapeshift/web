@@ -1,16 +1,11 @@
+import { isValidAddress } from '@shapeshiftoss/address-validation'
+
 import type { ValidateAddressArgs, ValidateAddressByChainId, ValidateAddressReturn } from './types'
 
 import { getChainAdapterManager } from '@/context/PluginProvider/chainAdapterSingleton'
 
-export const validateAddress: ValidateAddressByChainId = async ({
+export const validateAddress: ValidateAddressByChainId = ({
   chainId,
   maybeAddress,
-}: ValidateAddressArgs): Promise<ValidateAddressReturn> => {
-  try {
-    const adapter = getChainAdapterManager().get(chainId)
-    if (!adapter) return false
-    return (await adapter.validateAddress(maybeAddress)).valid
-  } catch (e) {
-    return false
-  }
-}
+}: ValidateAddressArgs): Promise<ValidateAddressReturn> =>
+  Promise.resolve(getChainAdapterManager().has(chainId) && isValidAddress(chainId, maybeAddress))

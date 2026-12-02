@@ -1,11 +1,5 @@
-import { PublicKey } from '@solana/web3.js'
+import { isValidAddress } from '@shapeshiftoss/address-validation'
+import { solanaChainId } from '@shapeshiftoss/caip'
 
-export const isSolanaAddress = (contractAddress: string) => {
-  try {
-    new PublicKey(contractAddress)
-    return true
-  } catch (error) {
-    // If instantiation fails, it's not a valid Solana address
-    return false
-  }
-}
+export const isSolanaAddress = (contractAddress: string) =>
+  isValidAddress(solanaChainId, contractAddress)

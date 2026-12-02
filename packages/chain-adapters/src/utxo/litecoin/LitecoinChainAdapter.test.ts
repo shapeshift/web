@@ -10,7 +10,7 @@ import type { Account, BuildSendTxInput, GetFeeDataInput } from '../../types'
 import type { ChainAdapterArgs } from '../UtxoBaseAdapter'
 import * as litecoin from './LitecoinChainAdapter'
 
-vi.mock('../../utils/validateAddress', () => ({
+vi.mock('../../utils/assertAddressNotSanctioned', () => ({
   assertAddressNotSanctioned: vi.fn(),
 }))
 

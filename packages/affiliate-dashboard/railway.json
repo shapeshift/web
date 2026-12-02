@@ -2,9 +2,10 @@
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "RAILPACK",
-    "buildCommand": "pnpm --filter @shapeshiftoss/affiliate-dashboard build",
+    "buildCommand": "pnpm --filter @shapeshiftoss/address-validation build && pnpm --filter @shapeshiftoss/affiliate-dashboard build",
     "watchPatterns": [
       "packages/affiliate-dashboard/**",
+      "packages/address-validation/**",
       "packages/types/**",
       "pnpm-lock.yaml"
     ]

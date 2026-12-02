@@ -42,8 +42,8 @@ import type {
   TxHistoryResponse,
 } from '../types'
 import { CONTRACT_INTERACTION } from '../types'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bn, bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
 import { EvmBaseAdapter } from './EvmBaseAdapter'
 import type { GasFeeDataEstimate, GasLimitEstimate, Token } from './types'
 

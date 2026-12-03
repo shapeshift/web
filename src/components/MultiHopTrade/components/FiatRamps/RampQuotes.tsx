@@ -19,8 +19,6 @@ import {
 } from '@/state/slices/tradeRampInputSlice/selectors'
 import { useAppSelector } from '@/state/store'
 
-export type PaymentMethod = 'Card' | 'Bank Transfer' | 'Apple Pay' | 'Google Pay' | 'SEPA'
-
 type RampQuotesProps = {
   isLoading?: boolean
   onBack?: () => void

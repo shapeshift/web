@@ -42,7 +42,7 @@ export type GetQuotesArgs = {
   direction: 'buy' | 'sell'
 }
 
-export interface SupportedFiatRampConfig {
+interface SupportedFiatRampConfig {
   id: FiatRamp
   getBuyAndSellList: () => Promise<[AssetId[], AssetId[]]>
   getQuotes: (args: GetQuotesArgs) => Promise<RampQuote | null>

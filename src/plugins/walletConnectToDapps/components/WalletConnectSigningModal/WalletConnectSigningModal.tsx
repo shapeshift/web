@@ -22,6 +22,7 @@ type WalletConnectSigningModalProps = {
   children: ReactNode
   transaction?: TransactionParams
   formContext?: UseFormReturn<CustomTransactionData>
+  isConfirmDisabled?: boolean
 }
 
 export const WalletConnectSigningModal: FC<WalletConnectSigningModalProps> = ({
@@ -32,6 +33,7 @@ export const WalletConnectSigningModal: FC<WalletConnectSigningModalProps> = ({
   children,
   transaction,
   formContext,
+  isConfirmDisabled,
 }) => {
   const { accountId } = useWalletConnectState(state)
   const peerMetadata = state.sessionsByTopic[topic]?.peer.metadata
@@ -59,6 +61,7 @@ export const WalletConnectSigningModal: FC<WalletConnectSigningModalProps> = ({
         onReject={handleReject}
         isSubmitting={isConfirmPending || isRejectPending}
         formContext={formContext}
+        isConfirmDisabled={isConfirmDisabled}
       />
     </VStack>
   )

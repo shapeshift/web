@@ -1,8 +1,17 @@
 import * as core from '@shapeshiftoss/hdwallet-core'
+import * as snapsAdapter from '@shapeshiftoss/metamask-snaps-adapter'
 import type { EIP6963ProviderInfo } from 'mipd'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MetaMaskMultiChainHDWallet, MetaMaskMultiChainHDWalletInfo } from '.'
+
+vi.mock('@shapeshiftoss/metamask-snaps-adapter', async importOriginal => ({
+  ...(await importOriginal<typeof snapsAdapter>()),
+  cosmosGetAddress: vi.fn(),
+  cosmosSignTransaction: vi.fn(),
+  thorchainGetAddress: vi.fn(),
+  thorchainSignTransaction: vi.fn(),
+}))
 
 describe('HDWalletInfo', () => {
   const info = new MetaMaskMultiChainHDWalletInfo()
@@ -21,6 +30,25 @@ describe('HDWalletInfo', () => {
     expect(await info.supportsBroadcast()).toBe(true)
   })
 })
+
+const sendTxMsg: core.ETHSignTx = {
+  addressNList: core.bip32ToAddressNList("m/44'/60'/0'/0/0"),
+  nonce: '0xDEADBEEF',
+  gasPrice: '0xDEADBEEF',
+  gasLimit: '0xDEADBEEF',
+  to: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
+  value: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
+  data: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
+  chainId: 57073,
+}
+
+const addChainParams: core.AddEthereumChainParameter = {
+  chainId: '0xdef1',
+  chainName: 'Ink',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: ['https://rpc-gel.inkonchain.com'],
+  blockExplorerUrls: ['https://explorer.inkonchain.com'],
+}
 
 describe('MetaMaskMultiChainHDWallet', () => {
   let wallet: MetaMaskMultiChainHDWallet
@@ -46,6 +74,53 @@ describe('MetaMaskMultiChainHDWallet', () => {
     expect(await wallet.supportsOfflineSigning()).toBe(false)
     expect(wallet.supportsBip44Accounts()).toBe(false)
     expect(await wallet.supportsBroadcast()).toBe(true)
+  })
+
+  it('signs thorchain txs without an address cached on this wallet instance', async () => {
+    const signedTx = { serialized: 'signed', body: '', authInfoBytes: '', signatures: [] }
+    vi.mocked(snapsAdapter.thorchainSignTransaction).mockResolvedValue(signedTx)
+
+    const msg: core.ThorchainSignTx = {
+      addressNList: core.bip32ToAddressNList("m/44'/931'/0'/0/0"),
+      tx: {
+        msg: [{ type: 'thorchain/MsgDeposit', value: {} }],
+        fee: { amount: [{ amount: '0', denom: 'rune' }], gas: '500000000' },
+        signatures: [],
+        memo: 'tcy+',
+      },
+      chain_id: 'thorchain-1',
+      account_number: '0',
+      sequence: '0',
+    }
+
+    expect(await wallet.thorchainSignTx(msg)).toEqual(signedTx)
+    expect(snapsAdapter.thorchainGetAddress).not.toHaveBeenCalled()
+    expect(snapsAdapter.thorchainSignTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ transaction: msg }),
+    )
+  })
+
+  it('signs cosmos txs without an address cached on this wallet instance', async () => {
+    const signedTx = { serialized: 'signed', body: '', authInfoBytes: '', signatures: [] }
+    vi.mocked(snapsAdapter.cosmosSignTransaction).mockResolvedValue(signedTx)
+
+    const msg: core.CosmosSignTx = {
+      addressNList: core.bip32ToAddressNList("m/44'/118'/0'/0/0"),
+      tx: {
+        msg: [{ type: 'cosmos-sdk/MsgSend', value: {} }],
+        fee: { amount: [{ amount: '5000', denom: 'uatom' }], gas: '200000' },
+        signatures: [],
+      },
+      chain_id: 'cosmoshub-4',
+      account_number: '0',
+      sequence: '0',
+    }
+
+    expect(await wallet.cosmosSignTx(msg)).toEqual(signedTx)
+    expect(snapsAdapter.cosmosGetAddress).not.toHaveBeenCalled()
+    expect(snapsAdapter.cosmosSignTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ transaction: msg }),
+    )
   })
 
   it('should test ethSignMessage', async () => {
@@ -74,18 +149,18 @@ describe('MetaMaskMultiChainHDWallet', () => {
     `)
   })
 
-  it('ethSignMessage returns null on error', async () => {
+  it('ethSignMessage throws the provider error', async () => {
     wallet.provider = {
       request: vi.fn().mockRejectedValue(new Error('An Error has occurred')),
     }
 
     const msg = '0x737570657220736563726574206d657373616765' // super secret message
-    const sig = await wallet.ethSignMessage({
-      addressNList: core.bip32ToAddressNList("m/44'/60'/0'/0/0"),
-      message: msg,
-    })
-
-    expect(sig).toBe(null)
+    await expect(
+      wallet.ethSignMessage({
+        addressNList: core.bip32ToAddressNList("m/44'/60'/0'/0/0"),
+        message: msg,
+      }),
+    ).rejects.toThrow('An Error has occurred')
   })
 
   it('ethGetAddress returns a valid address', async () => {
@@ -109,16 +184,7 @@ describe('MetaMaskMultiChainHDWallet', () => {
       request: vi.fn().mockReturnValue('0x123'),
     }
 
-    const hash = await wallet.ethSendTx({
-      addressNList: core.bip32ToAddressNList("m/44'/60'/0'/0/0"),
-      nonce: '0xDEADBEEF',
-      gasPrice: '0xDEADBEEF',
-      gasLimit: '0xDEADBEEF',
-      to: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
-      value: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
-      data: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
-      chainId: 1,
-    })
+    const hash = await wallet.ethSendTx(sendTxMsg)
     expect(wallet.provider.request).toHaveBeenCalled()
     expect(hash).toMatchObject({ hash: '0x123' })
   })
@@ -141,23 +207,97 @@ describe('MetaMaskMultiChainHDWallet', () => {
     expect(wallet.provider.request).toHaveBeenCalled()
     expect(hash).toMatchObject({ hash: '0x123' })
   })
-  it('ethSendTx returns null on error', async () => {
+  it('ethSendTx throws the provider error', async () => {
     wallet.provider = {
       request: vi.fn().mockRejectedValue(new Error('An Error has occurred')),
     }
 
-    const hash = await wallet.ethSendTx({
-      addressNList: core.bip32ToAddressNList("m/44'/60'/0'/0/0"),
-      nonce: '0xDEADBEEF',
-      gasPrice: '0xDEADBEEF',
-      gasLimit: '0xDEADBEEF',
-      to: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
-      value: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
-      data: '0xDEADBEEFDEADBEEFDEADBEEFDEADBEEF',
-      chainId: 1,
+    await expect(wallet.ethSendTx(sendTxMsg)).rejects.toThrow('An Error has occurred')
+  })
+  it('ethSendTx requests account permissions and retries when the chain is unauthorized', async () => {
+    wallet.provider = {
+      request: vi
+        .fn()
+        .mockRejectedValueOnce({ code: 4100, message: 'not authorized' })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce('0x123'),
+    }
+
+    const hash = await wallet.ethSendTx(sendTxMsg)
+
+    expect(wallet.provider.request).toHaveBeenNthCalledWith(2, {
+      method: 'wallet_requestPermissions',
+      params: [{ eth_accounts: {} }],
     })
-    expect(wallet.provider.request).toHaveBeenCalled()
-    expect(hash).toBe(null)
+    expect(wallet.provider.request).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ method: 'eth_sendTransaction' }),
+    )
+    expect(hash).toMatchObject({ hash: '0x123' })
+  })
+  it.each([
+    ['unrecognized chain', { code: 4902, message: 'Unrecognized chain ID' }],
+    [
+      'wrapped unrecognized chain',
+      { code: -32603, message: 'Internal error', data: { originalError: { code: 4902 } } },
+    ],
+  ])('ethSwitchChain adds the chain on %s', async (_, switchError) => {
+    wallet.provider = {
+      request: vi.fn().mockRejectedValueOnce(switchError).mockResolvedValueOnce(null),
+    }
+
+    await wallet.ethSwitchChain(addChainParams)
+
+    expect(wallet.provider.request).toHaveBeenNthCalledWith(2, {
+      method: 'wallet_addEthereumChain',
+      params: [addChainParams],
+    })
+  })
+  it.each([
+    ['unwrapped', { code: -32603, message: 'n.find is not a function' }],
+    [
+      'wrapped',
+      {
+        code: -32603,
+        message: 'Internal JSON-RPC error.',
+        data: { originalError: { code: -32603, message: 'n.find is not a function' } },
+      },
+    ],
+  ])(
+    'ethSwitchChain resolves when MetaMask errors after adding the chain (%s)',
+    async (_, addChainError) => {
+      wallet.provider = {
+        request: vi
+          .fn()
+          .mockRejectedValueOnce({ code: 4902, message: 'Unrecognized chain ID' })
+          .mockRejectedValueOnce(addChainError),
+      }
+
+      await expect(wallet.ethSwitchChain(addChainParams)).resolves.toBeUndefined()
+    },
+  )
+  it('ethSwitchChain adds the chain when the provider error has no code', async () => {
+    wallet.provider = {
+      request: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Unrecognized chain ID'))
+        .mockResolvedValueOnce(null),
+    }
+
+    await wallet.ethSwitchChain(addChainParams)
+
+    expect(wallet.provider.request).toHaveBeenNthCalledWith(2, {
+      method: 'wallet_addEthereumChain',
+      params: [addChainParams],
+    })
+  })
+  it('ethSwitchChain throws a user rejection without adding the chain', async () => {
+    wallet.provider = {
+      request: vi.fn().mockRejectedValue({ code: 4001, message: 'User rejected the request.' }),
+    }
+
+    await expect(wallet.ethSwitchChain(addChainParams)).rejects.toMatchObject({ code: 4001 })
+    expect(wallet.provider.request).toHaveBeenCalledTimes(1)
   })
   it('ethVerifyMessage returns null as its not implemented', async () => {
     wallet.provider = {

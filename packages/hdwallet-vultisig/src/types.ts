@@ -21,7 +21,9 @@ export type VultisigRequestPayload<M extends VultisigRequestMethod> = {
   params: VultisigRequestParams[M]
 }
 
-export type VultisigEvmProvider = providers.ExternalProvider
+export type VultisigEvmProvider = providers.ExternalProvider & {
+  request: NonNullable<providers.ExternalProvider['request']>
+}
 
 export type VultisigUtxoProvider = {
   request<M extends VultisigRequestMethod>(

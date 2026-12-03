@@ -2,6 +2,7 @@ import { Center, DarkMode, Flex, Link } from '@chakra-ui/react'
 
 import { Main } from '@/components/Layout/Main'
 import { RawText, Text } from '@/components/Text'
+import { DISCORD_URL } from '@/constants/urls'
 
 const flexPaddingX = { base: 2, lg: 4 }
 const flexPaddingY = { base: 4, lg: 8 }
@@ -92,7 +93,7 @@ export const PrivacyPolicy = () => {
             <RawText as='strong'>Who we are and how to contact us:</RawText> The Platform and this
             notice are maintained by the ShapeShift decentralized autonomous organization. The best
             way to get in touch with us is through our discord server, which you can join{' '}
-            <Link href='https://discord.com/invite/shapeshift'>
+            <Link href={DISCORD_URL}>
               <RawText as='strong'>here</RawText>
             </Link>
             .

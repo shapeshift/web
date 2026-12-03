@@ -2,6 +2,7 @@ import { Center, DarkMode, Flex, Link } from '@chakra-ui/react'
 
 import { Main } from '@/components/Layout/Main'
 import { RawText, Text } from '@/components/Text'
+import { DISCORD_URL } from '@/constants/urls'
 
 const flexPx = { base: 2, lg: 4 }
 const flexPy = { base: 4, lg: 8 }
@@ -93,7 +94,7 @@ export const TermsOfService = () => {
               &quot;Connect a Wallet&quot;, but we are constantly working to add more compatibility.
               For the latest updates on the addition of new features, such as the addition of new
               wallets, join our discord server{' '}
-              <Link href='https://discord.com/invite/shapeshift'>
+              <Link href={DISCORD_URL}>
                 <RawText as='strong'>here</RawText>
               </Link>
               ; there are various channels dedicated to our product roadmap. You can disconnect your
@@ -250,7 +251,7 @@ export const TermsOfService = () => {
             tokens for the Platform. Neither we nor ShapeShift AG have ever sold FOX Tokens. To
             learn more about how FOX Token holders can participate in governance of the Platform,
             please join or discord server{' '}
-            <Link href='https://discord.com/invite/shapeshift'>
+            <Link href={DISCORD_URL}>
               <RawText as='strong'>here</RawText>
             </Link>{' '}
             and see the channel titled &quot;governance&quot;. The smart contract for the FOX Tokens
@@ -321,7 +322,7 @@ export const TermsOfService = () => {
           <RawText as='p'>
             <RawText as='strong'>How to contact us:</RawText> The best way to get in touch with us
             regarding the Platform is through our discord server, which you can join{' '}
-            <Link href='https://discord.com/invite/shapeshift'>
+            <Link href={DISCORD_URL}>
               <RawText as='strong'>here</RawText>
             </Link>
             . There are a whole host of channels with specific uses, but the

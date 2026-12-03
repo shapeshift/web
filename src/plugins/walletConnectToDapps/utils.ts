@@ -1,8 +1,25 @@
 import type { AccountId, ChainId, ChainReference } from '@shapeshiftoss/caip'
-import { CHAIN_NAMESPACE, fromAccountId, toAccountId, toChainId } from '@shapeshiftoss/caip'
+import {
+  CHAIN_NAMESPACE,
+  fromAccountId,
+  fromChainId,
+  toAccountId,
+  toChainId,
+} from '@shapeshiftoss/caip'
 import type { SessionTypes } from '@walletconnect/types'
-import { hexToBigInt, hexToString, isAddress, isHex, validateTypedData } from 'viem'
+import BigNumber from 'bignumber.js'
+import {
+  BaseError,
+  ExecutionRevertedError,
+  hexToBigInt,
+  hexToString,
+  InsufficientFundsError,
+  isAddress,
+  isHex,
+  validateTypedData,
+} from 'viem'
 
+import { bnOrZero } from '@/lib/bignumber/bignumber'
 import { isSome } from '@/lib/utils'
 import type { WalletConnectState } from '@/plugins/walletConnectToDapps/types'
 
@@ -53,6 +70,52 @@ export const extractConnectedAccounts = (
     .flatMap(namespace => namespace.accounts ?? [])
     .map(toSupportedAccountId)
     .filter(isSome)
+}
+
+export const isMethodPermittedForAccount = (
+  session: Pick<SessionTypes.Struct, 'namespaces'>,
+  method: string,
+  accountId: AccountId,
+): boolean =>
+  Object.values(session.namespaces).some(
+    namespace =>
+      namespace.methods.includes(method) &&
+      namespace.accounts.some(account => toSupportedAccountId(account) === accountId),
+  )
+
+// Headroom on the recommended gas limit for state drift between estimation and broadcast
+const GAS_LIMIT_BUFFER_MULTIPLIER = 1.2
+
+export const getRecommendedGasLimit = (
+  baseGasLimit: string | undefined,
+  dappGasLimit: string | undefined,
+): string | undefined => {
+  const validDappGasLimit = bnOrZero(dappGasLimit).gt(0) ? dappGasLimit : undefined
+  if (!baseGasLimit) return validDappGasLimit
+  if (bnOrZero(validDappGasLimit).gte(baseGasLimit)) return validDappGasLimit
+
+  return bnOrZero(baseGasLimit)
+    .times(GAS_LIMIT_BUFFER_MULTIPLIER)
+    .integerValue(BigNumber.ROUND_CEIL)
+    .toFixed()
+}
+
+type GasEstimateFailure = { type: 'revert'; reason?: string } | { type: 'insufficientFunds' }
+
+export const getGasEstimateFailure = (error: unknown): GasEstimateFailure | undefined => {
+  if (!(error instanceof BaseError)) return
+
+  // revm-based nodes (e.g. reth) say "OutOfFunds", which viem doesn't map to InsufficientFundsError
+  const isOutOfFunds = /OutOfFunds/i.test(error.details ?? '')
+  if (isOutOfFunds || error.walk(cause => cause instanceof InsufficientFundsError)) {
+    return { type: 'insufficientFunds' }
+  }
+
+  const reverted = error.walk(cause => cause instanceof ExecutionRevertedError)
+  if (!(reverted instanceof BaseError)) return
+
+  const reason = (reverted.details ?? '').match(/^execution reverted:\s*(.+)$/is)?.[1]?.trim()
+  return { type: 'revert', reason: reason && !isHex(reason) ? reason : undefined }
 }
 
 export const extractAllConnectedAccounts = (
@@ -118,16 +181,77 @@ export const getRequestAccount = (
   return matches.length === 1 ? matches[0] : undefined
 }
 
+// EIP-712 encoders read domain.chainId as a uint256, so "0x1", "01" and " 1" all sign for chain 1.
+// Parse it the same way, so we compare and display the chain the signature is actually valid on.
+export const parseTypedDataChainReference = (chainId: unknown): string | undefined => {
+  if (typeof chainId !== 'number' && typeof chainId !== 'string' && typeof chainId !== 'bigint')
+    return undefined
+  try {
+    const value = BigInt(chainId)
+    return value > 0n ? value.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
+type TypedDataLike = {
+  types?: Record<string, { name?: unknown; type?: unknown }[] | undefined>
+  domain?: { chainId?: unknown }
+}
+
+// domain.chainId only binds the signature when the domain type declares it. Without an
+// EIP712Domain type, signers that infer one from the domain object (viem, eth-sig-util) include it.
+const getSignedDomainChainId = (
+  typedData: unknown,
+): { value: unknown; type: unknown } | undefined => {
+  const { types, domain } = (typedData ?? {}) as TypedDataLike
+  const value = domain?.chainId
+  if (value === undefined || value === null) return undefined
+
+  const domainTypes = types?.EIP712Domain
+  if (!Array.isArray(domainTypes)) return { value, type: 'uint256' }
+
+  const field = domainTypes.find(field => field?.name === 'chainId')
+  return field ? { value, type: field.type } : undefined
+}
+
+const isUintType = (type: unknown): boolean => typeof type === 'string' && /^uint\d*$/.test(type)
+
+export type TypedDataDomainChainStatus =
+  | { status: 'match' }
+  | { status: 'missing' }
+  | { status: 'mismatch'; domainChainId: unknown }
+
+// A typed-data domain must either be bound to the request chain or not bound to any chain.
+// Anything else (hex for another chain, an unsupported chain, a non-uint chainId) is rejected.
+export const getTypedDataDomainChainStatus = (
+  typedData: unknown,
+  requestChainId: ChainId,
+): TypedDataDomainChainStatus => {
+  const signedChainId = getSignedDomainChainId(typedData)
+  if (!signedChainId) return { status: 'missing' }
+
+  const { chainReference } = fromChainId(requestChainId)
+  return isUintType(signedChainId.type) &&
+    parseTypedDataChainReference(signedChainId.value) === chainReference
+    ? { status: 'match' }
+    : { status: 'mismatch', domainChainId: signedChainId.value }
+}
+
 export const getChainIdFromDomain = (message: string): ChainId | undefined => {
   try {
     const parsed = JSON.parse(message)
     validateTypedData(parsed)
 
-    if (!parsed?.domain?.chainId) return undefined
+    const signedChainId = getSignedDomainChainId(parsed)
+    if (!signedChainId || !isUintType(signedChainId.type)) return undefined
+
+    const chainReference = parseTypedDataChainReference(signedChainId.value)
+    if (!chainReference) return undefined
 
     return toChainId({
       chainNamespace: CHAIN_NAMESPACE.Evm,
-      chainReference: String(parsed.domain.chainId) as ChainReference,
+      chainReference: chainReference as ChainReference,
     })
   } catch {
     return undefined

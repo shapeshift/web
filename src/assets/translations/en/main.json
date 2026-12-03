@@ -112,6 +112,8 @@
     "search": "Search",
     "searchAsset": "Search for asset",
     "searchNameOrAddress": "Search by name or address",
+    "assetSearch": "Asset Search",
+    "nameSymbolOrAddress": "Name, symbol or address",
     "enterAmount": "Enter Amount",
     "enterAddress": "Enter Address",
     "pageNotFound": "The page you're looking for cannot be found",
@@ -1118,6 +1120,9 @@
     "expiry": "Expiry",
     "noOpenOrders": "No open orders yet.",
     "noHistoricalOrders": "No historical orders yet.",
+    "failedToFetchOrders": "Failed to fetch your limit orders.",
+    "failedToFetchSomeOrders": "Some of your limit orders couldn't be loaded.",
+    "failedToRefreshOrders": "Couldn't refresh your limit orders. Statuses may be out of date.",
     "limitPriceIsPercentLowerThanMarket": "Limit price is %{percent}% lower than market price",
     "highCowFeeImpact": "CoW fee is %{percentage}% of your sell amount (%{cryptoImpact} %{sellAssetSymbol}). Your order may not execute.",
     "awaitingOrderPlacement": "Awaiting order placement on %{swapperName}",
@@ -1125,9 +1130,11 @@
     "awaitingAllowanceReset": "Awaiting allowance reset",
     "orderPlacement": "Place order on %{swapperName}",
     "explanation": "When %{assetSymbol}'s price reaches %{limitPrice}, your limit order will automatically sell %{sellAmount}, ensuring you receive at least %{receiveAmount}.",
-    "sellBuy": "Sell → Buy",
-    "limitExecution": "Limit/Execution",
+    "orderHead": "Order",
+    "priceHead": "Price",
     "statusHead": "Status",
+    "perAsset": "per %{symbol}",
+    "limitPriceValue": "Limit price: %{price}",
     "expiryOption": {
       "oneHour": "1 hour",
       "oneDay": "1 day",
@@ -2293,7 +2300,9 @@
           "authInfo": "Auth info",
           "body": "Body",
           "comingSoon": "Coming soon",
-          "contract": "Contract"
+          "contract": "Contract",
+          "domainChainMismatch": "This message is for a different network (chain ID %{chainId}) than the one this dApp is connected on, so it can't be signed.",
+          "domainChainMissing": "This message isn't tied to a network. The signature may be valid on any chain."
         },
         "sendTransaction": {
           "advancedParameters": {
@@ -2310,6 +2319,14 @@
               "tooltip": "The gas limit refers to the maximum amount of gas a user can consume to conduct a transaction."
             }
           },
+          "likelyToFail": {
+            "title": "This transaction is likely to fail",
+            "description": "If it fails, you'll still pay the network fee.",
+            "reason": "Reason: %{reason}",
+            "insufficientFunds": "Reason: not enough balance to cover the amount and network fee."
+          },
+          "gasEstimateUnavailable": "Unable to estimate gas",
+          "setGasLimit": "Set a gas limit in Advanced Parameters.",
           "recipientAddress": "Recipient Address",
           "amount": "Amount",
           "amountSats": "%{amount} sats",

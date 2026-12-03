@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { ThemeConfig } from '../types'
+import { IntegratorPropsSection } from './IntegratorPropsSection'
+import type { IntegratorConfigState } from './useIntegratorConfig'
 
 const AFFILIATE_DASHBOARD_URL = import.meta.env.VITE_AFFILIATE_DASHBOARD_URL
 
@@ -156,9 +158,19 @@ type DemoCustomizerProps = {
   theme: 'light' | 'dark'
   setTheme: (t: 'light' | 'dark') => void
   state: DemoThemeState
+  integrator: IntegratorConfigState
 }
 
-export const DemoCustomizer = ({ theme, setTheme, state }: DemoCustomizerProps) => {
+type CustomizerTab = 'theme' | 'integrator'
+
+const CUSTOMIZER_TABS: { id: CustomizerTab; label: string }[] = [
+  { id: 'theme', label: 'Theme' },
+  { id: 'integrator', label: 'Integrator' },
+]
+
+export const DemoCustomizer = ({ theme, setTheme, state, integrator }: DemoCustomizerProps) => {
+  const [activeTab, setActiveTab] = useState<CustomizerTab>('theme')
+
   const {
     partnerCode,
     setPartnerCode,
@@ -262,249 +274,274 @@ ${formatColors(lightColors, 'light')}
         </a>
       </div>
 
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Presets</span>
-        <div className='demo-preset-grid'>
-          {THEME_PRESETS.map(preset => {
-            const previewColors = theme === 'dark' ? preset.dark : preset.light
-            return (
+      <div className='demo-customizer-tabs'>
+        {CUSTOMIZER_TABS.map(tab => (
+          <button
+            key={tab.id}
+            className={`demo-customizer-tab${activeTab === tab.id ? ' active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+            aria-pressed={activeTab === tab.id}
+            type='button'
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div hidden={activeTab !== 'integrator'}>
+        <IntegratorPropsSection integrator={integrator} />
+      </div>
+
+      {activeTab === 'theme' && (
+        <>
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Presets</span>
+            <div className='demo-preset-grid'>
+              {THEME_PRESETS.map(preset => {
+                const previewColors = theme === 'dark' ? preset.dark : preset.light
+                return (
+                  <button
+                    key={preset.name}
+                    className={`demo-preset-btn${selectedPreset === preset.name ? ' active' : ''}`}
+                    onClick={() => applyPreset(preset)}
+                    title={preset.name}
+                    type='button'
+                  >
+                    <div className='demo-preset-preview' style={{ background: previewColors.bg }}>
+                      <div
+                        className='demo-preset-card'
+                        style={{ background: previewColors.card }}
+                      />
+                      <div
+                        className='demo-preset-accent'
+                        style={{ background: previewColors.accent }}
+                      />
+                    </div>
+                    <span className='demo-preset-name'>{preset.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Theme</span>
+            <div className='demo-theme-toggle'>
               <button
-                key={preset.name}
-                className={`demo-preset-btn${selectedPreset === preset.name ? ' active' : ''}`}
-                onClick={() => applyPreset(preset)}
-                title={preset.name}
+                className={`demo-theme-btn ${theme === 'light' ? 'active' : ''}`}
+                onClick={() => setTheme('light')}
                 type='button'
               >
-                <div className='demo-preset-preview' style={{ background: previewColors.bg }}>
-                  <div className='demo-preset-card' style={{ background: previewColors.card }} />
-                  <div
-                    className='demo-preset-accent'
-                    style={{ background: previewColors.accent }}
-                  />
-                </div>
-                <span className='demo-preset-name'>{preset.name}</span>
+                <svg
+                  width='16'
+                  height='16'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                >
+                  <circle cx='12' cy='12' r='5' />
+                  <path d='M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42' />
+                </svg>
+                Light
               </button>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Theme</span>
-        <div className='demo-theme-toggle'>
-          <button
-            className={`demo-theme-btn ${theme === 'light' ? 'active' : ''}`}
-            onClick={() => setTheme('light')}
-            type='button'
-          >
-            <svg
-              width='16'
-              height='16'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-            >
-              <circle cx='12' cy='12' r='5' />
-              <path d='M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42' />
-            </svg>
-            Light
-          </button>
-          <button
-            className={`demo-theme-btn ${theme === 'dark' ? 'active' : ''}`}
-            onClick={() => setTheme('dark')}
-            type='button'
-          >
-            <svg
-              width='16'
-              height='16'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-            >
-              <path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' />
-            </svg>
-            Dark
-          </button>
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Display</span>
-        <div className='demo-theme-toggle'>
-          <button
-            className={`demo-theme-btn ${displayMode === 'inline' ? 'active' : ''}`}
-            onClick={() => setDisplayMode('inline')}
-            type='button'
-          >
-            <svg
-              width='16'
-              height='16'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-            >
-              <rect x='3' y='3' width='18' height='18' rx='2' />
-              <rect x='8' y='8' width='8' height='8' rx='1' />
-            </svg>
-            Inline
-          </button>
-          <button
-            className={`demo-theme-btn ${displayMode === 'modal' ? 'active' : ''}`}
-            onClick={() => setDisplayMode('modal')}
-            type='button'
-          >
-            <svg
-              width='16'
-              height='16'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              strokeWidth='2'
-            >
-              <rect x='3' y='3' width='18' height='18' rx='2' opacity='0.4' />
-              <rect x='7' y='9' width='10' height='8' rx='1' />
-            </svg>
-            Modal
-          </button>
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Background Color</span>
-        <div className='demo-color-input-row'>
-          <input
-            type='color'
-            value={currentColors.bg}
-            onChange={e => handleColorChange({ bg: e.target.value })}
-            className='demo-color-picker'
-          />
-          <input
-            type='text'
-            value={currentColors.bg}
-            onChange={e => handleColorChange({ bg: e.target.value })}
-            className='demo-color-text'
-          />
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Card Color</span>
-        <div className='demo-color-input-row'>
-          <input
-            type='color'
-            value={currentColors.card}
-            onChange={e => handleColorChange({ card: e.target.value })}
-            className='demo-color-picker'
-          />
-          <input
-            type='text'
-            value={currentColors.card}
-            onChange={e => handleColorChange({ card: e.target.value })}
-            className='demo-color-text'
-          />
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Accent Color</span>
-        <div className='demo-color-input-row'>
-          <input
-            type='color'
-            value={currentColors.accent}
-            onChange={e => handleColorChange({ accent: e.target.value })}
-            className='demo-color-picker'
-          />
-          <input
-            type='text'
-            value={currentColors.accent}
-            onChange={e => handleColorChange({ accent: e.target.value })}
-            className='demo-color-text'
-          />
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Border Radius</span>
-        <div className='demo-color-input-row'>
-          <input
-            type='range'
-            min='0'
-            max='20'
-            value={currentColors.borderRadius ?? '16'}
-            onChange={e => setCurrentColors(c => ({ ...c, borderRadius: e.target.value }))}
-            className='demo-range-input'
-          />
-          <input
-            type='text'
-            value={`${currentColors.borderRadius ?? '16'}px`}
-            readOnly
-            className='demo-color-text'
-            style={{ width: 60 }}
-          />
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Button Style</span>
-        <div className='demo-theme-toggle'>
-          <button
-            className={`demo-theme-btn ${
-              currentColors.buttonVariant !== 'outline' ? 'active' : ''
-            }`}
-            onClick={() => setCurrentColors(c => ({ ...c, buttonVariant: 'filled' }))}
-            type='button'
-          >
-            Filled
-          </button>
-          <button
-            className={`demo-theme-btn ${
-              currentColors.buttonVariant === 'outline' ? 'active' : ''
-            }`}
-            onClick={() => setCurrentColors(c => ({ ...c, buttonVariant: 'outline' }))}
-            type='button'
-          >
-            Outline
-          </button>
-        </div>
-      </div>
-
-      <div className='demo-customizer-section'>
-        <button className='demo-copy-btn' onClick={copyConfig} type='button'>
-          {copied ? (
-            <>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2'
+              <button
+                className={`demo-theme-btn ${theme === 'dark' ? 'active' : ''}`}
+                onClick={() => setTheme('dark')}
+                type='button'
               >
-                <path d='M20 6L9 17l-5-5' />
-              </svg>
-              Copied!
-            </>
-          ) : (
-            <>
-              <svg
-                width='16'
-                height='16'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2'
+                <svg
+                  width='16'
+                  height='16'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                >
+                  <path d='M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' />
+                </svg>
+                Dark
+              </button>
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Display</span>
+            <div className='demo-theme-toggle'>
+              <button
+                className={`demo-theme-btn ${displayMode === 'inline' ? 'active' : ''}`}
+                onClick={() => setDisplayMode('inline')}
+                type='button'
               >
-                <rect x='9' y='9' width='13' height='13' rx='2' ry='2' />
-                <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
-              </svg>
-              Copy Theme Config
-            </>
-          )}
-        </button>
-      </div>
+                <svg
+                  width='16'
+                  height='16'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                >
+                  <rect x='3' y='3' width='18' height='18' rx='2' />
+                  <rect x='8' y='8' width='8' height='8' rx='1' />
+                </svg>
+                Inline
+              </button>
+              <button
+                className={`demo-theme-btn ${displayMode === 'modal' ? 'active' : ''}`}
+                onClick={() => setDisplayMode('modal')}
+                type='button'
+              >
+                <svg
+                  width='16'
+                  height='16'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                >
+                  <rect x='3' y='3' width='18' height='18' rx='2' opacity='0.4' />
+                  <rect x='7' y='9' width='10' height='8' rx='1' />
+                </svg>
+                Modal
+              </button>
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Background Color</span>
+            <div className='demo-color-input-row'>
+              <input
+                type='color'
+                value={currentColors.bg}
+                onChange={e => handleColorChange({ bg: e.target.value })}
+                className='demo-color-picker'
+              />
+              <input
+                type='text'
+                value={currentColors.bg}
+                onChange={e => handleColorChange({ bg: e.target.value })}
+                className='demo-color-text'
+              />
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Card Color</span>
+            <div className='demo-color-input-row'>
+              <input
+                type='color'
+                value={currentColors.card}
+                onChange={e => handleColorChange({ card: e.target.value })}
+                className='demo-color-picker'
+              />
+              <input
+                type='text'
+                value={currentColors.card}
+                onChange={e => handleColorChange({ card: e.target.value })}
+                className='demo-color-text'
+              />
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Accent Color</span>
+            <div className='demo-color-input-row'>
+              <input
+                type='color'
+                value={currentColors.accent}
+                onChange={e => handleColorChange({ accent: e.target.value })}
+                className='demo-color-picker'
+              />
+              <input
+                type='text'
+                value={currentColors.accent}
+                onChange={e => handleColorChange({ accent: e.target.value })}
+                className='demo-color-text'
+              />
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Border Radius</span>
+            <div className='demo-color-input-row'>
+              <input
+                type='range'
+                min='0'
+                max='20'
+                value={currentColors.borderRadius ?? '16'}
+                onChange={e => setCurrentColors(c => ({ ...c, borderRadius: e.target.value }))}
+                className='demo-range-input'
+              />
+              <input
+                type='text'
+                value={`${currentColors.borderRadius ?? '16'}px`}
+                readOnly
+                className='demo-color-text'
+                style={{ width: 60 }}
+              />
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <span className='demo-customizer-label'>Button Style</span>
+            <div className='demo-theme-toggle'>
+              <button
+                className={`demo-theme-btn ${
+                  currentColors.buttonVariant !== 'outline' ? 'active' : ''
+                }`}
+                onClick={() => setCurrentColors(c => ({ ...c, buttonVariant: 'filled' }))}
+                type='button'
+              >
+                Filled
+              </button>
+              <button
+                className={`demo-theme-btn ${
+                  currentColors.buttonVariant === 'outline' ? 'active' : ''
+                }`}
+                onClick={() => setCurrentColors(c => ({ ...c, buttonVariant: 'outline' }))}
+                type='button'
+              >
+                Outline
+              </button>
+            </div>
+          </div>
+
+          <div className='demo-customizer-section'>
+            <button className='demo-copy-btn' onClick={copyConfig} type='button'>
+              {copied ? (
+                <>
+                  <svg
+                    width='16'
+                    height='16'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                  >
+                    <path d='M20 6L9 17l-5-5' />
+                  </svg>
+                  Copied!
+                </>
+              ) : (
+                <>
+                  <svg
+                    width='16'
+                    height='16'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                  >
+                    <rect x='9' y='9' width='13' height='13' rx='2' ry='2' />
+                    <path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' />
+                  </svg>
+                  Copy Theme Config
+                </>
+              )}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

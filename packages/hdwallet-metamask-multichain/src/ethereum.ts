@@ -1,6 +1,35 @@
-import type { Address, ETHSignedMessage } from '@shapeshiftoss/hdwallet-core'
+import type { Address } from '@shapeshiftoss/hdwallet-core'
 import * as core from '@shapeshiftoss/hdwallet-core'
+import { errorCodes } from 'eth-rpc-errors'
 import { isHexString } from 'ethers/lib/utils'
+
+// MetaMask grants dApp access per network, so an account can be unauthorized on a network the dApp was never granted
+const requestWithPermissionRetry = async <T>(
+  ethereum: any,
+  args: { method: string; params: unknown[] },
+): Promise<T> => {
+  try {
+    return await ethereum.request(args)
+  } catch (error) {
+    if (core.unwrapProviderError(error).code !== errorCodes.provider.unauthorized) throw error
+    await ethereum.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] })
+    return ethereum.request(args)
+  }
+}
+
+export async function ethAddChain(
+  ethereum: any,
+  params: core.AddEthereumChainParameter,
+): Promise<void> {
+  await core.addEthereumChain(ethereum, params)
+}
+
+export async function ethSwitchChain(
+  ethereum: any,
+  params: core.AddEthereumChainParameter,
+): Promise<void> {
+  await core.switchEthereumChain(ethereum, params)
+}
 
 export async function ethVerifyMessage(
   _msg: core.ETHVerifyMessage,
@@ -36,86 +65,63 @@ export async function ethSendTx(
   msg: core.ETHSignTx,
   ethereum: any,
   from: string,
-): Promise<core.ETHTxHash | null> {
-  try {
-    const utxBase = {
-      from,
-      to: msg.to,
-      value: msg.value,
-      data: msg.data,
-      chainId: msg.chainId,
-      nonce: msg.nonce,
-      // MetaMask, like other Web3 libraries, derives its transaction schema from Ethereum's official JSON-RPC API specification
-      // (https://github.com/ethereum/execution-apis/blob/d63d2a02bcd2a8cef54ae2fc5bbff8b4fac944eb/src/schemas/transaction.json).
-      // That schema defines the use of the label `gas` to set the transaction's gas limit and not `gasLimit` as used in other
-      // libraries and as stated in the official yellow paper (https://ethereum.github.io/yellowpaper/paper.pdf).
-      gas: msg.gasLimit,
-    }
-
-    const utx = msg.maxFeePerGas
-      ? {
-          ...utxBase,
-          maxFeePerGas: msg.maxFeePerGas,
-          maxPriorityFeePerGas: msg.maxPriorityFeePerGas,
-        }
-      : { ...utxBase, gasPrice: msg.gasPrice }
-
-    const signedTx = await ethereum.request({
-      method: 'eth_sendTransaction',
-      params: [utx],
-    })
-
-    return {
-      hash: signedTx,
-    } as core.ETHTxHash
-  } catch (error) {
-    console.error(error)
-    return null
+): Promise<core.ETHTxHash> {
+  const utxBase = {
+    from,
+    to: msg.to,
+    value: msg.value,
+    data: msg.data,
+    chainId: msg.chainId,
+    nonce: msg.nonce,
+    // MetaMask, like other Web3 libraries, derives its transaction schema from Ethereum's official JSON-RPC API specification
+    // (https://github.com/ethereum/execution-apis/blob/d63d2a02bcd2a8cef54ae2fc5bbff8b4fac944eb/src/schemas/transaction.json).
+    // That schema defines the use of the label `gas` to set the transaction's gas limit and not `gasLimit` as used in other
+    // libraries and as stated in the official yellow paper (https://ethereum.github.io/yellowpaper/paper.pdf).
+    gas: msg.gasLimit,
   }
+
+  const utx = msg.maxFeePerGas
+    ? {
+        ...utxBase,
+        maxFeePerGas: msg.maxFeePerGas,
+        maxPriorityFeePerGas: msg.maxPriorityFeePerGas,
+      }
+    : { ...utxBase, gasPrice: msg.gasPrice }
+
+  const hash = await requestWithPermissionRetry<string>(ethereum, {
+    method: 'eth_sendTransaction',
+    params: [utx],
+  })
+
+  return { hash }
 }
 
 export async function ethSignMessage(
   msg: core.ETHSignMessage,
   ethereum: any,
   address: string,
-): Promise<core.ETHSignedMessage | null> {
-  try {
-    if (!isHexString(msg.message)) throw new Error('data is not an hex string')
-    const signedMsg = await ethereum.request({
-      method: 'personal_sign',
-      params: [msg.message, address],
-    })
+): Promise<core.ETHSignedMessage> {
+  if (!isHexString(msg.message)) throw new Error('data is not an hex string')
 
-    return {
-      address,
-      signature: signedMsg,
-    } as ETHSignedMessage
-  } catch (error) {
-    console.error(error)
-    return null
-  }
+  const signature = await requestWithPermissionRetry<string>(ethereum, {
+    method: 'personal_sign',
+    params: [msg.message, address],
+  })
+
+  return { address, signature }
 }
 
 export async function ethSignTypedData(
   msg: core.ETHSignTypedData,
   ethereum: any,
   address: string,
-): Promise<core.ETHSignedMessage | null> {
-  try {
-    const signedMsg = await ethereum.request({
-      method: 'eth_signTypedData_v4',
-      params: [address, JSON.stringify(msg.typedData)],
-      from: address,
-    })
+): Promise<core.ETHSignedMessage> {
+  const signature = await requestWithPermissionRetry<string>(ethereum, {
+    method: 'eth_signTypedData_v4',
+    params: [address, JSON.stringify(msg.typedData)],
+  })
 
-    return {
-      address,
-      signature: signedMsg,
-    } as ETHSignedMessage
-  } catch (error) {
-    console.error(error)
-    return null
-  }
+  return { address, signature }
 }
 
 export async function ethGetAddress(ethereum: any): Promise<Address | null> {

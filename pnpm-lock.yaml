@@ -976,9 +976,6 @@ importers:
       '@shapeshiftoss/hdwallet-core':
         specifier: workspace:^
         version: link:../hdwallet-core
-      eth-rpc-errors:
-        specifier: ^4.0.3
-        version: 4.0.3
       ethers:
         specifier: 5.7.2
         version: 5.7.2(bufferutil@4.1.0)(utf-8-validate@5.0.10)
@@ -1007,6 +1004,9 @@ importers:
       eip-712:
         specifier: ^1.0.0
         version: 1.0.0
+      eth-rpc-errors:
+        specifier: ^4.0.3
+        version: 4.0.3
       ethers:
         specifier: 5.7.2
         version: 5.7.2(bufferutil@4.1.0)(utf-8-validate@5.0.10)

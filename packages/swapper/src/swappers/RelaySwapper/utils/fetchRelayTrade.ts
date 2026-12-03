@@ -27,7 +27,7 @@ export const fetchRelayTrade = async <T extends 'quote' | 'rate'>(
   config: SwapperConfig,
 ): Promise<RelayQuoteResult> => {
   return await relayService.post<RelayQuote>(
-    `${config.VITE_RELAY_API_URL}/quote/v2`,
+    `${config.VITE_RELAY_API_URL}/quote/v3`,
     params,
     getRelayRequestConfig(config),
   )

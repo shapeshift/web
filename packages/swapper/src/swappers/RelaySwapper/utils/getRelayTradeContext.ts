@@ -1,6 +1,6 @@
-import { baseChainId, btcChainId, solanaChainId, tronChainId } from '@shapeshiftoss/caip'
-import { isEvmChainId } from '@shapeshiftoss/chain-adapters'
+import { baseChainId, btcChainId } from '@shapeshiftoss/caip'
 import {
+  BigNumber,
   bnOrZero,
   chainIdToFeeAssetId,
   convertBasisPointsToPercentage,
@@ -11,7 +11,6 @@ import {
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
 import axios from 'axios'
-import { zeroAddress } from 'viem'
 
 import type {
   QuoteFeeData,
@@ -23,29 +22,31 @@ import type {
 import { MixPanelEvent, SwapperName, TradeQuoteError } from '../../../types'
 import { getInputOutputRate, makeSwapErrorRight } from '../../../utils'
 import { buildAffiliateFee } from '../../../utils/affiliateFee'
-import { getTradeAmount, isNativeEvmAsset, normalizeEpochToMs } from '../../../utils/helpers'
+import { getTradeAmount, normalizeEpochToMs } from '../../../utils/helpers'
 import type { chainIdToRelayChainId as relayChainMapImplementation } from '../constant'
 import { MAXIMUM_SUPPORTED_RELAY_STEPS, relayErrorCodeToTradeQuoteError } from '../constant'
 import { getRelayAssetAddress } from '../utils/getRelayAssetAddress'
 import { relayTokenToAsset } from '../utils/relayTokenToAsset'
-import { relayTokenToAssetId } from '../utils/relayTokenToAssetId'
 import { fetchRelayBtcTrade, fetchRelayTrade } from './fetchRelayTrade'
 import type { GetRelayStepDataArgs } from './getRelayStepData'
 import { assertValidTrade, getRelayAllowanceContract, resolveRelayAddresses } from './helpers'
 import type {
   RelayExactOutputTradeQuoteInput,
   RelayExactOutputTradeRateInput,
-  RelayQuoteItem,
+  RelayFeeComponent,
+  RelayStepData,
   RelayTradeQuoteInput,
   RelayTradeRateInput,
 } from './types'
 import { isRelayError } from './types'
 
+type RelayFeeTotal = { amount: string; usd: string }
+
 type RelayTradeContext = {
   tradeCommon: TradeCommon
   stepCommon: Omit<TradeStepCommon, 'feeData' | 'allowanceContract'>
   protocolFees: QuoteFeeData['protocolFees']
-  relayStepInputs: { data: RelayQuoteItem['data']; allowanceContract: string }[]
+  relayStepInputs: { data: RelayStepData; allowanceContract: string }[]
   // data/spenderAddress are per-step - the callers pair them from relayStepInputs
   stepDataArgs: Omit<GetRelayStepDataArgs, 'type' | 'input' | 'data' | 'spenderAddress'>
   relayId: string
@@ -102,6 +103,7 @@ export const getRelayTradeContext = async ({
       slippageTolerance: slippageToleranceBps,
       refundOnOrigin: true,
       referrer: 'shapeshift',
+      includeProtocolData: true,
       appFees: [
         {
           // Relay expects a BASE EVM address for affiliate fees
@@ -183,8 +185,6 @@ export const getRelayTradeContext = async ({
     buyAsset,
   })
 
-  const { currency: relayToken } = currencyOut
-
   const swapSteps = quote.steps.filter(step => step.id !== 'approve')
 
   if (swapSteps.length >= MAXIMUM_SUPPORTED_RELAY_STEPS) {
@@ -198,24 +198,14 @@ export const getRelayTradeContext = async ({
     )
   }
 
-  const swapStepsContainsMultipleItems = swapSteps.some(
-    step => step.items?.length && step.items.length > 1,
-  )
+  const swapStepsData = swapSteps.flatMap(({ data }) => (data ? [data] : []))
 
-  // It's uncommon but can happen, log it to mixpanel to ensure we will investigate if it happens too much in the future
-  if (swapStepsContainsMultipleItems) {
-    deps.mixPanel?.track(MixPanelEvent.RelayStepMultipleItems)
-
-    return Err(
-      makeSwapErrorRight({
-        message: `Relay quote with step containing multiple items not supported`,
-        code: TradeQuoteError.UnsupportedTradePair,
-      }),
-    )
+  if (!swapSteps.length) {
+    return Err(makeSwapErrorRight({ message: 'Relay quote contains no swap steps' }))
   }
 
-  if (swapSteps.some(step => !step.items?.[0])) {
-    return Err(makeSwapErrorRight({ message: 'Relay quote step contains no items' }))
+  if (swapStepsData.length !== swapSteps.length) {
+    return Err(makeSwapErrorRight({ message: 'Relay quote step contains no data' }))
   }
 
   const slippageTolerancePercentageDecimal = (() => {
@@ -234,172 +224,59 @@ export const getRelayTradeContext = async ({
     return convertBasisPointsToPercentage(originSlippageTolerancePercentageDecimal).toFixed()
   })()
 
-  const protocolAssetId = relayTokenToAssetId(relayToken)
+  const maybeFeeAsset = relayTokenToAsset(quote.fees.currency, deps.assetsById)
+  if (maybeFeeAsset.isErr()) return Err(maybeFeeAsset.unwrapErr())
+  const feeAsset = maybeFeeAsset.unwrap()
 
-  const maybeProtocolAsset = relayTokenToAsset(relayToken, deps.assetsById)
-  if (maybeProtocolAsset.isErr()) return Err(maybeProtocolAsset.unwrapErr())
-  const protocolAsset = maybeProtocolAsset.unwrap()
+  const toBuyAssetCryptoBaseUnit = (fee: Pick<RelayFeeComponent, 'amount' | 'usd'>): string => {
+    if (feeAsset.assetId === buyAsset.assetId) return bnOrZero(fee.amount).toFixed()
 
-  const isCrossChain = sellAsset.chainId !== buyAsset.chainId
-
-  const maybeAppFeesAsset = (() => {
-    // @TODO: when implementing fees, find if solana to solana assets are always showing empty app fees even if
-    // affiliate bps are set, if we remove this the quote fetching will fail because relayTokenToAsset will throw
-    if (
-      sellAsset.chainId === solanaChainId &&
-      buyAsset.chainId === solanaChainId &&
-      quote.fees.app.currency.address === zeroAddress
-    ) {
-      return Ok(undefined)
-    }
-
-    return relayTokenToAsset(quote.fees.app.currency, deps.assetsById)
-  })()
-
-  const isNativeCurrencyInput = (() => {
-    if (maybeAppFeesAsset.isErr()) return false
-    const appFeesAsset = maybeAppFeesAsset.unwrap()
-
-    if (!appFeesAsset) return false
-
-    if (isEvmChainId(sellAsset.chainId)) {
-      return isNativeEvmAsset(sellAsset.assetId) && sellAsset.chainId === appFeesAsset.chainId
-    }
-
-    if (sellAsset.chainId === btcChainId) return sellAsset.assetId === appFeesAsset.assetId
-    if (sellAsset.chainId === solanaChainId) return sellAsset.assetId === appFeesAsset.assetId
-    if (sellAsset.chainId === tronChainId) return sellAsset.assetId === appFeesAsset.assetId
-
-    return false
-  })()
-
-  const appFeesBaseUnit = (() => {
-    if (maybeAppFeesAsset.isErr()) return '0'
-    const appFeesAsset = maybeAppFeesAsset.unwrap()
-
-    if (!appFeesAsset) return '0'
-
-    // For cross-chain: always add back app fees
-    // For same-chain: only add back if input is native currency
-    if (isCrossChain || isNativeCurrencyInput) {
-      if (buyAsset.assetId === appFeesAsset.assetId) {
-        return quote.fees.app.amount
-      }
-
-      // if fee is in sell asset, convert to buy asset
-      if (appFeesAsset.assetId === sellAsset.assetId) {
-        return convertPrecision({
-          value: quote.fees.app.amount,
-          inputExponent: appFeesAsset.precision,
-          outputExponent: buyAsset.precision,
-        })
-          .times(rate)
-          .toFixed(0)
-      }
-
-      // If fee is in a different asset, convert to buy asset
-      const feeAmountUsd = quote.fees.app.amountUsd
-      const buyAssetUsd = currencyOut.amountUsd
-
-      if (feeAmountUsd && buyAssetUsd && buyAmountAfterFeesCryptoBaseUnit) {
-        // Calculate the rate: (buyAssetAmount / buyAssetUsd) gives us "buy asset per USD"
-        // Then multiply by feeAmountUsd to get the equivalent buy asset amount
-        const buyAssetCryptoBaseUnitPerUsd = bnOrZero(buyAmountAfterFeesCryptoBaseUnit).div(
-          buyAssetUsd,
-        )
-        const appFeesCryptoBaseUnit = bnOrZero(feeAmountUsd).times(buyAssetCryptoBaseUnitPerUsd)
-
-        return appFeesCryptoBaseUnit.toFixed(0)
-      }
-
-      return '0'
-    }
-
-    // cross-chain or same-chain with native currency as input are not applicable
-    return '0'
-  })()
-
-  // If same chain and not sellAsset as native currency, convert to protocol fee as native value is sent as well as erc20 tokens
-  // This is a edge case we never encountered before and it's more convenient to consider it as protocol fee as quickwin
-  const appFeesAsProtocolFee = (() => {
-    if (sellAsset.chainId !== buyAsset.chainId) return {}
-    if (maybeAppFeesAsset.isErr()) return {}
-
-    const appFeesAsset = maybeAppFeesAsset.unwrap()
-
-    if (!appFeesAsset || isNativeCurrencyInput) return {}
-
-    return {
-      [appFeesAsset.assetId]: {
-        amountCryptoBaseUnit: quote.fees.app.amount,
-        asset: appFeesAsset,
-        requiresBalance: false,
-      },
-    }
-  })()
-
-  const relayerFeeRelayToken = quote.fees.relayer.currency
-  const maybeRelayerFeesAsset = relayTokenToAsset(relayerFeeRelayToken, deps.assetsById)
-
-  if (maybeRelayerFeesAsset.isErr()) {
-    return Err(maybeRelayerFeesAsset.unwrapErr())
-  }
-
-  const relayerFeesAsset = maybeRelayerFeesAsset.unwrap()
-
-  const relayerFeesBuyAssetCryptoBaseUnit = (() => {
-    const relayerFeeAmount = quote.fees.relayer.amount
-
-    // If fee is already in buy asset, return as is
-    if (relayerFeesAsset.assetId === buyAsset.assetId) {
-      return relayerFeeAmount
-    }
-
-    // if fee is in sell asset, convert to buy asset
-    if (relayerFeesAsset.assetId === sellAsset.assetId) {
+    if (feeAsset.assetId === sellAsset.assetId) {
       return convertPrecision({
-        value: relayerFeeAmount,
-        inputExponent: relayerFeesAsset.precision,
+        value: bnOrZero(fee.amount),
+        inputExponent: feeAsset.precision,
         outputExponent: buyAsset.precision,
       })
         .times(rate)
         .toFixed(0)
     }
 
-    // If fee is in a different asset, convert to buy asset
-    const feeAmountUsd = quote.fees.relayer.amountUsd
-    const buyAssetUsd = currencyOut.amountUsd
-    const buyAssetAmountBaseUnit = currencyOut.amount
+    if (bnOrZero(currencyOut.amountUsd).isZero()) return '0'
 
-    if (feeAmountUsd && buyAssetUsd && buyAssetAmountBaseUnit) {
-      // Calculate the rate: (buyAssetAmount / buyAssetUsd) gives us "buy asset per USD"
-      // Then multiply by feeAmountUsd to get the equivalent buy asset amount
-      const buyAssetCryptoBaseUnitPerUsd = bnOrZero(buyAssetAmountBaseUnit).div(buyAssetUsd)
-      const buyAssetFeesCryptoBaseUnit = bnOrZero(feeAmountUsd).times(buyAssetCryptoBaseUnitPerUsd)
+    const buyAssetCryptoBaseUnitPerUsd = bnOrZero(currencyOut.amount).div(
+      bnOrZero(currencyOut.amountUsd),
+    )
+    // Relay reports fee costs as negative usd values
+    return bnOrZero(fee.usd).abs().times(buyAssetCryptoBaseUnitPerUsd).toFixed(0)
+  }
 
-      return buyAssetFeesCryptoBaseUnit.toFixed(0)
-    }
+  const sumFees = (fees: Pick<RelayFeeComponent, 'amount' | 'usd'>[]): RelayFeeTotal => ({
+    amount: BigNumber.sum(0, ...fees.map(fee => bnOrZero(fee.amount))).toFixed(),
+    usd: BigNumber.sum(0, ...fees.map(fee => bnOrZero(fee.usd))).toFixed(),
+  })
 
-    return '0'
-  })()
+  // Relay charges execution (gas), swap (dex fees, price impact and solver rebalancing) and platform fees, positive usd is a reward
+  const relayerFees = [quote.fees.execution, quote.fees.swap, quote.fees.platform].filter(
+    fee => !bnOrZero(fee.usd).gt(0),
+  )
 
-  // Add back relayer service and gas fees (relayer is including both) since they are downsides,
-  // and add appFees — these are quote-level and identical across every step
+  const relayerFee = sumFees(relayerFees)
+
+  // Relayer and app fees are all deducted from the output - these are quote-level and identical across every step
   const buyAmountBeforeFeesCryptoBaseUnit = bnOrZero(buyAmountAfterFeesCryptoBaseUnit)
-    .plus(relayerFeesBuyAssetCryptoBaseUnit)
-    .plus(appFeesBaseUnit)
+    .plus(toBuyAssetCryptoBaseUnit(sumFees([...relayerFees, quote.fees.app])))
     .toFixed()
 
-  const relayId = quote.steps[0].requestId
+  const relayId = quote.requestId
 
   // Only cross-chain (protocol v2) orders carry an expiry; past it the solver submits a no-fill refund
   const orderDeadline = quote.protocol?.v2?.orderData?.output?.deadline
   const deadline = orderDeadline === undefined ? undefined : normalizeEpochToMs(orderDeadline)
 
-  const relayStepInputs = swapSteps.map(step => {
-    const data = step.items?.[0]?.data
-    return { data, allowanceContract: getRelayAllowanceContract(data) }
-  })
+  const relayStepInputs = swapStepsData.map(data => ({
+    data,
+    allowanceContract: getRelayAllowanceContract(data),
+  }))
 
   return Ok({
     tradeCommon: {
@@ -432,12 +309,11 @@ export const getRelayTradeContext = async ({
       }),
     },
     protocolFees: {
-      [protocolAssetId]: {
-        amountCryptoBaseUnit: quote.fees.relayer.amount,
-        asset: protocolAsset,
+      [feeAsset.assetId]: {
+        amountCryptoBaseUnit: relayerFee.amount,
+        asset: feeAsset,
         requiresBalance: false,
       },
-      ...appFeesAsProtocolFee,
     },
     relayStepInputs,
     deadline,
@@ -447,7 +323,7 @@ export const getRelayTradeContext = async ({
       orderId,
       from: sendAddress,
       xpub,
-      fallbackNetworkFeeCryptoBaseUnit: quote.fees.gas.amount,
+      fallbackNetworkFeeCryptoBaseUnit: quote.originGas?.amount ?? '0',
       deps,
     },
     relayId,

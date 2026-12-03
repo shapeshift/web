@@ -503,7 +503,7 @@
     "onramperWalletUnsupported": "Onramper checkout currently requires an EVM wallet that supports message signing.",
     "onramperWalletMismatch": "Use a checkout destination controlled by your selected wallet.",
     "onramperCheckoutFailed": "Onramper checkout could not be authorized. Check that your wallet is connected and try again.",
-    "priceShownByProvider": "Price shown on %{provider}"
+    "priceAndCheckoutOnProvider": "Price and checkout on %{provider}"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",

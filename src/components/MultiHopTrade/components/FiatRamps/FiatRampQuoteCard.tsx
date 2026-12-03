@@ -1,6 +1,7 @@
-import { Box, Flex, HStack, VStack } from '@chakra-ui/react'
+import { Box, Flex, HStack, Icon, VStack } from '@chakra-ui/react'
 import type { FC } from 'react'
 import { memo, useCallback, useMemo } from 'react'
+import { TbExternalLink } from 'react-icons/tb'
 
 import { TradeQuoteBadges } from '../TradeInput/components/TradeQuotes/components/TradeQuoteBadges'
 import { TradeQuoteCard } from '../TradeInput/components/TradeQuotes/components/TradeQuoteCard'
@@ -10,7 +11,7 @@ import { AssetIcon } from '@/components/AssetIcon'
 import type { RampQuote } from '@/components/Modals/FiatRamps/config'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
 import { FiatRampBadges } from '@/components/MultiHopTrade/components/FiatRamps/FiatRampBadges'
-import { Text } from '@/components/Text'
+import { RawText, Text } from '@/components/Text'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import type { FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
 import { marketData } from '@/state/slices/marketDataSlice/marketDataSlice'
@@ -128,10 +129,19 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     const amounts = useMemo(() => {
       if (isPricedByProvider) {
         return (
-          <Text
-            color='text.subtle'
-            translation={['fiatRamps.priceShownByProvider', { provider: quote.provider }]}
-          />
+          <>
+            <Flex alignItems='center' gap={1.5}>
+              <RawText fontSize='lg' fontWeight='bold' color='text.base'>
+                {quote.provider}
+              </RawText>
+              <Icon as={TbExternalLink} color='text.subtle' />
+            </Flex>
+            <Text
+              fontSize='sm'
+              color='text.subtle'
+              translation={['fiatRamps.priceAndCheckoutOnProvider', { provider: quote.provider }]}
+            />
+          </>
         )
       }
 

@@ -1,6 +1,7 @@
-import { Box, Flex, HStack, VStack } from '@chakra-ui/react'
+import { Box, Flex, HStack, Icon, VStack } from '@chakra-ui/react'
 import type { FC } from 'react'
 import { memo, useCallback, useMemo } from 'react'
+import { TbExternalLink } from 'react-icons/tb'
 
 import { TradeQuoteBadges } from '../TradeInput/components/TradeQuotes/components/TradeQuoteBadges'
 import { TradeQuoteCard } from '../TradeInput/components/TradeQuotes/components/TradeQuoteCard'
@@ -10,6 +11,7 @@ import { AssetIcon } from '@/components/AssetIcon'
 import type { RampQuote } from '@/components/Modals/FiatRamps/config'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
 import { FiatRampBadges } from '@/components/MultiHopTrade/components/FiatRamps/FiatRampBadges'
+import { RawText, Text } from '@/components/Text'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import type { FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
 import { marketData } from '@/state/slices/marketDataSlice/marketDataSlice'
@@ -50,6 +52,8 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     )
 
     const fiatMarketData = useAppSelector(marketData.selectors.selectFiatMarketData)
+
+    const isPricedByProvider = quote.amount === undefined
 
     const buyAmountUserCurrency = useMemo(() => {
       return bnOrZero(quote.amount)
@@ -123,6 +127,24 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     }, [isBestRate])
 
     const amounts = useMemo(() => {
+      if (isPricedByProvider) {
+        return (
+          <>
+            <Flex alignItems='center' gap={1.5}>
+              <RawText fontSize='lg' fontWeight='bold' color='text.base'>
+                {quote.provider}
+              </RawText>
+              <Icon as={TbExternalLink} color='text.subtle' />
+            </Flex>
+            <Text
+              fontSize='sm'
+              color='text.subtle'
+              translation={['fiatRamps.priceAndCheckoutOnProvider', { provider: quote.provider }]}
+            />
+          </>
+        )
+      }
+
       if (direction === FiatRampAction.Buy) {
         return (
           <>
@@ -166,7 +188,9 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
       buyFiatCurrency,
       direction,
       fiatAmountDisplay,
+      isPricedByProvider,
       quote.amount,
+      quote.provider,
       buyAmountCryptoPrecision,
     ])
 
@@ -191,7 +215,7 @@ export const FiatRampQuoteCard: FC<FiatRampQuoteProps> = memo(
     }, [quote, amounts])
 
     const isDisabled = isLoading
-    const isActionable = bnOrZero(quote.rate).gt(0)
+    const isActionable = isPricedByProvider || bnOrZero(quote.rate).gt(0)
 
     return (
       <TradeQuoteCard

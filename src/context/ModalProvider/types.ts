@@ -7,7 +7,6 @@ import type { BackupPassphraseModalProps } from '@/components/Layout/Header/NavB
 import type { MobileWalletDialogProps } from '@/components/MobileWalletDialog/MobileWalletDialog'
 import type { AssetSearchModalProps } from '@/components/Modals/AssetSearch/AssetSearchModal'
 import type { ChainflipLendingModalProps } from '@/components/Modals/ChainflipLending/types'
-import type { FiatRampsModalProps } from '@/components/Modals/FiatRamps/FiatRampsModal'
 import type { LedgerOpenAppModalProps } from '@/components/Modals/LedgerOpenApp/LedgerOpenAppModal'
 import type { NativeMultichainModalProps } from '@/components/Modals/NativeMultichain/NativeMultichainModal'
 import type { NativeOnboardingModalProps } from '@/components/Modals/NativeOnboarding/NativeOnboarding'
@@ -24,7 +23,6 @@ export type Modals = {
   receive: FC<ReceivePropsType>
   qrCode: FC<QrCodeModalProps>
   send: FC<SendModalProps>
-  fiatRamps: FC<FiatRampsModalProps>
   settings: FC
   keepKeyWipe: FC
   backupNativePassphrase: FC<BackupPassphraseModalProps>

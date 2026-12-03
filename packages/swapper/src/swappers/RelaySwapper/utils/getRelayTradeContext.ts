@@ -40,6 +40,8 @@ import type {
 } from './types'
 import { isRelayError } from './types'
 
+type RelayFeeTotal = { amount: string; usd: string }
+
 type RelayTradeContext = {
   tradeCommon: TradeCommon
   stepCommon: Omit<TradeStepCommon, 'feeData' | 'allowanceContract'>
@@ -248,7 +250,7 @@ export const getRelayTradeContext = async ({
     return bnOrZero(fee.usd).abs().times(buyAssetCryptoBaseUnitPerUsd).toFixed(0)
   }
 
-  const sumFees = (fees: Pick<RelayFeeComponent, 'amount' | 'usd'>[]) => ({
+  const sumFees = (fees: Pick<RelayFeeComponent, 'amount' | 'usd'>[]): RelayFeeTotal => ({
     amount: BigNumber.sum(0, ...fees.map(fee => bnOrZero(fee.amount))).toFixed(),
     usd: BigNumber.sum(0, ...fees.map(fee => bnOrZero(fee.usd))).toFixed(),
   })

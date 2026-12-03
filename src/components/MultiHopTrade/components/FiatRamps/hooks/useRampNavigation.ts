@@ -26,6 +26,7 @@ export const useRampNavigation = () => {
       const isBuy = action === FiatRampAction.Buy
 
       if (asset) {
+        dispatch(tradeRampInput.actions.setManualReceiveAddress(undefined))
         dispatch(
           isBuy
             ? tradeRampInput.actions.setBuyAsset(asset)

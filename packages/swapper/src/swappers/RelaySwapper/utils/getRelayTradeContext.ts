@@ -1,5 +1,4 @@
-import { baseChainId, btcChainId, solanaChainId, tronChainId } from '@shapeshiftoss/caip'
-import { isEvmChainId } from '@shapeshiftoss/chain-adapters'
+import { baseChainId, btcChainId } from '@shapeshiftoss/caip'
 import {
   BigNumber,
   bnOrZero,
@@ -23,7 +22,7 @@ import type {
 import { MixPanelEvent, SwapperName, TradeQuoteError } from '../../../types'
 import { getInputOutputRate, makeSwapErrorRight } from '../../../utils'
 import { buildAffiliateFee } from '../../../utils/affiliateFee'
-import { getTradeAmount, isNativeEvmAsset, normalizeEpochToMs } from '../../../utils/helpers'
+import { getTradeAmount, normalizeEpochToMs } from '../../../utils/helpers'
 import type { chainIdToRelayChainId as relayChainMapImplementation } from '../constant'
 import { MAXIMUM_SUPPORTED_RELAY_STEPS, relayErrorCodeToTradeQuoteError } from '../constant'
 import { getRelayAssetAddress } from '../utils/getRelayAssetAddress'
@@ -223,8 +222,6 @@ export const getRelayTradeContext = async ({
     return convertBasisPointsToPercentage(originSlippageTolerancePercentageDecimal).toFixed()
   })()
 
-  const isCrossChain = sellAsset.chainId !== buyAsset.chainId
-
   const maybeFeeAsset = relayTokenToAsset(quote.fees.currency, deps.assetsById)
   if (maybeFeeAsset.isErr()) return Err(maybeFeeAsset.unwrapErr())
   const feeAsset = maybeFeeAsset.unwrap()
@@ -251,43 +248,21 @@ export const getRelayTradeContext = async ({
     return bnOrZero(fee.usd).abs().times(buyAssetCryptoBaseUnitPerUsd).toFixed(0)
   }
 
-  const isNativeCurrencyInput = (() => {
-    if (isEvmChainId(sellAsset.chainId)) {
-      return isNativeEvmAsset(sellAsset.assetId) && sellAsset.chainId === feeAsset.chainId
-    }
-
-    if (sellAsset.chainId === btcChainId) return sellAsset.assetId === feeAsset.assetId
-    if (sellAsset.chainId === solanaChainId) return sellAsset.assetId === feeAsset.assetId
-    if (sellAsset.chainId === tronChainId) return sellAsset.assetId === feeAsset.assetId
-
-    return false
-  })()
-
-  const shouldAddBackAppFees = isCrossChain || isNativeCurrencyInput
-
-  const appFeesBaseUnit = shouldAddBackAppFees ? toBuyAssetCryptoBaseUnit(quote.fees.app) : '0'
+  const sumFees = (fees: Pick<RelayFeeComponent, 'amount' | 'usd'>[]) => ({
+    amount: BigNumber.sum(0, ...fees.map(fee => bnOrZero(fee.amount))).toFixed(),
+    usd: BigNumber.sum(0, ...fees.map(fee => bnOrZero(fee.usd))).toFixed(),
+  })
 
   // Relay charges execution (gas), swap (dex fees, price impact and solver rebalancing) and platform fees, positive usd is a reward
   const relayerFees = [quote.fees.execution, quote.fees.swap, quote.fees.platform].filter(
     fee => !bnOrZero(fee.usd).gt(0),
   )
 
-  const relayerFee = {
-    amount: BigNumber.sum(...relayerFees.map(fee => bnOrZero(fee.amount))).toFixed(),
-    usd: BigNumber.sum(...relayerFees.map(fee => bnOrZero(fee.usd))).toFixed(),
-  }
+  const relayerFee = sumFees(relayerFees)
 
-  const relayerFeesBuyAssetCryptoBaseUnit = toBuyAssetCryptoBaseUnit(relayerFee)
-
-  // Same-chain non-native input: the app fee isn't added back to the output, so surface it as a protocol fee
-  const protocolFeeAmountCryptoBaseUnit = shouldAddBackAppFees
-    ? relayerFee.amount
-    : bnOrZero(relayerFee.amount).plus(bnOrZero(quote.fees.app.amount)).toFixed()
-
-  // Add back relayer and app fees since they are deducted from the output - these are quote-level and identical across every step
+  // Relayer and app fees are all deducted from the output - these are quote-level and identical across every step
   const buyAmountBeforeFeesCryptoBaseUnit = bnOrZero(buyAmountAfterFeesCryptoBaseUnit)
-    .plus(relayerFeesBuyAssetCryptoBaseUnit)
-    .plus(appFeesBaseUnit)
+    .plus(toBuyAssetCryptoBaseUnit(sumFees([...relayerFees, quote.fees.app])))
     .toFixed()
 
   const relayId = quote.requestId
@@ -333,7 +308,7 @@ export const getRelayTradeContext = async ({
     },
     protocolFees: {
       [feeAsset.assetId]: {
-        amountCryptoBaseUnit: protocolFeeAmountCryptoBaseUnit,
+        amountCryptoBaseUnit: relayerFee.amount,
         asset: feeAsset,
         requiresBalance: false,
       },

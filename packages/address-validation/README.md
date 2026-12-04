@@ -8,18 +8,21 @@ import {
   isValidEvmAddress,
   isValidXpub,
   normalizeAddress,
+  normalizeEvmAddress,
 } from '@shapeshiftoss/address-validation'
 
 isValidAddress('eip155:1', '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed') // true
 isValidEvmAddress('0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed') // true
 isValidXpub('bip122:000000000019d6689c085ae165831e93', 'zpub6rFR7y4Q…') // true
 normalizeAddress('bip122:000000000000000000651ef99cb9fcbe', 'QPM2QSZN…') // 'bitcoincash:qpm2qszn…'
+normalizeEvmAddress('0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed') // '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'
 ```
 
 - `isValidAddress(chainId, address)`: whether `address` is a well-formed mainnet address that can receive funds on `chainId`. It returns false for chains it does not support, including the testnets of Solana, Tron, TON, Sui, NEAR, Starknet and Aptos. Every `eip155` chain id is accepted, since EVM chains share one address format.
 - `isValidEvmAddress(address)`: the EVM rule on its own, for callers that take an address on any EVM chain. It gives the same answer as `isValidAddress` with any `eip155` chain id.
 - `isValidXpub(chainId, xpub)`: whether `xpub` is a mainnet extended public key for a UTXO chain, with a public key on the secp256k1 curve and, for a master key, no parent fingerprint or child number ([BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki)). It returns false for every other chain. An endpoint that takes an address or an xpub checks `isValidAddress(chainId, value) || isValidXpub(chainId, value)`.
 - `normalizeAddress(chainId, address)`: the canonical spelling of a valid address in its own encoding, for storing and comparing. It throws if the address is not valid. It does not convert between encodings, so a TON raw and friendly address, or a Bitcoin Cash legacy and CashAddr address, for the same account stay different.
+- `normalizeEvmAddress(address)`: the EVM rule of `normalizeAddress` on its own, for callers that take an address on any EVM chain. It returns the [EIP-55](https://eips.ethereum.org/EIPS/eip-55) checksummed address and throws if `isValidEvmAddress` is false.
 
 These are format checks: they don't call the network, check that an account exists, or screen against sanctions lists.
 

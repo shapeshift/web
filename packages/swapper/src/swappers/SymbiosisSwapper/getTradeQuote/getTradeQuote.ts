@@ -33,10 +33,13 @@ export const getTradeQuote = async (
   if (maybeStepData.isErr()) return Err(maybeStepData.unwrapErr())
   const { transactionData, networkFeeCryptoBaseUnit } = maybeStepData.unwrap()
 
+  const maybeDeadline = getSymbiosisQuoteDeadline(stepDataArgs.swapTx)
+  if (maybeDeadline.isErr()) return Err(maybeDeadline.unwrapErr())
+
   const tradeQuote: TradeQuote = {
     ...tradeCommon,
     quoteOrRate: 'quote' as const,
-    deadline: getSymbiosisQuoteDeadline(stepDataArgs.swapTx),
+    deadline: maybeDeadline.unwrap(),
     receiveAddress,
     steps: [
       {

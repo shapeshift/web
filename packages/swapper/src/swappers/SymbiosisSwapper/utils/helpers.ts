@@ -150,12 +150,24 @@ export const buildSymbiosisTronCallData = ({
   return `${selector}${parameters}`
 }
 
-export const getSymbiosisQuoteDeadline = (swapTx: SymbiosisSwapTx): number | undefined => {
-  if (swapTx.type !== 'btc') return
+// A BTC deposit address without a usable expiry would let a deposit go out after it closes
+export const getSymbiosisQuoteDeadline = (
+  swapTx: SymbiosisSwapTx,
+): Result<number | undefined, SwapErrorRight> => {
+  if (swapTx.type !== 'btc') return Ok(undefined)
 
   const expiresAtMs = Date.parse(swapTx.tx.expiresAt)
 
-  return Number.isFinite(expiresAtMs) ? expiresAtMs : undefined
+  if (!Number.isFinite(expiresAtMs)) {
+    return Err(
+      makeSwapErrorRight({
+        message: 'Symbiosis deposit address has no valid expiry',
+        code: TradeQuoteError.InvalidResponse,
+      }),
+    )
+  }
+
+  return Ok(expiresAtMs)
 }
 
 export const getSymbiosisTronFallbackEnergy = (labels: string[]): string =>

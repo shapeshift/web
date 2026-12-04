@@ -1,3 +1,4 @@
+import { isValidAddress, isValidXpub } from '@shapeshiftoss/address-validation'
 import { CHAIN_NAMESPACE, fromChainId } from '@shapeshiftoss/caip'
 import { isEvmChainId } from '@shapeshiftoss/chain-adapters'
 import { viemClientByChainId } from '@shapeshiftoss/contracts'
@@ -133,6 +134,30 @@ export const getQuote = async (req: Request, res: Response): Promise<void> => {
       res.status(400).json({
         error: `Unsupported EVM chain: ${sellAsset.chainId}`,
         code: 'UNSUPPORTED_CHAIN',
+      } satisfies ErrorResponse)
+      return
+    }
+
+    if (!isValidAddress(sellAsset.chainId, sendAddress)) {
+      res.status(400).json({
+        error: `Invalid sendAddress for ${sellAsset.chainId}`,
+        code: 'INVALID_SEND_ADDRESS',
+      } satisfies ErrorResponse)
+      return
+    }
+
+    if (!isValidAddress(buyAsset.chainId, receiveAddress)) {
+      res.status(400).json({
+        error: `Invalid receiveAddress for ${buyAsset.chainId}`,
+        code: 'INVALID_RECEIVE_ADDRESS',
+      } satisfies ErrorResponse)
+      return
+    }
+
+    if (xpub !== undefined && !isValidXpub(sellAsset.chainId, xpub)) {
+      res.status(400).json({
+        error: `Invalid xpub for ${sellAsset.chainId}`,
+        code: 'INVALID_XPUB',
       } satisfies ErrorResponse)
       return
     }

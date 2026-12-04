@@ -10,6 +10,7 @@ import type {
 } from '@shapeshiftoss/hdwallet-core'
 import {
   supportsArbitrum,
+  supportsArc,
   supportsAvalanche,
   supportsBase,
   supportsBob,
@@ -39,7 +40,7 @@ import type * as unchained from '@shapeshiftoss/unchained-client'
 import BigNumber from 'bignumber.js'
 import PQueue from 'p-queue'
 import type { Hex, PublicClient } from 'viem'
-import { getAddress, isAddress, isHex, parseUnits, toHex } from 'viem'
+import { getAddress, isHex, parseUnits, toHex } from 'viem'
 
 import type { ChainAdapter as IChainAdapter } from '../api'
 import {
@@ -68,15 +69,16 @@ import type {
   TxHistoryResponse,
   ValidAddressResult,
 } from '../types'
-import { CONTRACT_INTERACTION, ValidAddressResultType } from '../types'
+import { CONTRACT_INTERACTION } from '../types'
 import {
   getAssetNamespace,
   toAddressNList,
   toRootDerivationPath,
   verifyLedgerAppOpen,
 } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
+import { validateAddress } from '../utils/validateAddress'
 import type {
   BuildCustomApiTxInput,
   BuildCustomTxInput,
@@ -112,6 +114,7 @@ export const evmChainIds = [
   KnownChainIds.SeiMainnet,
   KnownChainIds.RobinhoodMainnet,
   KnownChainIds.ElysiumMainnet,
+  KnownChainIds.ArcMainnet,
 ] as const
 
 export type EvmChainAdapter = EvmBaseAdapter<EvmChainId>
@@ -236,6 +239,8 @@ export abstract class EvmBaseAdapter<T extends EvmChainId> implements IChainAdap
           return supportsRobinhood(wallet)
         case Number(fromChainId(KnownChainIds.ElysiumMainnet).chainReference):
           return supportsElysium(wallet)
+        case Number(fromChainId(KnownChainIds.ArcMainnet).chainReference):
+          return supportsArc(wallet)
         default:
           return false
       }
@@ -382,6 +387,11 @@ export abstract class EvmBaseAdapter<T extends EvmChainId> implements IChainAdap
         name: 'HYPE',
         symbol: 'HYPE',
         explorer: 'https://elysium.kinetiq.xyz',
+      },
+      [KnownChainIds.ArcMainnet]: {
+        name: 'USDC',
+        symbol: 'USDC',
+        explorer: 'https://explorer.arc.io',
       },
     }[this.chainId]
 
@@ -784,11 +794,8 @@ export abstract class EvmBaseAdapter<T extends EvmChainId> implements IChainAdap
     }
   }
 
-  // eslint-disable-next-line require-await
-  async validateAddress(address: string): Promise<ValidAddressResult> {
-    const isValidAddress = isAddress(address)
-    if (isValidAddress) return { valid: true, result: ValidAddressResultType.Valid }
-    return { valid: false, result: ValidAddressResultType.Invalid }
+  validateAddress(address: string): Promise<ValidAddressResult> {
+    return validateAddress(this.chainId, address)
   }
 
   async subscribeTxs(

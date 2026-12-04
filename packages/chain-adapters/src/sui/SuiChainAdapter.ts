@@ -38,8 +38,9 @@ import type {
   Transaction,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
+import { validateAddress } from '../utils/validateAddress'
 
 export interface ChainAdapterArgs {
   rpcUrl: string
@@ -213,24 +214,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SuiMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    try {
-      if (!address.startsWith('0x')) {
-        return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-      }
-
-      const hexPart = address.slice(2)
-      if (hexPart.length !== 64) {
-        return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-      }
-
-      if (!/^[0-9a-fA-F]{64}$/.test(hexPart)) {
-        return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-      }
-
-      return Promise.resolve({ valid: true, result: ValidAddressResultType.Valid })
-    } catch (err) {
-      return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-    }
+    return validateAddress(this.chainId, address)
   }
 
   getSuiClient(): SuiGrpcClient {

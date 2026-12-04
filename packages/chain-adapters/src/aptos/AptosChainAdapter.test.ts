@@ -103,8 +103,7 @@ describe('AptosChainAdapter', () => {
     it.each([
       ['missing 0x prefix', ADDR.slice(2)],
       ['short form', `0x${ADDR.slice(3)}`],
-      ['reserved framework', `0x${'0'.repeat(63)}a`],
-      ['reserved framework short form', '0x1'],
+      ['framework short form', '0x1'],
       ['non hex', `0x${'z'.repeat(64)}`],
       ['garbage', 'not-an-address'],
     ])('rejects a %s address', async (_, address) => {

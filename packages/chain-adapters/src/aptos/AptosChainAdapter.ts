@@ -50,8 +50,9 @@ import type {
   Transaction,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
+import { validateAddress } from '../utils/validateAddress'
 import {
   APT_COIN_TYPE,
   FEE_STATEMENT_EVENT_TYPE,
@@ -304,16 +305,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.AptosMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    try {
-      // strict long form only, and reserved framework addresses (0x0-0xf) aren't user accounts
-      if (AccountAddress.fromStringStrict(address).isSpecial()) {
-        return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-      }
-
-      return Promise.resolve({ valid: true, result: ValidAddressResultType.Valid })
-    } catch {
-      return Promise.resolve({ valid: false, result: ValidAddressResultType.Invalid })
-    }
+    return validateAddress(this.chainId, address)
   }
 
   getTxHistory(): Promise<never> {

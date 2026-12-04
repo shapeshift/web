@@ -113,7 +113,6 @@ export type FeatureFlags = {
   PanoraSwap: boolean
   LedgerReadOnly: boolean
   QuickBuy: boolean
-  SwapperFiatRamps: boolean
   WebServices: boolean
   AddressBook: boolean
   AppRating: boolean
@@ -125,6 +124,7 @@ export type FeatureFlags = {
   Robinhood: boolean
   Aptos: boolean
   Elysium: boolean
+  Arc: boolean
 }
 
 export type Flag = keyof FeatureFlags
@@ -272,7 +272,6 @@ const initialState: Preferences = {
     PanoraSwap: getConfig().VITE_FEATURE_PANORA_SWAP,
     LedgerReadOnly: getConfig().VITE_FEATURE_LEDGER_READ_ONLY,
     QuickBuy: getConfig().VITE_FEATURE_QUICK_BUY,
-    SwapperFiatRamps: getConfig().VITE_FEATURE_SWAPPER_FIAT_RAMPS,
     WebServices: getConfig().VITE_FEATURE_NOTIFICATIONS_WEBSERVICES,
     AddressBook: getConfig().VITE_FEATURE_ADDRESS_BOOK,
     AppRating: getConfig().VITE_FEATURE_APP_RATING,
@@ -284,6 +283,7 @@ const initialState: Preferences = {
     Robinhood: getConfig().VITE_FEATURE_ROBINHOOD,
     Aptos: getConfig().VITE_FEATURE_APTOS,
     Elysium: getConfig().VITE_FEATURE_ELYSIUM,
+    Arc: getConfig().VITE_FEATURE_ARC,
   },
   selectedLocale: simpleLocale(),
   hasWalletSeenTcyClaimAlert: {},

@@ -17,6 +17,7 @@
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^7.3.4",
     "@scalar/express-api-reference": "^0.8.30",
+    "@shapeshiftoss/address-validation": "workspace:^",
     "@shapeshiftoss/caip": "workspace:^",
     "@shapeshiftoss/chain-adapters": "workspace:^",
     "@shapeshiftoss/contracts": "workspace:^",

@@ -1,5 +1,6 @@
 import type { AssetId, ChainId } from '@shapeshiftoss/caip'
 import {
+  arcChainId,
   ASSET_NAMESPACE,
   bobChainId,
   celoChainId,
@@ -42,8 +43,8 @@ import type {
   TxHistoryResponse,
 } from '../types'
 import { CONTRACT_INTERACTION } from '../types'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bn, bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
 import { EvmBaseAdapter } from './EvmBaseAdapter'
 import type { GasFeeDataEstimate, GasLimitEstimate, Token } from './types'
 
@@ -330,7 +331,8 @@ export abstract class SecondClassEvmAdapter<T extends EvmChainId> extends EvmBas
       this.chainId === mantleChainId ||
       this.chainId === sonicChainId ||
       this.chainId === seiChainId ||
-      this.chainId === elysiumChainId
+      this.chainId === elysiumChainId ||
+      this.chainId === arcChainId
     ) {
       return []
     }

@@ -60,32 +60,6 @@ export const selectSelectedSellFiatRampQuote = createSelector(
   tradeRampInput => tradeRampInput.selectedSellFiatRampQuote,
 )
 
-export const selectFiatBuyAmount = createSelector(
-  [selectSelectedBuyFiatRampQuote, selectInputSellAmountCryptoPrecision],
-  (selectedQuote, sellAmountCryptoPrecision) => {
-    if (!selectedQuote || !selectedQuote.rate) return '0'
-
-    const rate = bnOrZero(selectedQuote.rate)
-    const sellAmount = bnOrZero(sellAmountCryptoPrecision)
-
-    return sellAmount.times(rate).toString()
-  },
-)
-
-export const selectCryptoBuyAmount = createSelector(
-  [selectSelectedBuyFiatRampQuote, selectBuyFiatAmount, selectInputBuyAsset],
-  (selectedQuote, buyFiatAmount, buyAsset) => {
-    if (!selectedQuote || !selectedQuote.rate) return '0'
-
-    const rate = bnOrZero(selectedQuote.rate)
-
-    return bnOrZero(buyFiatAmount)
-      .div(rate)
-      .decimalPlaces(buyAsset?.precision ?? 18, 1)
-      .toString()
-  },
-)
-
 export const selectHasUserEnteredAmount = createSelector(
   selectInputSellAmountCryptoPrecision,
   selectBuyFiatAmount,

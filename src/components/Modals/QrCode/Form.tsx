@@ -24,6 +24,7 @@ import { useModal } from '@/hooks/useModal/useModal'
 import { useNotificationToast } from '@/hooks/useNotificationToast'
 import { parseAddress, parseAddressInputWithChainId } from '@/lib/address/address'
 import { parseUrlDirect } from '@/lib/address/bip21'
+import { normalizeScannedText } from '@/lib/address/utils'
 import { isWalletConnectV2Uri } from '@/plugins/walletConnectToDapps/components/modals/connect/utils'
 import { useWalletConnectV2 } from '@/plugins/walletConnectToDapps/WalletConnectV2Provider'
 import { preferences } from '@/state/slices/preferencesSlice/preferencesSlice'
@@ -173,7 +174,8 @@ export const Form: React.FC<QrCodeFormProps> = ({ assetId: initialAssetId, accou
         // - If no valid payment URI, fall back to plain address parsing by exhausting knownChainIds
         // - If there is a valid asset (i.e UTXO, or ETH, but not ERC-20s because they're unsafe), populates the asset and goes directly to the address step
         // If no valid asset is found, it should go to the select asset step
-        const urlDirectResult = parseUrlDirect(decodedText)
+        const scannedText = normalizeScannedText(decodedText)
+        const urlDirectResult = parseUrlDirect(scannedText)
 
         // Attempts parsing as payment URI first, otherwise defaults to address parsing
         // (finding assetId/chainId by exhausting knownChainIds)
@@ -182,10 +184,10 @@ export const Form: React.FC<QrCodeFormProps> = ({ assetId: initialAssetId, accou
             return {
               assetId: urlDirectResult.assetId,
               chainId: urlDirectResult.chainId,
-              value: decodedText,
+              value: scannedText,
               amountCryptoPrecision: urlDirectResult.amountCryptoPrecision,
             }
-          return parseAddress({ address: decodedText })
+          return parseAddress({ address: scannedText })
         })()
         if (!maybeUrlResult.assetId) {
           setAddressError('modals.send.errors.generic')
@@ -200,7 +202,7 @@ export const Form: React.FC<QrCodeFormProps> = ({ assetId: initialAssetId, accou
           : await parseAddressInputWithChainId({
               assetId: maybeUrlResult.assetId,
               chainId: maybeUrlResult.chainId,
-              urlOrAddress: decodedText,
+              urlOrAddress: scannedText,
             })
 
         methods.setValue(SendFormFields.Input, address)

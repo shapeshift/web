@@ -141,6 +141,7 @@ export class CoinbaseHDWallet implements core.HDWallet, core.ETHWallet {
   readonly _supportsTerraInfo = false
   readonly _supportsRobinhood = true
   readonly _supportsElysium = true
+  readonly _supportsArc = true
 
   info: CoinbaseHDWalletInfo & core.HDWalletInfo
   ethAddress?: Address | null

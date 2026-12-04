@@ -1,9 +1,9 @@
 import { Button, HStack, Input } from '@chakra-ui/react'
+import { isValidEvmAddress } from '@shapeshiftoss/address-validation'
 import { useState } from 'react'
 
 import type { ActionMessage } from '../../hooks/useAffiliateActions'
 import type { AffiliateConfig } from '../../hooks/useAffiliateConfig'
-import { EVM_ADDRESS_REGEX } from '../../lib/format'
 import { SettingsCard } from './SettingsCard'
 
 interface ReceiveAddressCardProps {
@@ -26,7 +26,7 @@ export const ReceiveAddressCard = ({
 
   const handleUpdate = async (): Promise<void> => {
     const trimmed = address.trim()
-    if (!EVM_ADDRESS_REGEX.test(trimmed)) {
+    if (!isValidEvmAddress(trimmed)) {
       onValidationError({ type: 'error', text: 'Invalid EVM address' })
       return
     }

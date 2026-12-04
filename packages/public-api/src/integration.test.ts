@@ -41,8 +41,8 @@ const ASSET_IDS = {
 const ADDRESS = {
   evm: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
   btc: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
-  zec: 't1Tcr8tigNAFvjm7tZ2Hq4bkFmsQzhuhUfd',
-  maya: 'maya1g98cy3n9mmjrpn0sxmn63lztelera37nu75fmz',
+  zec: 't1Tcr8tigNAFvjm7tZ2Hq4bkFmsQzgY1TVZ',
+  maya: 'maya1g98cy3n9mmjrpn0sxmn63lztelera37n8yyjwl',
   sol: 'GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ',
   tron: 'TT2T17KZhoDu47i2E4FWxfG79zdkEWkU9N',
 } as const
@@ -541,6 +541,41 @@ describe('/v1/swap/quote', () => {
     expect(res.status).toBe(400)
     const data = (await res.json()) as { error: string; code: string }
     expect(data.code).toBe('UNSUPPORTED_SELL_CHAIN')
+  })
+
+  it.each([
+    {
+      label: 'a receive address from another chain',
+      body: { receiveAddress: ADDRESS.evm },
+      code: 'INVALID_RECEIVE_ADDRESS',
+    },
+    {
+      label: 'a send address with a bad checksum',
+      body: { sendAddress: 't1Tcr8tigNAFvjm7tZ2Hq4bkFmsQzhuhUfd' },
+      code: 'INVALID_SEND_ADDRESS',
+    },
+    {
+      label: 'an xpub that does not decode',
+      body: { xpub: 'xpub-not-a-key' },
+      code: 'INVALID_XPUB',
+    },
+  ])('rejects $label', async ({ body, code }) => {
+    const res = await fetch(`${API_URL}/v1/swap/quote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sellAssetId: ASSET_IDS.ZEC,
+        buyAssetId: ASSET_IDS.BTC,
+        sellAmountCryptoBaseUnit: '100000000',
+        sendAddress: ADDRESS.zec,
+        receiveAddress: ADDRESS.btc,
+        swapperName: 'MAYAChain',
+        ...body,
+      }),
+    })
+    expect(res.status).toBe(400)
+    const data = (await res.json()) as { error: string; code: string }
+    expect(data.code).toBe(code)
   })
 
   it.each(QUOTES)(

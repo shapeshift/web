@@ -120,6 +120,7 @@ export const swapperApi = createApi({
       ],
     }),
     getTradeRates: build.query<Record<SwapperName, Record<string, ApiQuote>>, GetTradeRateInput>({
+      keepUnusedDataFor: 0,
       queryFn: async (batchRequest: GetTradeRateInput, { dispatch, getState }) => {
         const state = getState() as ReduxState
         const {

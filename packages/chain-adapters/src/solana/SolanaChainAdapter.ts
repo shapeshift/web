@@ -68,9 +68,10 @@ import type {
   TxHistoryResponse,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, CONTRACT_INTERACTION, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName, CONTRACT_INTERACTION } from '../types'
 import { toAddressNList, toRootDerivationPath, verifyLedgerAppOpen } from '../utils'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
+import { validateAddress } from '../utils/validateAddress'
 import { SOLANA_COMPUTE_UNITS_BUFFER_MULTIPLIER } from './constants'
 import { isToken2022AccountInfo } from './types'
 import { microLamportsToLamports } from './utils'
@@ -546,14 +547,8 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
     }
   }
 
-  // eslint-disable-next-line require-await
-  async validateAddress(address: string): Promise<ValidAddressResult> {
-    try {
-      new PublicKey(address)
-      return { valid: true, result: ValidAddressResultType.Valid }
-    } catch (err) {
-      return { valid: false, result: ValidAddressResultType.Invalid }
-    }
+  validateAddress(address: string): Promise<ValidAddressResult> {
+    return validateAddress(this.chainId, address)
   }
 
   async subscribeTxs(

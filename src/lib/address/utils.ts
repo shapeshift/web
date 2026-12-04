@@ -12,3 +12,7 @@ export const isSmartContractAddress = async (
   const bytecode = await viemClientByChainId[chainId].getBytecode({ address: getAddress(address) })
   return bytecode !== undefined
 }
+
+// QR alphanumeric mode only encodes uppercase, so wallets emit payment URIs and bech32/CashAddr addresses that way
+export const normalizeScannedText = (text: string): string =>
+  text === text.toUpperCase() ? text.toLowerCase() : text

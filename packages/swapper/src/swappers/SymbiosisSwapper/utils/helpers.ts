@@ -1,5 +1,11 @@
 import type { AssetId, ChainId } from '@shapeshiftoss/caip'
-import { ASSET_NAMESPACE, fromAssetId, toAssetId, tronChainId } from '@shapeshiftoss/caip'
+import {
+  ASSET_NAMESPACE,
+  btcChainId,
+  fromAssetId,
+  toAssetId,
+  tronChainId,
+} from '@shapeshiftoss/caip'
 import { tron } from '@shapeshiftoss/chain-adapters'
 import type { Asset } from '@shapeshiftoss/types'
 import { TxStatus } from '@shapeshiftoss/unchained-client'
@@ -11,15 +17,19 @@ import { getAddress, keccak256, toHex } from 'viem'
 import type { QuoteFeeData, SwapErrorRight, TradeStatus } from '../../../types'
 import { TradeQuoteError } from '../../../types'
 import { makeSwapErrorRight } from '../../../utils'
+import { UTXO_PLACEHOLDER_ADDRESS } from '../../../utils/utxo'
 import {
   chainIdToSymbiosisChainId,
   DEFAULT_SYMBIOSIS_EVM_USER_ADDRESS,
   DEFAULT_SYMBIOSIS_TRON_USER_ADDRESS,
+  SYMBIOSIS_BTC_TOKEN_ADDRESS,
+  SYMBIOSIS_BUY_ONLY_CHAIN_IDS,
   SYMBIOSIS_CROSSCHAIN_SWAP_KIND,
   SYMBIOSIS_MAX_SLIPPAGE_BPS,
   SYMBIOSIS_MIN_SLIPPAGE_BPS,
   SYMBIOSIS_PARTNER_ADDRESS,
   SYMBIOSIS_PARTNER_FEE_BPS,
+  SYMBIOSIS_PARTNER_FEE_DESCRIPTION,
   SYMBIOSIS_PARTNER_SWAP_LABEL,
   SYMBIOSIS_SEMI_CENTRALIZED_LABEL,
   SYMBIOSIS_SRC_CHAIN_SWAP_LABEL,
@@ -45,7 +55,10 @@ export const assertValidTrade = ({
   const sellSymbiosisChainId = chainIdToSymbiosisChainId[sellAsset.chainId]
   const buySymbiosisChainId = chainIdToSymbiosisChainId[buyAsset.chainId]
 
-  if (sellSymbiosisChainId === undefined) {
+  if (
+    sellSymbiosisChainId === undefined ||
+    SYMBIOSIS_BUY_ONLY_CHAIN_IDS.includes(sellAsset.chainId)
+  ) {
     return Err(
       makeSwapErrorRight({
         message: `Sell asset chain '${sellAsset.chainId}' not supported by Symbiosis`,
@@ -76,6 +89,7 @@ export const assertValidTrade = ({
 }
 
 export const getSymbiosisTokenAddress = (asset: Asset): string => {
+  if (asset.chainId === btcChainId) return SYMBIOSIS_BTC_TOKEN_ADDRESS
   if (!isToken(asset.assetId)) return ''
 
   const { assetReference } = fromAssetId(asset.assetId)
@@ -90,8 +104,16 @@ export const getSymbiosisSlippageBps = (slippageTolerancePercentageDecimal: stri
   return Math.min(Math.max(bps, SYMBIOSIS_MIN_SLIPPAGE_BPS), SYMBIOSIS_MAX_SLIPPAGE_BPS)
 }
 
-export const getDefaultUserAddress = (chainId: ChainId): string =>
-  chainId === tronChainId ? DEFAULT_SYMBIOSIS_TRON_USER_ADDRESS : DEFAULT_SYMBIOSIS_EVM_USER_ADDRESS
+export const getDefaultUserAddress = (chainId: ChainId): string => {
+  switch (chainId) {
+    case tronChainId:
+      return DEFAULT_SYMBIOSIS_TRON_USER_ADDRESS
+    case btcChainId:
+      return UTXO_PLACEHOLDER_ADDRESS
+    default:
+      return DEFAULT_SYMBIOSIS_EVM_USER_ADDRESS
+  }
+}
 
 // Symbiosis fixes the partner rate on its side, so only a fee-free swap or the registered rate can be honored
 export const getSymbiosisPartnerAddress = (
@@ -109,6 +131,13 @@ export const getSymbiosisPartnerAddress = (
     }),
   )
 }
+
+// A partner fee listed at zero collects nothing
+export const hasSymbiosisPartnerFee = (fees: SymbiosisFee[]): boolean =>
+  fees.some(
+    ({ description, value }) =>
+      description === SYMBIOSIS_PARTNER_FEE_DESCRIPTION && bnOrZero(value.amount).gt(0),
+  )
 
 // Symbiosis returns the function signature and its encoded parameters separately
 export const buildSymbiosisTronCallData = ({
@@ -174,6 +203,8 @@ export const getSymbiosisProtocolFees = (
   fees: SymbiosisFee[],
 ): NonNullable<QuoteFeeData['protocolFees']> =>
   fees.reduce<NonNullable<QuoteFeeData['protocolFees']>>((acc, { value }) => {
+    if (bnOrZero(value.amount).isZero()) return acc
+
     const assetId = getSymbiosisFeeAssetId(value)
     const chainId = symbiosisChainIdToChainId[value.chainId]
     if (!assetId || !chainId) return acc

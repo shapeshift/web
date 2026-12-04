@@ -15,11 +15,7 @@ import type {
 import { SwapperName, TradeQuoteError } from '../../../types'
 import { getInputOutputRate, makeSwapErrorRight } from '../../../utils'
 import { buildAffiliateFee } from '../../../utils/affiliateFee'
-import {
-  SYMBIOSIS_DISABLED_PROVIDERS,
-  SYMBIOSIS_PARTNER_FEE_BPS,
-  SYMBIOSIS_PARTNER_FEE_DESCRIPTION,
-} from './constants'
+import { SYMBIOSIS_DISABLED_PROVIDERS, SYMBIOSIS_PARTNER_FEE_BPS } from './constants'
 import type { GetSymbiosisStepDataArgs } from './getSymbiosisStepData'
 import {
   assertValidTrade,
@@ -28,6 +24,7 @@ import {
   getSymbiosisSlippageBps,
   getSymbiosisTokenAddress,
   getSymbiosisTronFallbackEnergy,
+  hasSymbiosisPartnerFee,
   isSymbiosisRouteSupported,
   symbiosisErrorToTradeQuoteError,
 } from './helpers'
@@ -141,10 +138,7 @@ export const getSymbiosisTradeContext = async ({
   }
 
   // The quote must carry the fee we report, otherwise Symbiosis is not collecting it on this route
-  if (
-    partnerAddress &&
-    !quote.fees.some(fee => fee.description === SYMBIOSIS_PARTNER_FEE_DESCRIPTION)
-  ) {
+  if (partnerAddress && !hasSymbiosisPartnerFee(quote.fees)) {
     return Err(
       makeSwapErrorRight({
         message: 'Symbiosis quote is missing the partner fee',

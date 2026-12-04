@@ -10,6 +10,7 @@ import {
   getSymbiosisProtocolFees,
   getSymbiosisSlippageBps,
   getSymbiosisTradeStatus,
+  hasSymbiosisPartnerFee,
   isTronSourceTxFailed,
 } from './helpers'
 import type { SymbiosisFee, SymbiosisTxResponse } from './types'
@@ -109,6 +110,32 @@ describe('getSymbiosisProtocolFees', () => {
     const fees = getSymbiosisProtocolFees([liveFees[1], liveFees[1]])
 
     expect(fees[BSC_USDC_ASSET_ID]?.amountCryptoBaseUnit).toBe('500000000000000000')
+  })
+})
+
+describe('hasSymbiosisPartnerFee', () => {
+  const makePartnerFee = (symbol: string, amount: string): SymbiosisFee => ({
+    provider: 'symbiosis',
+    description: 'Partner fee',
+    value: {
+      symbol,
+      address: '0x81C3060Ba8E87c06a493A5549e202Ee3741a794C',
+      amount,
+      chainId: 1,
+      decimals: 8,
+    },
+  })
+
+  it('accepts a route that charges the partner fee', () => {
+    expect(hasSymbiosisPartnerFee([...liveFees, makePartnerFee('sUSDC', '14992411')])).toBe(true)
+  })
+
+  it('rejects a route without a partner fee', () => {
+    expect(hasSymbiosisPartnerFee(liveFees)).toBe(false)
+  })
+
+  it('rejects a route whose only partner fee is zero', () => {
+    expect(hasSymbiosisPartnerFee([...liveFees, makePartnerFee('symBTC', '0')])).toBe(false)
   })
 })
 

@@ -32,8 +32,8 @@ const corrupt = (address: string) => {
 // BIP-32 test vector 1, m/0H, re-encoded with other extended key versions
 const XPUB =
   'xpub68Gmy5EdvgibQVfPdqkBBCHxA5htiqg55crXYuXoQRKfDBFA1WEjWgP6LHhwBZeNK1VTsfTFUHCdrfp1bgwQ9xv5ski8PX9rL2dZXvgGDnw'
-const withXpubVersion = (version: number[]) =>
-  base58check.encode(Uint8Array.from([...version, ...base58check.decode(XPUB).slice(4)]))
+const withXpubVersion = (version: number[], xpub = XPUB) =>
+  base58check.encode(Uint8Array.from([...version, ...base58check.decode(xpub).slice(4)]))
 
 // BIP-32 test vector 1, m
 const MASTER_XPUB =
@@ -320,31 +320,46 @@ describe('zcash', () => {
 })
 
 describe('isValidXpub', () => {
-  const YPUB = withXpubVersion([0x04, 0x9d, 0x7c, 0xb2])
-  const ZPUB =
+  // SLIP-132 test vectors: "abandon ×11 about", m/49'/0'/0' and m/84'/0'/0'
+  const BTC_YPUB =
+    'ypub6Ww3ibxVfGzLrAH1PNcjyAWenMTbbAosGNB6VvmSEgytSER9azLDWCxoJwW7Ke7icmizBMXrzBx9979FfaHxHcrArf3zbeJJJUZPf663zsP'
+  const BTC_ZPUB =
     'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs'
-  const LTUB =
-    'Ltub2Y7kcBUex83ugweUDti4nZ2YDWZRCfhTiWeApFcDFz7svCWeJCmyJpz7m6dQhuUJ7XpdfByBitKRshyc7tNSTPkuXy32i6TLMqPCzbm7r8s'
-  const DGUB = withXpubVersion([0x02, 0xfa, 0xca, 0xfd])
+  // Trezor test seed "all ×12", account 0, from blockbook's tests/openapi/fixtures
+  const LTC_LTUB =
+    'Ltub2Y8PyEMWQVgiX4L4gVzU8PakBTQ2WBxFdS6tJARQeasUUfXmBut2jGShnQyD3jgyBf7mmvs5jPNgmgXad5J6M8a8FiZK78dbT21fYtTAC9a'
+  const LTC_MTUB =
+    'Mtub2syZtptY6mWCxNgC59ji2ELzxifydR33xbfT5w1AcQKfEd1BrsnzraY9asxRJcQbUYuFPHGfa8opGaXQQiGEPXKDcDEjUPFXTzS1gQMYtnX'
+  const LTC_ZPUB =
+    'zpub6qhzAgn63nQAJZiY829GUUb1eXFDqpLbeShTdAbTEKyZa8n2VbkLwbRhq9xqPyj5Yet5TBdbCZDgiw53NQ2qwib4mygybFq66i7ZcXUcwgU'
+  const DOGE_DGUB =
+    'dgub8sbe5Mi8LA4dXB9zPfLZW8armvaRkaqT37y6xfT1QA12ErATDf8iGEG8y7kamAnjLuEk9AMpTMMp6EK9Vjp2HHx91xdDEmWYpmD49fpoUYF'
+
+  // Lists the mismatches, so a failure names the offending key
+  const expectXpubs = (chainId: string, xpubs: string[], expected: boolean) => {
+    expect(xpubs.filter(xpub => isValidXpub(chainId, xpub) !== expected)).toEqual([])
+  }
 
   it('accepts each chain’s mainnet extended public keys', () => {
-    for (const xpub of [XPUB, YPUB, ZPUB]) {
-      expect(isValidXpub(btcChainId, xpub)).toBe(true)
-      expect(isValidXpub(ltcChainId, xpub)).toBe(true)
-    }
-    expect(isValidXpub(ltcChainId, LTUB)).toBe(true)
-    expect(isValidXpub(ltcChainId, withXpubVersion([0x01, 0xb2, 0x6e, 0xf6]))).toBe(true)
-    expect(isValidXpub(dogeChainId, DGUB)).toBe(true)
-    for (const chainId of [bchChainId, dogeChainId, zecChainId]) {
-      expect(isValidXpub(chainId, XPUB)).toBe(true)
-    }
+    expectXpubs(btcChainId, [XPUB, BTC_YPUB, BTC_ZPUB], true)
+    expectXpubs(bchChainId, [XPUB], true)
+    expectXpubs(ltcChainId, [XPUB, LTC_ZPUB, LTC_LTUB, LTC_MTUB], true)
+    expectXpubs(dogeChainId, [XPUB, DOGE_DGUB], true)
+    expectXpubs(zecChainId, [XPUB], true)
   })
 
   it('rejects versions that belong to another chain or another script type', () => {
-    expect(isValidXpub(btcChainId, LTUB)).toBe(false)
-    expect(isValidXpub(btcChainId, DGUB)).toBe(false)
-    expect(isValidXpub(dogeChainId, LTUB)).toBe(false)
-    expect(isValidXpub(bchChainId, ZPUB)).toBe(false)
+    expectXpubs(btcChainId, [LTC_LTUB, LTC_MTUB, DOGE_DGUB], false)
+    expectXpubs(bchChainId, [BTC_YPUB, BTC_ZPUB, LTC_LTUB, LTC_MTUB, DOGE_DGUB], false)
+    expectXpubs(ltcChainId, [BTC_YPUB, DOGE_DGUB], false)
+    expectXpubs(dogeChainId, [BTC_YPUB, BTC_ZPUB, LTC_LTUB, LTC_MTUB], false)
+    expectXpubs(zecChainId, [BTC_YPUB, BTC_ZPUB, LTC_LTUB, LTC_MTUB, DOGE_DGUB], false)
+  })
+
+  it('rejects a litecoin ypub, which blockbook derives as legacy addresses since litecoin uses Mtub', () => {
+    const ltcYpub = withXpubVersion([0x04, 0x9d, 0x7c, 0xb2], LTC_MTUB)
+    expect(isValidXpub(ltcChainId, ltcYpub)).toBe(false)
+    expect(isValidXpub(btcChainId, ltcYpub)).toBe(true)
   })
 
   it('rejects multisig Ypub and Zpub, which a single cosigner key cannot derive addresses from', () => {

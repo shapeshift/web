@@ -51,7 +51,7 @@ Rejected on purpose:
 - Uppercase CashAddr, which the CashAddr spec allows but bchaddrjs and our swappers do not handle.
 - Validator (`valoper`) addresses on Cosmos SDK chains.
 
-Extended public keys use the mainnet [SLIP-132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) versions: `xpub` on every UTXO chain, `ypub`/`zpub` on Bitcoin and Litecoin, `Ltub`/`Mtub` on Litecoin and `dgub` on Dogecoin.
+Extended public keys use the mainnet [SLIP-132](https://github.com/satoshilabs/slips/blob/master/slip-0132.md) versions: `xpub` on every UTXO chain, `ypub` on Bitcoin, `zpub` on Bitcoin and Litecoin, `Ltub`/`Mtub` on Litecoin and `dgub` on Dogecoin.
 
 The test vectors in `src/*.test.ts` are the contract, including the spec vectors that must fail.
 

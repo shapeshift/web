@@ -20,8 +20,6 @@ const LTUB = [0x01, 0x9d, 0xa4, 0x62]
 const MTUB = [0x01, 0xb2, 0x6e, 0xf6]
 const DGUB = [0x02, 0xfa, 0xca, 0xfd]
 
-const BITCOIN_XPUBS = [XPUB, YPUB, ZPUB]
-
 type UtxoRules = {
   base58Versions: number[][]
   segwitPrefix?: string
@@ -29,14 +27,17 @@ type UtxoRules = {
 }
 
 const UTXO_RULES = new Map<string, UtxoRules>([
-  [BITCOIN, { base58Versions: [[0x00], [0x05]], segwitPrefix: 'bc', xpubVersions: BITCOIN_XPUBS }],
+  [
+    BITCOIN,
+    { base58Versions: [[0x00], [0x05]], segwitPrefix: 'bc', xpubVersions: [XPUB, YPUB, ZPUB] },
+  ],
   [BITCOIN_CASH, { base58Versions: [[0x00], [0x05]], xpubVersions: [XPUB] }],
   [
     LITECOIN,
     {
       base58Versions: [[0x30], [0x32]],
       segwitPrefix: 'ltc',
-      xpubVersions: [...BITCOIN_XPUBS, LTUB, MTUB],
+      xpubVersions: [XPUB, ZPUB, LTUB, MTUB],
     },
   ],
   [DOGECOIN, { base58Versions: [[0x1e], [0x16]], xpubVersions: [XPUB, DGUB] }],

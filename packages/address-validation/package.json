@@ -1,6 +1,6 @@
 {
   "name": "@shapeshiftoss/address-validation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline blockchain address validation keyed by CAIP-2 chain id",
   "repository": "https://github.com/shapeshift/web",
   "license": "MIT",
@@ -17,7 +17,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/.tsbuildinfo"
   ],
   "publishConfig": {
     "access": "public"

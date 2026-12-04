@@ -90,6 +90,12 @@ export const isValidXpub = (chainId: string, xpub: string): boolean => {
   return isValidUtxoXpub(chainReference, xpub)
 }
 
+/** The EIP-55 checksummed spelling of a valid EVM `address`, on any EVM chain. Throws if it is not valid. */
+export const normalizeEvmAddress = (address: string): string => {
+  if (!isValidEvmAddress(address)) throw new Error(`Invalid EVM address: ${address}`)
+  return checksumEvmAddress(address)
+}
+
 /** The canonical spelling of a valid `address` in its own encoding. Throws if it is not valid. */
 export const normalizeAddress = (chainId: string, address: string): string => {
   if (!isValidAddress(chainId, address)) throw new Error(`Invalid ${chainId} address: ${address}`)

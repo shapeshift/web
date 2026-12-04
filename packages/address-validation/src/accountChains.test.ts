@@ -16,7 +16,7 @@ import {
 } from '@shapeshiftoss/caip'
 import { describe, expect, it } from 'vitest'
 
-import { isValidAddress, normalizeAddress } from '.'
+import { isValidAddress, normalizeAddress, normalizeEvmAddress } from '.'
 
 const base58check = createBase58check(sha256)
 
@@ -85,6 +85,20 @@ describe('evm', () => {
     for (const address of CHECKSUMMED) {
       expect(normalizeAddress(ethChainId, address.toLowerCase())).toBe(address)
       expect(normalizeAddress(ethChainId, address)).toBe(address)
+    }
+  })
+
+  it('normalizes without a chain id, as normalizeAddress does on any evm chain', () => {
+    for (const address of CHECKSUMMED) {
+      expect(normalizeEvmAddress(address.toLowerCase())).toBe(address)
+      expect(normalizeEvmAddress(address)).toBe(normalizeAddress(baseChainId, address))
+    }
+  })
+
+  it('throws when normalizing an invalid address', () => {
+    const badChecksum = CHECKSUMMED[0].replace(/[a-f]/, char => char.toUpperCase())
+    for (const address of ['', '0x123', badChecksum]) {
+      expect(() => normalizeEvmAddress(address)).toThrow()
     }
   })
 })

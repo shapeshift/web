@@ -679,7 +679,8 @@ export const arc: Readonly<Asset> = Object.freeze({
   color: '#2373CB',
   networkColor: '#2373CB',
   icon: 'https://assets.coingecko.com/coins/images/6319/large/USDC.png',
-  networkIcon: 'https://assets.relay.link/icons/5042/light.png',
+  networkIcon:
+    'https://coin-images.coingecko.com/asset_platforms/images/102132310/large/arc.jpg?1787556380',
   explorer: 'https://explorer.arc.io',
   explorerAddressLink: 'https://explorer.arc.io/address/',
   explorerTxLink: 'https://explorer.arc.io/tx/',

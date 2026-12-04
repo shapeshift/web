@@ -6,6 +6,7 @@ import type { NavigateFunction } from 'react-router-dom'
 
 import EasyToUseIcon from '../easy-to-use.svg'
 
+import { FiatRampRoutePaths } from '@/components/MultiHopTrade/components/FiatRamps/types'
 import { SlideTransition } from '@/components/SlideTransition'
 import { Text } from '@/components/Text'
 import { useModal } from '@/hooks/useModal/useModal'
@@ -44,7 +45,7 @@ export const EasyToUse = ({ browserNavigate }: { browserNavigate: NavigateFuncti
     },
     [closeModal, browserNavigate],
   )
-  const handleBuyCryptoClick = useCallback(() => handleClick('/ramp/buy'), [handleClick])
+  const handleBuyCryptoClick = useCallback(() => handleClick(FiatRampRoutePaths.Buy), [handleClick])
   const handleDashboardClick = useCallback(() => handleClick('/wallet'), [handleClick])
   return (
     <SlideTransition>

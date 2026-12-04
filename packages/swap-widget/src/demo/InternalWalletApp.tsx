@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { SwapWidget } from '../components/SwapWidget'
 import { DemoCustomizer, useDemoTheme } from './DemoCustomizer'
-import { useIntegratorParams } from './useIntegratorParams'
+import { useIntegratorConfig } from './useIntegratorConfig'
 import { WidgetModal } from './WidgetModal'
 
 const PROJECT_ID = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
@@ -22,8 +22,7 @@ const InternalDemoBody = ({ theme, setTheme }: InternalDemoBodyProps) => {
 
   const themeState = useDemoTheme(theme)
   const { themeConfig, partnerCode, demoStyle, displayMode } = themeState
-
-  const integratorProps = useIntegratorParams()
+  const integrator = useIntegratorConfig()
 
   const handleSwapSuccess = useCallback((txHash: string) => {
     console.log('Swap successful:', txHash)
@@ -36,6 +35,7 @@ const InternalDemoBody = ({ theme, setTheme }: InternalDemoBodyProps) => {
   const widget = useMemo(
     () => (
       <SwapWidget
+        key={integrator.widgetKey}
         apiBaseUrl={API_BASE_URL}
         partnerCode={partnerCode || undefined}
         theme={themeConfig}
@@ -44,10 +44,17 @@ const InternalDemoBody = ({ theme, setTheme }: InternalDemoBodyProps) => {
         showPoweredBy={true}
         showConnectButton={true}
         walletConnectProjectId={PROJECT_ID}
-        {...integratorProps}
+        {...integrator.integratorProps}
       />
     ),
-    [partnerCode, themeConfig, handleSwapSuccess, handleSwapError, integratorProps],
+    [
+      partnerCode,
+      themeConfig,
+      handleSwapSuccess,
+      handleSwapError,
+      integrator.integratorProps,
+      integrator.widgetKey,
+    ],
   )
 
   return (
@@ -113,7 +120,12 @@ const InternalDemoBody = ({ theme, setTheme }: InternalDemoBodyProps) => {
 
           <div className='demo-layout'>
             {showCustomizer && (
-              <DemoCustomizer theme={theme} setTheme={setTheme} state={themeState} />
+              <DemoCustomizer
+                theme={theme}
+                setTheme={setTheme}
+                state={themeState}
+                integrator={integrator}
+              />
             )}
 
             <div

@@ -1,6 +1,4 @@
 import type { AssetId } from '@shapeshiftoss/caip'
-import { fromAssetId } from '@shapeshiftoss/caip'
-import type { Asset, MarketData } from '@shapeshiftoss/types'
 import { uniq } from 'lodash'
 import { createSelector } from 'reselect'
 
@@ -8,44 +6,15 @@ import { fiatRampApi } from './fiatRamps'
 
 import { createDeepEqualOutputSelector } from '@/state/selector-utils'
 import { selectAssetIdParamFromFilter } from '@/state/selectors'
-import { selectAssets, selectMarketDataUserCurrency } from '@/state/slices/selectors'
 
 export const selectFiatBuyAssetIds = createDeepEqualOutputSelector(
   fiatRampApi.endpoints.getFiatRamps.select(),
   (fiatRampData): AssetId[] => fiatRampData?.data?.buyAssetIds ?? [],
 )
 
-export const selectFiatRampChainCount = createSelector(
-  fiatRampApi.endpoints.getFiatRamps.select(),
-  (fiatRampData): number =>
-    new Set(
-      Object.keys(fiatRampData.data?.byAssetId ?? {}).map(assetId => fromAssetId(assetId).chainId),
-    ).size,
-)
-
 export const selectFiatSellAssetIds = createDeepEqualOutputSelector(
   fiatRampApi.endpoints.getFiatRamps.select(),
   (fiatRampData): AssetId[] => fiatRampData?.data?.sellAssetIds ?? [],
-)
-
-type AssetWithMarketData = Asset & MarketData
-
-export const selectFiatRampBuyAssetsWithMarketData = createSelector(
-  selectAssets,
-  selectMarketDataUserCurrency,
-  selectFiatBuyAssetIds,
-  (assetsById, marketData, assetIds): AssetWithMarketData[] => {
-    return assetIds.reduce<AssetWithMarketData[]>((acc, assetId) => {
-      const assetData = assetsById[assetId]
-      if (!assetData) return acc
-      const marketDataForAsset = marketData[assetId]
-
-      if (!marketDataForAsset) return acc
-
-      acc.push({ ...assetData, ...marketDataForAsset })
-      return acc
-    }, [])
-  },
 )
 
 export const selectSupportsFiatRampByAssetId = createSelector(

@@ -131,6 +131,7 @@ type WalletConnectSigningFooterProps = {
   onReject: () => void
   isSubmitting: boolean
   formContext?: UseFormReturn<CustomTransactionData>
+  isConfirmDisabled?: boolean
 }
 
 export const WalletConnectModalSigningFooter: FC<WalletConnectSigningFooterProps> = ({
@@ -140,6 +141,7 @@ export const WalletConnectModalSigningFooter: FC<WalletConnectSigningFooterProps
   onReject,
   isSubmitting,
   formContext,
+  isConfirmDisabled,
 }) => {
   const chainId = useMemo(() => fromAccountId(accountId).chainId, [accountId])
   const translate = useTranslate()
@@ -198,7 +200,11 @@ export const WalletConnectModalSigningFooter: FC<WalletConnectSigningFooterProps
             onClick={handleSubmit}
             isLoading={isSubmitting || isSimulationLoading || isGasLimitLoading}
             isDisabled={
-              isSubmitting || isSimulationLoading || isGasLimitLoading || isGasLimitMissing
+              isConfirmDisabled ||
+              isSubmitting ||
+              isSimulationLoading ||
+              isGasLimitLoading ||
+              isGasLimitMissing
             }
             _disabled={disabledProp}
           >

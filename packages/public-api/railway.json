@@ -6,6 +6,7 @@
     "watchPatterns": [
       "packages/public-api/**",
       "packages/swapper/**",
+      "packages/address-validation/**",
       "packages/caip/**",
       "packages/types/**",
       "packages/utils/**",

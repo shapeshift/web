@@ -93,12 +93,9 @@
     "clear": "Clear",
     "copy": "Copy",
     "copied": "Copied to clipboard.",
-    "copyFailed": "Failed to copy to clipboard",
-    "copyFailedDescription": "Please copy manually",
     "settings": "Settings",
     "joinDiscord": "Join Discord",
     "legalDated": "Dated: January 2022",
-    "verify": "Verify",
     "skip": "Skip",
     "generalError": "An error has occurred",
     "showDetails": "Show Details",
@@ -459,15 +456,6 @@
       "retry": "Retry"
     }
   },
-  "rampPage": {
-    "buyTitle": "Buy Crypto <span>in Seconds</span>",
-    "sellTitle": "Sell Crypto <span>in Seconds</span>",
-    "buyBody": "Use a credit card, debit card or bank account. Buy Bitcoin, Ethereum, USDT, USDC or other top cryptocurrencies. Non-KYC providers available.",
-    "sellBody": "Use a credit card, debit card or bank account. Sell Bitcoin, Ethereum, USDT, USDC or other top cryptocurrencies. Non-KYC providers available.",
-    "disclaimer": "*You can also sell crypto directly for cash into your bank account.",
-    "ctaTitle": "You can also use ShapeShift with all the top wallets to trade, earn yield and <span>track your crypto across %{chainCount} chains</span>",
-    "availableAssets": "Available Assets"
-  },
   "updateToast": {
     "body": "There is an app update available!",
     "cta": "Reload App",
@@ -494,7 +482,6 @@
       "allocation": "Allocation",
       "marketCap": "Market Cap",
       "volume": "Volume",
-      "sparkLine": "Sparkline",
       "myCrypto": "My Crypto",
       "empty": {
         "title": "Every journey starts with a first step",
@@ -504,36 +491,15 @@
     }
   },
   "fiatRamps": {
-    "title": "Buy or Sell Crypto",
-    "titleMessage": "You can %{action} %{asset} using:",
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "OnRamper",
-    "coinbase": "Coinbase",
     "buy": "Buy",
     "sell": "Sell",
-    "asset": "Asset",
-    "selectAnAssetToBuy": "Select an asset to buy",
-    "selectBody": "Choose from a growing list of cryptocurrencies.",
-    "selectAnAssetToSell": "Select an asset to sell",
-    "fundsTo": "Funds will be sent to",
-    "fundsFrom": "Funds will be sent from",
-    "insufficientCryptoAmountToSell": "Minimum amount to sell is $%{amount}",
-    "noKYC": "NO KYC",
-    "nonUS": "NON-US",
-    "buyWith": "Buy with",
-    "sellFor": "Sell for",
-    "availableProviders": "Available Providers",
-    "noProvidersAvailable": "No Providers Available",
-    "noProvidersBody": "Looks like we don't have any providers for that asset yet.",
-    "notSupported": "%{asset} is not supported by %{wallet}",
     "previewPurchase": "Preview Purchase",
     "previewSale": "Preview Sale",
-    "onramperWalletVerification": "A wallet signature is required to authorize checkout. It does not send a transaction.",
     "onramperWalletChanged": "Your wallet changed. Start checkout again with the selected wallet.",
     "onramperWalletUnsupported": "Onramper checkout currently requires an EVM wallet that supports message signing.",
     "onramperWalletMismatch": "Use a checkout destination controlled by your selected wallet.",
-    "onramperCheckoutFailed": "Onramper checkout could not be authorized. Check that your wallet is connected and try again."
+    "onramperCheckoutFailed": "Onramper checkout could not be authorized. Check that your wallet is connected and try again.",
+    "priceAndCheckoutOnProvider": "Price and checkout on %{provider}"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",
@@ -2300,7 +2266,9 @@
           "authInfo": "Auth info",
           "body": "Body",
           "comingSoon": "Coming soon",
-          "contract": "Contract"
+          "contract": "Contract",
+          "domainChainMismatch": "This message is for a different network (chain ID %{chainId}) than the one this dApp is connected on, so it can't be signed.",
+          "domainChainMissing": "This message isn't tied to a network. The signature may be valid on any chain."
         },
         "sendTransaction": {
           "advancedParameters": {

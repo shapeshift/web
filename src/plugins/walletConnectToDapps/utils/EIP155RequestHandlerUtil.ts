@@ -1,7 +1,7 @@
 import type { JsonRpcResult } from '@json-rpc-tools/utils'
 import { formatJsonRpcResult } from '@json-rpc-tools/utils'
 import type { AccountId } from '@shapeshiftoss/caip'
-import { fromAccountId } from '@shapeshiftoss/caip'
+import { fromAccountId, fromChainId } from '@shapeshiftoss/caip'
 import type { EvmChainAdapter } from '@shapeshiftoss/chain-adapters'
 import { FeeDataKey, toAddressNList } from '@shapeshiftoss/chain-adapters'
 import type { ETHSignedTypedData, HDWallet } from '@shapeshiftoss/hdwallet-core'
@@ -18,7 +18,10 @@ import type {
   SupportedSessionRequest,
 } from '@/plugins/walletConnectToDapps/types'
 import { EIP155_SigningMethod } from '@/plugins/walletConnectToDapps/types'
-import { getSignParamsMessage } from '@/plugins/walletConnectToDapps/utils'
+import {
+  getSignParamsMessage,
+  getTypedDataDomainChainStatus,
+} from '@/plugins/walletConnectToDapps/utils'
 
 type ApproveEIP155RequestArgs = {
   requestEvent: SupportedSessionRequest
@@ -80,6 +83,15 @@ export const approveEIP155Request = async ({
 
       const payloadString = request.params[1]
       const typedData = JSON.parse(payloadString)
+
+      // The prompt shows the request chain, so never sign a domain bound to any other chain.
+      // Pass the chain id on as a number so every signer encodes the chain we checked.
+      const domainChain = getTypedDataDomainChainStatus(typedData, params.chainId)
+      if (domainChain.status === 'mismatch')
+        throw new Error('approveEIP155Request: typed data domain chainId does not match request')
+      if (domainChain.status === 'match')
+        typedData.domain.chainId = Number(fromChainId(params.chainId).chainReference)
+
       const messageToSign = { addressNList, typedData }
       assertRequestAuthorized()
       const signedData = await wallet.ethSignTypedData(messageToSign)

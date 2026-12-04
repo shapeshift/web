@@ -118,9 +118,8 @@ export const getCowSwapTradeContext = async ({
       from: senderAddress,
       kind: OrderKind.SELL,
       sellAmountBeforeFee: sellAmountIncludingProtocolFeesCryptoBaseUnit,
-      // Pinned so rates and quotes resolve against the same estimator set - left unset, CoW picks
-      // per-request and the fee swings enough to trip the rate-to-quote drop warning
-      priceQuality: PriceQuality.OPTIMAL,
+      // Verified prefers simulation-backed bids over higher unsimulated ones that may never fill
+      priceQuality: PriceQuality.VERIFIED,
     },
   )
 

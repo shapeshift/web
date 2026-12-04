@@ -183,7 +183,6 @@ export const mockStore: ReduxState = {
       SymbiosisSwap: false,
       PanoraSwap: false,
       QuickBuy: false,
-      SwapperFiatRamps: false,
       LedgerReadOnly: false,
       WebServices: false,
       AddressBook: false,

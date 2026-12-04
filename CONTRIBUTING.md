@@ -30,7 +30,7 @@ We do not accept issues or pull requests that only fix typos in comments, variab
   demonstrate new functionality is working.
   
 - For all presentational components we leverage the [Chakra UI](https://chakra-ui.com/) with a custom theme. All of your components should be composed of Chakra UI base components. 
-If a need arises where you need to build something completely custom. Please post in the `#product-public-chat` on [Discord](https://discord.gg/shapeshift).
+If a need arises where you need to build something completely custom. Please post in the `#product-public-chat` on [Discord](https://discord.gg/XT464CmK8Q).
 
 #### Getting Your PR Accepted
 

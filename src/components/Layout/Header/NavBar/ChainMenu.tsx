@@ -10,7 +10,9 @@ import { toHex } from 'viem'
 import { ChainMenu as BasicChainMenu } from '@/components/ChainMenu'
 import { getChainAdapterManager } from '@/context/PluginProvider/chainAdapterSingleton'
 import { useEvm } from '@/hooks/useEvm/useEvm'
+import { useIsSnapInstalled } from '@/hooks/useIsSnapInstalled/useIsSnapInstalled'
 import { useWallet } from '@/hooks/useWallet/useWallet'
+import { walletSupportsChain } from '@/hooks/useWalletSupportsChain/useWalletSupportsChain'
 import { assertGetEvmChainAdapter } from '@/lib/utils/evm'
 import { selectAssetById, selectAssets } from '@/state/slices/selectors'
 import { useAppSelector } from '@/state/store'
@@ -33,7 +35,22 @@ export const ChainMenu = memo((props: ChainMenuProps) => {
     setChainId,
     supportedEvmChainIds,
   } = useEvm()
+  const { isSnapInstalled } = useIsSnapInstalled()
   const chainAdapterManager = getChainAdapterManager()
+
+  const walletSupportedEvmChainIds = useMemo(
+    () =>
+      supportedEvmChainIds.filter(chainId =>
+        walletSupportsChain({
+          chainId,
+          wallet: state.wallet,
+          isSnapInstalled,
+          checkConnectedAccountIds: false,
+          connectedType: state.connectedType,
+        }),
+      ),
+    [supportedEvmChainIds, state.wallet, state.connectedType, isSnapInstalled],
+  )
 
   const assets = useAppSelector(selectAssets)
 
@@ -81,8 +98,8 @@ export const ChainMenu = memo((props: ChainMenuProps) => {
   )
 
   const canSwitchChains = useMemo(
-    () => !isLoading && (supportedEvmChainIds.length > 1 || !connectedEvmChainId),
-    [isLoading, connectedEvmChainId, supportedEvmChainIds.length],
+    () => !isLoading && (walletSupportedEvmChainIds.length > 1 || !connectedEvmChainId),
+    [isLoading, connectedEvmChainId, walletSupportedEvmChainIds.length],
   )
 
   if (!state.wallet) return null
@@ -95,7 +112,7 @@ export const ChainMenu = memo((props: ChainMenuProps) => {
     <Box {...props}>
       <BasicChainMenu
         activeChainId={connectedEvmChainId}
-        chainIds={supportedEvmChainIds}
+        chainIds={walletSupportedEvmChainIds}
         isActiveChainIdSupported={currentChainNativeAsset !== undefined}
         isDisabled={!canSwitchChains}
         buttonProps={buttonProps}

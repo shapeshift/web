@@ -15,6 +15,7 @@ import { QRCodeIcon } from '@/components/Icons/QRCode'
 import { SendIcon } from '@/components/Icons/SendIcon'
 import { SwapIcon } from '@/components/Icons/SwapIcon'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
+import { useRampNavigation } from '@/components/MultiHopTrade/components/FiatRamps/hooks/useRampNavigation'
 import { TradeRoutePaths } from '@/components/MultiHopTrade/types'
 import { WalletBalanceChange } from '@/components/WalletBalanceChange/WalletBalanceChange'
 import { useIsWalletConnected } from '@/hooks/useIsWalletConnected/useIsWalletConnected'
@@ -98,7 +99,7 @@ export const DashboardHeaderTop = memo(() => {
   const navigate = useNavigate()
   const send = useModal('send')
   const receive = useModal('receive')
-  const fiatRamps = useModal('fiatRamps')
+  const { navigateToRamp } = useRampNavigation()
   const qrCode = useModal('qrCode')
 
   const handleQrCodeClick = useCallback(() => {
@@ -126,8 +127,8 @@ export const DashboardHeaderTop = memo(() => {
 
   const handleBuyClick = useCallback(() => {
     vibrate('heavy')
-    fiatRamps.open({ assetId: undefined, fiatRampAction: FiatRampAction.Buy })
-  }, [fiatRamps])
+    navigateToRamp({ action: FiatRampAction.Buy })
+  }, [navigateToRamp])
 
   const mobileButtons = useMemo(
     () => (

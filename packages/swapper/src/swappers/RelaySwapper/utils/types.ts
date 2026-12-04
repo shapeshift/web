@@ -98,6 +98,7 @@ export type RelayFetchQuoteParams<T extends 'quote' | 'rate'> = {
   refundTo: string
   slippageTolerance?: string
   appFees?: AppFee[]
+  includeProtocolData?: boolean
 }
 
 export type RelayToken = {
@@ -112,14 +113,23 @@ export type RelayCurrencyData = {
   currency: RelayToken
   amount: string
   amountFormatted: string
-  amountUsd: string
+  amountUsd: string | null
   minimumAmount: string
 }
 
+export type RelayFeeComponent = {
+  usd: string | null
+  amount: string | null
+  amountFormatted: string | null
+}
+
 export type RelayFees = {
-  gas: RelayCurrencyData
-  relayer: RelayCurrencyData
-  app: RelayCurrencyData
+  execution: RelayFeeComponent
+  swap: RelayFeeComponent
+  platform: RelayFeeComponent
+  app: RelayFeeComponent
+  sponsored: RelayFeeComponent
+  currency: RelayToken
 }
 
 export type QuoteDetails = {
@@ -137,25 +147,25 @@ export type QuoteDetails = {
   timeEstimate: number
 }
 
-export type RelayQuoteEvmItemData = {
+export type RelayEvmStepData = {
   to?: string
   data?: string
   value?: string
   gas?: string
 }
 
-export type RelayQuoteUtxoItemData = {
+export type RelayUtxoStepData = {
   psbt?: string
   to?: string
   opReturnData?: string
 }
 
-export type RelayQuoteSolanaItemData = {
+export type RelaySolanaStepData = {
   instructions: RelaySolanaInstruction[]
   addressLookupTableAddresses: string[]
 }
 
-export type RelayQuoteTronItemData = {
+export type RelayTronStepData = {
   type?: string
   parameter?: {
     owner_address?: string
@@ -165,18 +175,15 @@ export type RelayQuoteTronItemData = {
   }
 }
 
-export type RelayQuoteItem = {
-  data?:
-    | RelayQuoteEvmItemData
-    | RelayQuoteUtxoItemData
-    | RelayQuoteSolanaItemData
-    | RelayQuoteTronItemData
-}
+export type RelayStepData =
+  | RelayEvmStepData
+  | RelayUtxoStepData
+  | RelaySolanaStepData
+  | RelayTronStepData
 
 export type RelayQuoteStep = {
   id: string
-  requestId: string
-  items?: RelayQuoteItem[]
+  data?: RelayStepData
 }
 
 export type RelayOrderData = {
@@ -201,50 +208,28 @@ export type RelayProtocol = {
 }
 
 export type RelayQuote = {
+  requestId: string
   fees: RelayFees
+  originGas?: RelayCurrencyData
   details: QuoteDetails
   steps: RelayQuoteStep[]
   protocol?: RelayProtocol
 }
 
-export const isRelayQuoteUtxoItemData = (
-  item:
-    | RelayQuoteUtxoItemData
-    | RelayQuoteEvmItemData
-    | RelayQuoteSolanaItemData
-    | RelayQuoteTronItemData,
-): item is RelayQuoteUtxoItemData => {
-  return 'psbt' in item
+export const isRelayUtxoStepData = (data: RelayStepData): data is RelayUtxoStepData => {
+  return 'psbt' in data
 }
 
-export const isRelayQuoteEvmItemData = (
-  item:
-    | RelayQuoteUtxoItemData
-    | RelayQuoteEvmItemData
-    | RelayQuoteSolanaItemData
-    | RelayQuoteTronItemData,
-): item is RelayQuoteEvmItemData => {
-  return 'to' in item && 'data' in item && 'value' in item
+export const isRelayEvmStepData = (data: RelayStepData): data is RelayEvmStepData => {
+  return 'to' in data && 'data' in data && 'value' in data
 }
 
-export const isRelayQuoteSolanaItemData = (
-  item:
-    | RelayQuoteUtxoItemData
-    | RelayQuoteEvmItemData
-    | RelayQuoteSolanaItemData
-    | RelayQuoteTronItemData,
-): item is RelayQuoteSolanaItemData => {
-  return 'instructions' in item
+export const isRelaySolanaStepData = (data: RelayStepData): data is RelaySolanaStepData => {
+  return 'instructions' in data
 }
 
-export const isRelayQuoteTronItemData = (
-  item:
-    | RelayQuoteUtxoItemData
-    | RelayQuoteEvmItemData
-    | RelayQuoteSolanaItemData
-    | RelayQuoteTronItemData,
-): item is RelayQuoteTronItemData => {
-  return 'type' in item && 'parameter' in item
+export const isRelayTronStepData = (data: RelayStepData): data is RelayTronStepData => {
+  return 'type' in data && 'parameter' in data
 }
 
 export type RelaySolanaInstruction = {

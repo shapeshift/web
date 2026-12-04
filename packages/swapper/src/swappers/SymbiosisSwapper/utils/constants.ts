@@ -57,9 +57,6 @@ const SYMBIOSIS_CHAIN_ID_ENTRIES: [ChainId, number][] = [
   [btcChainId, SYMBIOSIS_BTC_CHAIN_ID],
 ]
 
-// Selling BTC is a deposit-address flow that Symbiosis charges no partner fee on
-export const SYMBIOSIS_BUY_ONLY_CHAIN_IDS: ChainId[] = [btcChainId]
-
 export const chainIdToSymbiosisChainId: Partial<Record<ChainId, number>> = Object.fromEntries(
   SYMBIOSIS_CHAIN_ID_ENTRIES,
 )
@@ -76,6 +73,7 @@ export const SYMBIOSIS_DISABLED_PROVIDERS =
 export const SYMBIOSIS_BTC_TOKEN_ADDRESS = '0xc102C66D4a1e1865Ee962084626Cf4c27D5BFc74'
 
 export const SYMBIOSIS_CROSSCHAIN_SWAP_KIND = 'crosschain-swap'
+export const SYMBIOSIS_FROM_BTC_SWAP_KIND = 'from-btc-swap'
 export const SYMBIOSIS_SRC_CHAIN_SWAP_LABEL = 'src-chain-swap'
 
 // Labels on routes with a leg outside Symbiosis

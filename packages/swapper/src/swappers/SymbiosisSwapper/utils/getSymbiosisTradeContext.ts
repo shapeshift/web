@@ -1,3 +1,4 @@
+import { btcChainId } from '@shapeshiftoss/caip'
 import { bn, isToken } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
@@ -70,6 +71,8 @@ export const getSymbiosisTradeContext = async ({
   if (maybePartnerAddress.isErr()) return Err(maybePartnerAddress.unwrapErr())
   const partnerAddress = maybePartnerAddress.unwrap()
 
+  const isBtcSell = sellAsset.chainId === btcChainId
+
   const request: SymbiosisQuoteRequest = {
     tokenAmountIn: {
       chainId: sellSymbiosisChainId,
@@ -87,10 +90,14 @@ export const getSymbiosisTradeContext = async ({
     slippage: slippageBps,
     disabledProviders: SYMBIOSIS_DISABLED_PROVIDERS,
     partnerAddress,
+    refundAddress: isBtcSell ? from : undefined,
   }
 
+  // /v2/swap opens a BTC deposit address, which only a quote needs
+  const path = isBtcSell && input.quoteOrRate === 'quote' ? '/v2/swap' : '/v2/quote'
+
   const maybeQuote = await symbiosisService.post<SymbiosisQuoteResponse>(
-    `${deps.config.VITE_SYMBIOSIS_API_URL}/v2/quote`,
+    `${deps.config.VITE_SYMBIOSIS_API_URL}${path}`,
     request,
   )
 

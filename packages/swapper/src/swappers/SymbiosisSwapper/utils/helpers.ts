@@ -23,8 +23,8 @@ import {
   DEFAULT_SYMBIOSIS_EVM_USER_ADDRESS,
   DEFAULT_SYMBIOSIS_TRON_USER_ADDRESS,
   SYMBIOSIS_BTC_TOKEN_ADDRESS,
-  SYMBIOSIS_BUY_ONLY_CHAIN_IDS,
   SYMBIOSIS_CROSSCHAIN_SWAP_KIND,
+  SYMBIOSIS_FROM_BTC_SWAP_KIND,
   SYMBIOSIS_MAX_SLIPPAGE_BPS,
   SYMBIOSIS_MIN_SLIPPAGE_BPS,
   SYMBIOSIS_PARTNER_ADDRESS,
@@ -40,6 +40,7 @@ import {
 import type {
   SymbiosisFee,
   SymbiosisQuoteResponse,
+  SymbiosisSwapTx,
   SymbiosisToken,
   SymbiosisTxResponse,
 } from './types'
@@ -55,10 +56,7 @@ export const assertValidTrade = ({
   const sellSymbiosisChainId = chainIdToSymbiosisChainId[sellAsset.chainId]
   const buySymbiosisChainId = chainIdToSymbiosisChainId[buyAsset.chainId]
 
-  if (
-    sellSymbiosisChainId === undefined ||
-    SYMBIOSIS_BUY_ONLY_CHAIN_IDS.includes(sellAsset.chainId)
-  ) {
+  if (sellSymbiosisChainId === undefined) {
     return Err(
       makeSwapErrorRight({
         message: `Sell asset chain '${sellAsset.chainId}' not supported by Symbiosis`,
@@ -132,7 +130,6 @@ export const getSymbiosisPartnerAddress = (
   )
 }
 
-// A partner fee listed at zero collects nothing
 export const hasSymbiosisPartnerFee = (fees: SymbiosisFee[]): boolean =>
   fees.some(
     ({ description, value }) =>
@@ -153,6 +150,14 @@ export const buildSymbiosisTronCallData = ({
   return `${selector}${parameters}`
 }
 
+export const getSymbiosisQuoteDeadline = (swapTx: SymbiosisSwapTx): number | undefined => {
+  if (swapTx.type !== 'btc') return
+
+  const expiresAtMs = Date.parse(swapTx.tx.expiresAt)
+
+  return Number.isFinite(expiresAtMs) ? expiresAtMs : undefined
+}
+
 export const getSymbiosisTronFallbackEnergy = (labels: string[]): string =>
   labels.includes(SYMBIOSIS_SRC_CHAIN_SWAP_LABEL)
     ? SYMBIOSIS_TRON_SOURCE_SWAP_ENERGY
@@ -165,13 +170,25 @@ export const isSymbiosisRouteSupported = ({
   quote: SymbiosisQuoteResponse
   sellAsset: Asset
 }): boolean => {
-  if (quote.kind !== SYMBIOSIS_CROSSCHAIN_SWAP_KIND) return false
   if (quote.labels.includes(SYMBIOSIS_PARTNER_SWAP_LABEL)) return false
   if (quote.labels.includes(SYMBIOSIS_SEMI_CENTRALIZED_LABEL)) return false
 
-  const expectedType = sellAsset.chainId === tronChainId ? 'tron' : 'evm'
+  const expected = getExpectedSymbiosisRoute(sellAsset.chainId)
 
-  return quote.type === expectedType
+  return quote.kind === expected.kind && quote.type === expected.type
+}
+
+const getExpectedSymbiosisRoute = (
+  sellChainId: ChainId,
+): Pick<SymbiosisQuoteResponse, 'kind' | 'type'> => {
+  switch (sellChainId) {
+    case tronChainId:
+      return { kind: SYMBIOSIS_CROSSCHAIN_SWAP_KIND, type: 'tron' }
+    case btcChainId:
+      return { kind: SYMBIOSIS_FROM_BTC_SWAP_KIND, type: 'btc' }
+    default:
+      return { kind: SYMBIOSIS_CROSSCHAIN_SWAP_KIND, type: 'evm' }
+  }
 }
 
 export const getSymbiosisFeeAssetId = ({
@@ -181,7 +198,8 @@ export const getSymbiosisFeeAssetId = ({
   const chainId = symbiosisChainIdToChainId[symbiosisChainId]
   if (!chainId) return
 
-  if (!address) return chainIdToFeeAssetId(chainId)
+  // BTC fees carry a Symbiosis contract address, but are charged in native BTC
+  if (!address || chainId === btcChainId) return chainIdToFeeAssetId(chainId)
 
   if (chainId === tronChainId) {
     return toAssetId({
@@ -258,6 +276,8 @@ export const getSymbiosisTradeStatus = ({
 
       return { status: TxStatus.Confirmed, buyTxHash: tx?.hash, message }
     }
+    // Source txs, including BTC deposits, stay unindexed until confirmed
+    case SymbiosisStatusCode.NotFound:
     case SymbiosisStatusCode.Pending:
       return { status: TxStatus.Pending, buyTxHash: undefined, message: undefined }
     case SymbiosisStatusCode.Stuck:

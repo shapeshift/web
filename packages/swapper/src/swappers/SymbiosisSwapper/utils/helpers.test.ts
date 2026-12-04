@@ -205,7 +205,7 @@ describe('getSymbiosisTradeStatus', () => {
       message: 'Swap was reverted by Symbiosis',
     })
     expect(getSymbiosisTradeStatus({ response: notFound, buySymbiosisChainId }).status).toBe(
-      TxStatus.Unknown,
+      TxStatus.Pending,
     )
   })
 })

@@ -9,6 +9,7 @@
   "include": ["src/**/*", "src/**/*.json"],
   "exclude": ["dist", "**/*.test.ts", "**/__tests__/**", "**/__mocks__/**"],
   "references": [
+    { "path": "../address-validation/tsconfig.cjs.json" },
     { "path": "../caip/tsconfig.cjs.json" },
     { "path": "../hdwallet-core/tsconfig.cjs.json" },
     { "path": "../hdwallet-ledger/tsconfig.cjs.json" },

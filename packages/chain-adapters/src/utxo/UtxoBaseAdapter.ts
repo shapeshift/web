@@ -14,7 +14,6 @@ import {
 import type { Bip44Params, RootBip44Params, UtxoChainId } from '@shapeshiftoss/types'
 import { KnownChainIds, UtxoAccountType } from '@shapeshiftoss/types'
 import type * as unchained from '@shapeshiftoss/unchained-client'
-import WAValidator from 'multicoin-address-validator'
 import PQueue from 'p-queue'
 
 import type { ChainAdapter as IChainAdapter } from '../api'
@@ -43,18 +42,18 @@ import type {
   UtxoBuildSendApiTxInput,
   ValidAddressResult,
 } from '../types'
-import { CONTRACT_INTERACTION, ValidAddressResultType } from '../types'
+import { CONTRACT_INTERACTION } from '../types'
 import {
   accountTypeToOutputScriptType,
   accountTypeToScriptType,
-  chainIdToChainLabel,
   convertXpubVersion,
   toAddressNList,
   toRootDerivationPath,
   verifyLedgerAppOpen,
 } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bn, bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
+import { validateAddress } from '../utils/validateAddress'
 import type { GetAddressInput, GetUtxosInput } from './types'
 import { getAddresses } from './utils'
 import { utxoSelect } from './utxoSelect'
@@ -643,12 +642,8 @@ export abstract class UtxoBaseAdapter<T extends UtxoChainId> implements IChainAd
     this.providers.ws.close('txs')
   }
 
-  // eslint-disable-next-line require-await
-  async validateAddress(address: string): Promise<ValidAddressResult> {
-    const chainLabel = chainIdToChainLabel(this.chainId)
-    const isValidAddress = WAValidator.validate(address, chainLabel)
-    if (isValidAddress) return { valid: true, result: ValidAddressResultType.Valid }
-    return { valid: false, result: ValidAddressResultType.Invalid }
+  validateAddress(address: string): Promise<ValidAddressResult> {
+    return validateAddress(this.chainId, address)
   }
 
   async getPublicKey(

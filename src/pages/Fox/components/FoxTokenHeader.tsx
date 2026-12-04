@@ -10,9 +10,9 @@ import { useFoxPageContext } from '../hooks/useFoxPageContext'
 import { Amount } from '@/components/Amount/Amount'
 import { SwapIcon } from '@/components/Icons/SwapIcon'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
+import { useRampNavigation } from '@/components/MultiHopTrade/components/FiatRamps/hooks/useRampNavigation'
 import { TradeRoutePaths } from '@/components/MultiHopTrade/types'
 import { Text } from '@/components/Text'
-import { useModal } from '@/hooks/useModal/useModal'
 import { marketApi } from '@/state/slices/marketDataSlice/marketDataSlice'
 import { selectAssetById, selectMarketDataByAssetIdUserCurrency } from '@/state/slices/selectors'
 import { tradeInput } from '@/state/slices/tradeInputSlice/tradeInputSlice'
@@ -49,7 +49,7 @@ export const FoxTokenHeader = () => {
 
   const marketData = useAppSelector(state => selectMarketDataByAssetIdUserCurrency(state, assetId))
   const asset = useAppSelector(state => selectAssetById(state, assetId))
-  const fiatRamps = useModal('fiatRamps')
+  const { navigateToRamp } = useRampNavigation()
   const navigate = useNavigate()
 
   const handleSwapClick = useCallback(() => {
@@ -61,12 +61,12 @@ export const FoxTokenHeader = () => {
   }, [appDispatch, asset, navigate])
 
   const handleBuyClick = useCallback(() => {
-    fiatRamps.open({
+    navigateToRamp({
+      action: FiatRampAction.Buy,
       assetId,
-      fiatRampAction: FiatRampAction.Buy,
       accountId: assetAccountId,
     })
-  }, [assetAccountId, assetId, fiatRamps])
+  }, [assetAccountId, assetId, navigateToRamp])
 
   useEffect(() => {
     appDispatch(marketApi.endpoints.findByAssetId.initiate(assetId))

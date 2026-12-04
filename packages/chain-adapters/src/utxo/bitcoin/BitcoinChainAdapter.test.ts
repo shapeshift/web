@@ -26,7 +26,7 @@ import singleInputSingleOutputSelfSendWithChange from './mockData/singleInputSin
 import singleInputsSingleOutputSendNoChange from './mockData/singleInputSingleOutputSendNoChange'
 import singleInputsSingleOutputSendWithChange from './mockData/singleInputSingleOutputSendWithChange'
 
-vi.mock('../../utils/validateAddress', () => ({
+vi.mock('../../utils/assertAddressNotSanctioned', () => ({
   assertAddressNotSanctioned: vi.fn(),
 }))
 

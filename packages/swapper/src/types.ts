@@ -1013,5 +1013,4 @@ export type MonadicSwapperAxiosService = ReturnType<typeof makeSwapperAxiosServi
 
 export enum MixPanelEvent {
   RelayMultiHop = 'Unable to execute Relay multi-hop quote',
-  RelayStepMultipleItems = 'Unable to execute relay quote because step contains multiple items',
 }

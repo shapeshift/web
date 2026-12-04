@@ -3,6 +3,7 @@ import type { WalletConnectV2Adapter } from '@shapeshiftoss/hdwallet-walletconne
 import type { Chain } from 'viem/chains'
 import {
   arbitrum,
+  arc,
   avalanche,
   base,
   bsc,
@@ -63,6 +64,7 @@ export const walletConnectV2OptionalChains: AtLeastOneViemChain = (() => {
     ink,
     sei,
     robinhood,
+    arc,
   ]
   if (optionalViemChains.length === 0) throw new Error('Array must contain at least one element.')
   return optionalViemChains as AtLeastOneViemChain
@@ -86,6 +88,7 @@ const {
   VITE_BASE_NODE_URL,
   VITE_INK_NODE_URL,
   VITE_ROBINHOOD_NODE_URL,
+  VITE_ARC_NODE_URL,
 } = getConfig()
 
 export const walletConnectV2ProviderConfig: EthereumProviderOptions = {
@@ -121,6 +124,7 @@ export const walletConnectV2ProviderConfig: EthereumProviderOptions = {
     [CHAIN_REFERENCE.BaseMainnet]: VITE_BASE_NODE_URL,
     [CHAIN_REFERENCE.InkMainnet]: VITE_INK_NODE_URL,
     [CHAIN_REFERENCE.RobinhoodMainnet]: VITE_ROBINHOOD_NODE_URL,
+    [CHAIN_REFERENCE.ArcMainnet]: VITE_ARC_NODE_URL,
   },
 }
 

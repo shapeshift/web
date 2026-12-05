@@ -55,7 +55,14 @@ export const useAffiliateActions = ({
       setMessage({ type: 'success', text: `Affiliate registered successfully` })
       invalidateConfig()
     },
-    onError: (err: Error) => setMessage({ type: 'error', text: err.message }),
+    onError: (err: Error) =>
+      setMessage({
+        type: 'error',
+        text:
+          err.message === 'This partner code is reserved'
+            ? 'This partner code is unavailable. Choose a different code and try again.'
+            : err.message,
+      }),
   })
 
   const updateBpsMutation = useMutation({

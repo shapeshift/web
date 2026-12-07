@@ -35,7 +35,7 @@ Map out all accessible routes:
 - `/earn` - Staking/Earning opportunities
 - `/send` - Send assets
 - `/receive` - Receive assets
-- `/buy` - Fiat on-ramp
+- `/ramp/trade/buy` - Fiat on-ramp
 - `/transactions` - Transaction history
 - `/settings` - User settings
 - `/flags` - Feature flags (hidden)

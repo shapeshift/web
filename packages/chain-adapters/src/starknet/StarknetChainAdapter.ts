@@ -27,8 +27,9 @@ import type {
   Transaction,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList } from '../utils'
+import { validateAddress } from '../utils/validateAddress'
 import type {
   RpcJsonResponse,
   SignTxWithDetails,
@@ -283,18 +284,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.StarknetMainnet
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    try {
-      validateAndParseAddress(address)
-      return Promise.resolve({
-        valid: true,
-        result: ValidAddressResultType.Valid,
-      })
-    } catch (err) {
-      return Promise.resolve({
-        valid: false,
-        result: ValidAddressResultType.Invalid,
-      })
-    }
+    return validateAddress(this.chainId, address)
   }
 
   getStarknetProvider(): RpcProvider {

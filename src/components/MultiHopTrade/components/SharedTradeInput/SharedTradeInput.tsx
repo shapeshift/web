@@ -84,7 +84,7 @@ export const SharedTradeInput: React.FC<SharedTradeInputProps> = ({
               {...(isModal ? modalCardStyles : cardstyles)}
             >
               <SharedTradeInputHeader
-                initialTab={tradeInputTab}
+                selectedTab={tradeInputTab}
                 rightContent={headerRightContent}
                 onChangeTab={onChangeTab}
                 isStandalone={isStandalone}

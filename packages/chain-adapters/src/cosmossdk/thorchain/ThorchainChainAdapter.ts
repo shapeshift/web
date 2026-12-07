@@ -5,7 +5,6 @@ import { supportsThorchain } from '@shapeshiftoss/hdwallet-core'
 import type { RootBip44Params } from '@shapeshiftoss/types'
 import { KnownChainIds } from '@shapeshiftoss/types'
 import * as unchained from '@shapeshiftoss/unchained-client'
-import { bech32 } from 'bech32'
 import PQueue from 'p-queue'
 
 import { ChainAdapterError, ErrorHandler } from '../../error/ErrorHandler'
@@ -21,12 +20,11 @@ import type {
   Transaction,
   TxHistoryInput,
   TxHistoryResponse,
-  ValidAddressResult,
 } from '../../types'
-import { ChainAdapterDisplayName, CONTRACT_INTERACTION, ValidAddressResultType } from '../../types'
+import { ChainAdapterDisplayName, CONTRACT_INTERACTION } from '../../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../../utils'
+import { assertAddressNotSanctioned } from '../../utils/assertAddressNotSanctioned'
 import { bnOrZero } from '../../utils/bignumber'
-import { assertAddressNotSanctioned } from '../../utils/validateAddress'
 import type { ChainAdapterArgs as BaseChainAdapterArgs } from '../CosmosSdkBaseAdapter'
 import { CosmosSdkBaseAdapter } from '../CosmosSdkBaseAdapter'
 import type { ThorchainMsgDeposit, ThorchainMsgSend, ThorSupportedCoin } from '../types'
@@ -131,26 +129,6 @@ export class ChainAdapter extends CosmosSdkBaseAdapter<KnownChainIds.ThorchainMa
       return ErrorHandler(err, {
         translation: 'chainAdapters.errors.getAddress',
       })
-    }
-  }
-
-  // eslint-disable-next-line require-await
-  async validateAddress(address: string): Promise<ValidAddressResult> {
-    const THORCHAIN_PREFIX = 'thor'
-
-    try {
-      const decoded = bech32.decode(address)
-      if (decoded.prefix !== THORCHAIN_PREFIX) {
-        return { valid: false, result: ValidAddressResultType.Invalid }
-      }
-
-      const wordsLength = decoded.words.length
-      if (wordsLength !== 32) {
-        return { valid: false, result: ValidAddressResultType.Invalid }
-      }
-      return { valid: true, result: ValidAddressResultType.Valid }
-    } catch (e) {
-      return { valid: false, result: ValidAddressResultType.Invalid }
     }
   }
 

@@ -13,6 +13,7 @@
   "dependencies": {
     "@reown/appkit": "^1.8.17",
     "@reown/appkit-adapter-wagmi": "^1.8.17",
+    "@shapeshiftoss/address-validation": "workspace:^",
     "@wagmi/core": "^2.22.1",
     "@shapeshiftoss/types": "workspace:^",
     "viem": "^2.43.5",

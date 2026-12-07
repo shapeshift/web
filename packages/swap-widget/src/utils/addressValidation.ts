@@ -1,203 +1,46 @@
+import { isValidAddress } from '@shapeshiftoss/address-validation'
 import { CHAIN_NAMESPACE, CHAIN_REFERENCE, fromChainId } from '@shapeshiftoss/caip'
-import { PublicKey } from '@solana/web3.js'
-import { bech32, bech32m } from 'bech32'
-import bs58check from 'bs58check'
-import { decode as decodeCashAddr } from 'cashaddrjs'
-import { isAddress } from 'viem'
 
 import type { ChainId } from '../types'
 
-// base58check version prefixes (the leading bytes of the decoded payload, before the hash160)
-// Litecoin's pre-2018 P2SH byte (0x05) is identical to Bitcoin's P2SH byte —
-// kept to support legacy BIP49 LTC wallets, at the cost of BTC/LTC P2SH ambiguity.
-const VERSION_BYTES = {
-  bitcoinP2PKH: [0x00],
-  bitcoinP2SH: [0x05],
-  litecoinP2PKH: [0x30],
-  litecoinP2SH: [0x32],
-  litecoinP2SHLegacy: [0x05],
-  dogecoinP2PKH: [0x1e],
-  dogecoinP2SH: [0x16],
-  zcashP2PKH: [0x1c, 0xb8],
-  zcashP2SH: [0x1c, 0xbd],
-  tron: [0x41],
-} as const
+type AddressFormat = { label: string; hint: string }
 
-const HASH160_LENGTH = 20
-
-const isValidBase58Check = (
-  address: string,
-  versionPrefixes: readonly (readonly number[])[],
-): boolean => {
-  try {
-    const decoded = bs58check.decode(address)
-    return versionPrefixes.some(
-      prefix =>
-        decoded.length === prefix.length + HASH160_LENGTH &&
-        prefix.every((byte, index) => decoded[index] === byte),
-    )
-  } catch {
-    return false
-  }
+const UTXO_FORMATS: Record<string, AddressFormat> = {
+  [CHAIN_REFERENCE.BitcoinMainnet]: { label: 'Bitcoin', hint: 'bc1... or 1... or 3...' },
+  [CHAIN_REFERENCE.BitcoinCashMainnet]: { label: 'Bitcoin Cash', hint: 'bitcoincash:q... or 1...' },
+  [CHAIN_REFERENCE.LitecoinMainnet]: { label: 'Litecoin', hint: 'ltc1... or L... or M...' },
+  [CHAIN_REFERENCE.DogecoinMainnet]: { label: 'Dogecoin', hint: 'D...' },
+  [CHAIN_REFERENCE.ZcashMainnet]: { label: 'Zcash', hint: 't1... or t3...' },
 }
 
-const isValidBech32 = (address: string, expectedHrp: string): boolean => {
-  try {
-    return bech32.decode(address).prefix === expectedHrp
-  } catch {
-    return false
-  }
+const COSMOS_SDK_FORMATS: Record<string, AddressFormat> = {
+  [CHAIN_REFERENCE.CosmosHubMainnet]: { label: 'Cosmos', hint: 'cosmos1...' },
+  [CHAIN_REFERENCE.ThorchainMainnet]: { label: 'THORChain', hint: 'thor1...' },
+  [CHAIN_REFERENCE.MayachainMainnet]: { label: 'MAYAChain', hint: 'maya1...' },
 }
 
-const isValidCashAddr = (address: string): boolean => {
-  try {
-    const { prefix, type } = decodeCashAddr(address)
-    return prefix === 'bitcoincash' && (type === 'P2PKH' || type === 'P2SH')
-  } catch {
-    return false
-  }
+const NAMESPACE_FORMATS: Record<string, AddressFormat> = {
+  [CHAIN_NAMESPACE.Evm]: { label: 'EVM', hint: '0x...' },
+  [CHAIN_NAMESPACE.Solana]: { label: 'Solana', hint: 'Enter Solana address' },
+  [CHAIN_NAMESPACE.Tron]: { label: 'Tron', hint: 'T...' },
+  [CHAIN_NAMESPACE.Sui]: { label: 'Sui', hint: '0x...' },
+  [CHAIN_NAMESPACE.Ton]: { label: 'TON', hint: 'UQ... or EQ...' },
+  [CHAIN_NAMESPACE.Near]: { label: 'NEAR', hint: 'name.near or 64 hex chars' },
+  [CHAIN_NAMESPACE.Starknet]: { label: 'Starknet', hint: '0x...' },
+  [CHAIN_NAMESPACE.Aptos]: { label: 'Aptos', hint: '0x...' },
 }
 
-// SegWit v0 (P2WPKH/P2WSH) uses bech32; v1+ (Taproot) uses bech32m per BIP350.
-const isValidSegwit = (address: string, expectedHrp: string): boolean => {
-  if (address !== address.toLowerCase() && address !== address.toUpperCase()) return false
-  const lower = address.toLowerCase()
-  for (const codec of [bech32, bech32m]) {
-    try {
-      const { prefix, words } = codec.decode(lower)
-      if (prefix !== expectedHrp) continue
-      if (words.length === 0) continue
-      const witnessVersion = words[0]
-      if (witnessVersion > 16) continue
-      if (witnessVersion === 0 && codec !== bech32) continue
-      if (witnessVersion >= 1 && codec !== bech32m) continue
-
-      // BIP141: any witness program is 2-40 bytes, and v0 is a 20-byte key or a 32-byte script
-      const program = codec.fromWords(words.slice(1))
-      if (program.length < 2 || program.length > 40) continue
-      if (witnessVersion === 0 && program.length !== 20 && program.length !== 32) continue
-
-      return true
-    } catch {
-      // try next codec
-    }
-  }
-  return false
+const getAddressFormat = (chainId: ChainId): AddressFormat | undefined => {
+  const { chainNamespace, chainReference } = fromChainId(chainId)
+  if (chainNamespace === CHAIN_NAMESPACE.Utxo) return UTXO_FORMATS[chainReference]
+  if (chainNamespace === CHAIN_NAMESPACE.CosmosSdk) return COSMOS_SDK_FORMATS[chainReference]
+  return NAMESPACE_FORMATS[chainNamespace]
 }
 
-export const isValidBitcoinAddress = (address: string): boolean =>
-  isValidBase58Check(address, [VERSION_BYTES.bitcoinP2PKH, VERSION_BYTES.bitcoinP2SH]) ||
-  isValidSegwit(address, 'bc')
-
-export const isValidBitcoinCashAddress = (address: string): boolean =>
-  isValidCashAddr(address) ||
-  isValidBase58Check(address, [VERSION_BYTES.bitcoinP2PKH, VERSION_BYTES.bitcoinP2SH])
-
-export const isValidLitecoinAddress = (address: string): boolean =>
-  isValidBase58Check(address, [
-    VERSION_BYTES.litecoinP2PKH,
-    VERSION_BYTES.litecoinP2SH,
-    VERSION_BYTES.litecoinP2SHLegacy,
-  ]) || isValidSegwit(address, 'ltc')
-
-export const isValidDogecoinAddress = (address: string): boolean =>
-  isValidBase58Check(address, [VERSION_BYTES.dogecoinP2PKH, VERSION_BYTES.dogecoinP2SH])
-
-export const isValidZcashAddress = (address: string): boolean =>
-  isValidBase58Check(address, [VERSION_BYTES.zcashP2PKH, VERSION_BYTES.zcashP2SH])
-
-export const isValidTronAddress = (address: string): boolean =>
-  isValidBase58Check(address, [VERSION_BYTES.tron])
-
-// TON user-friendly addresses are 36 base64url bytes: tag, workchain, 32-byte hash, then a crc16
-const crc16Xmodem = (data: Uint8Array): number => {
-  let crc = 0
-  for (const byte of data) {
-    crc ^= byte << 8
-    for (let bit = 0; bit < 8; bit++) {
-      crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff
-    }
-  }
-  return crc
-}
-
-const TON_TAG_BOUNCEABLE = 0x11
-const TON_TAG_NON_BOUNCEABLE = 0x51
-
-export const isValidTonAddress = (address: string): boolean => {
-  // Raw form, workchain 0 (basechain) or -1 (masterchain)
-  if (/^(0|-1):[0-9a-fA-F]{64}$/.test(address)) return true
-
-  if (!/^[A-Za-z0-9+/_-]{48}$/.test(address)) return false
-
-  try {
-    const base64 = address.replace(/-/g, '+').replace(/_/g, '/')
-    const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0))
-    if (bytes.length !== 36) return false
-
-    // The testnet bit is deliberately not masked off - a testnet address is not a valid destination
-    if (bytes[0] !== TON_TAG_BOUNCEABLE && bytes[0] !== TON_TAG_NON_BOUNCEABLE) return false
-    if (bytes[1] !== 0x00 && bytes[1] !== 0xff) return false
-
-    return crc16Xmodem(bytes.subarray(0, 34)) === ((bytes[34] << 8) | bytes[35])
-  } catch {
-    return false
-  }
-}
-
-export const isValidSuiAddress = (address: string): boolean => /^0x[0-9a-fA-F]{64}$/.test(address)
-
-// Contract addresses are bounded well below the felt maximum
-const STARKNET_ADDRESS_BOUND = 2n ** 251n - 256n
-
-export const isValidStarknetAddress = (address: string): boolean => {
-  if (!/^0x[0-9a-fA-F]{1,64}$/.test(address)) return false
-
-  const value = BigInt(address)
-  return value > 0n && value < STARKNET_ADDRESS_BOUND
-}
-
-// Either an implicit account (a 64-char hex public key) or a named one
-export const isValidNearAddress = (address: string): boolean => {
-  if (/^[0-9a-f]{64}$/.test(address)) return true
-  return /^(?=.{2,64}$)[a-z0-9]+([-_.][a-z0-9]+)*$/.test(address)
-}
-
-const UTXO_VALIDATORS: Record<
-  string,
-  { check: (a: string) => boolean; label: string; hint: string }
-> = {
-  [CHAIN_REFERENCE.BitcoinMainnet]: {
-    check: isValidBitcoinAddress,
-    label: 'Bitcoin',
-    hint: 'bc1... or 1... or 3...',
-  },
-  [CHAIN_REFERENCE.BitcoinCashMainnet]: {
-    check: isValidBitcoinCashAddress,
-    label: 'Bitcoin Cash',
-    hint: 'bitcoincash:q... or 1...',
-  },
-  [CHAIN_REFERENCE.LitecoinMainnet]: {
-    check: isValidLitecoinAddress,
-    label: 'Litecoin',
-    hint: 'ltc1... or L... or M...',
-  },
-  [CHAIN_REFERENCE.DogecoinMainnet]: {
-    check: isValidDogecoinAddress,
-    label: 'Dogecoin',
-    hint: 'D...',
-  },
-  [CHAIN_REFERENCE.ZcashMainnet]: {
-    check: isValidZcashAddress,
-    label: 'Zcash',
-    hint: 't1... or t3...',
-  },
-}
-
-const COSMOS_SDK_VALIDATORS: Record<string, { hrp: string; label: string }> = {
-  [CHAIN_REFERENCE.CosmosHubMainnet]: { hrp: 'cosmos', label: 'Cosmos' },
-  [CHAIN_REFERENCE.ThorchainMainnet]: { hrp: 'thor', label: 'THORChain' },
-  [CHAIN_REFERENCE.MayachainMainnet]: { hrp: 'maya', label: 'MAYAChain' },
+const getUnsupportedChainError = (chainNamespace: string): string => {
+  if (chainNamespace === CHAIN_NAMESPACE.Utxo) return 'Unsupported UTXO chain'
+  if (chainNamespace === CHAIN_NAMESPACE.CosmosSdk) return 'Unsupported CosmosSdk chain'
+  return 'Unsupported chain type'
 }
 
 export const validateAddress = (
@@ -206,77 +49,20 @@ export const validateAddress = (
 ): { valid: boolean; error?: string } => {
   if (!address) return { valid: false, error: 'Address is required' }
 
-  const invalid = (label: string) => ({ valid: false, error: `Invalid ${label} address` })
+  const { chainNamespace } = fromChainId(chainId)
 
-  const { chainNamespace, chainReference } = fromChainId(chainId)
+  const format = getAddressFormat(chainId)
+  if (!format) return { valid: false, error: getUnsupportedChainError(chainNamespace) }
 
-  switch (chainNamespace) {
-    case CHAIN_NAMESPACE.Evm: {
-      return isAddress(address, { strict: false }) ? { valid: true } : invalid('EVM')
-    }
-    case CHAIN_NAMESPACE.Utxo: {
-      const utxo = UTXO_VALIDATORS[chainReference]
-      if (!utxo) return { valid: false, error: 'Unsupported UTXO chain' }
-      return utxo.check(address) ? { valid: true } : invalid(utxo.label)
-    }
-    case CHAIN_NAMESPACE.CosmosSdk: {
-      const cosmosSdk = COSMOS_SDK_VALIDATORS[chainReference]
-      if (!cosmosSdk) return { valid: false, error: 'Unsupported CosmosSdk chain' }
-      return isValidBech32(address, cosmosSdk.hrp) ? { valid: true } : invalid(cosmosSdk.label)
-    }
-    case CHAIN_NAMESPACE.Solana: {
-      try {
-        new PublicKey(address)
-        return { valid: true }
-      } catch {
-        return invalid('Solana')
-      }
-    }
-    case CHAIN_NAMESPACE.Tron:
-      return isValidTronAddress(address) ? { valid: true } : invalid('Tron')
-    case CHAIN_NAMESPACE.Sui:
-      return isValidSuiAddress(address) ? { valid: true } : invalid('Sui')
-    case CHAIN_NAMESPACE.Ton:
-      return isValidTonAddress(address) ? { valid: true } : invalid('TON')
-    case CHAIN_NAMESPACE.Near: {
-      if (isValidNearAddress(address)) return { valid: true }
-      // A checksummed evm address pasted as an implicit account is the common near-miss
-      if (isValidNearAddress(address.toLowerCase())) {
-        return { valid: false, error: 'Invalid NEAR address — must be lowercase' }
-      }
-      return invalid('NEAR')
-    }
-    case CHAIN_NAMESPACE.Starknet:
-      return isValidStarknetAddress(address) ? { valid: true } : invalid('Starknet')
-    default:
-      return { valid: false, error: 'Unsupported chain type' }
+  if (isValidAddress(chainId, address)) return { valid: true }
+
+  // A checksummed evm address pasted as an implicit account is the common near-miss
+  if (chainNamespace === CHAIN_NAMESPACE.Near && isValidAddress(chainId, address.toLowerCase())) {
+    return { valid: false, error: 'Invalid NEAR address — must be lowercase' }
   }
+
+  return { valid: false, error: `Invalid ${format.label} address` }
 }
 
-export const getAddressFormatHint = (chainId: ChainId): string => {
-  const { chainNamespace, chainReference } = fromChainId(chainId)
-
-  switch (chainNamespace) {
-    case CHAIN_NAMESPACE.Evm:
-      return '0x...'
-    case CHAIN_NAMESPACE.Utxo:
-      return UTXO_VALIDATORS[chainReference]?.hint ?? 'Enter address'
-    case CHAIN_NAMESPACE.CosmosSdk: {
-      const cosmosSdk = COSMOS_SDK_VALIDATORS[chainReference]
-      return cosmosSdk ? `${cosmosSdk.hrp}1...` : 'Enter address'
-    }
-    case CHAIN_NAMESPACE.Solana:
-      return 'Enter Solana address'
-    case CHAIN_NAMESPACE.Tron:
-      return 'T...'
-    case CHAIN_NAMESPACE.Ton:
-      return 'UQ... or EQ...'
-    case CHAIN_NAMESPACE.Sui:
-    case CHAIN_NAMESPACE.Starknet:
-      return '0x...'
-    case CHAIN_NAMESPACE.Near:
-      return 'name.near or 64 hex chars'
-    default:
-      return 'Enter address'
-  }
-}
+export const getAddressFormatHint = (chainId: ChainId): string =>
+  getAddressFormat(chainId)?.hint ?? 'Enter address'

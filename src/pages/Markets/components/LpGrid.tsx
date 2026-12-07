@@ -1,5 +1,4 @@
 import type { AssetId, ChainId } from '@shapeshiftoss/caip'
-import { fromAssetId } from '@shapeshiftoss/caip'
 import { useCallback, useMemo } from 'react'
 import { RiExchangeFundsLine } from 'react-icons/ri'
 import { useInView } from 'react-intersection-observer'
@@ -45,22 +44,15 @@ export const LpGrid: React.FC<{
     orderBy,
     minApy: '1',
     maxApy: '500',
+    limit,
     enabled: inView,
   })
 
-  const filteredAssetIds = useMemo(() => {
-    const assetIds = portalsAssets?.ids ?? []
-    return (
-      selectedChainId
-        ? assetIds.filter(assetId => fromAssetId(assetId).chainId === selectedChainId)
-        : assetIds
-    ).slice(0, limit)
-  }, [portalsAssets?.ids, limit, selectedChainId])
-
   const sortedAssetIds = useMemo(() => {
-    if (!sortBy) return filteredAssetIds
+    const assetIds = portalsAssets?.ids ?? []
+    if (!sortBy) return assetIds
 
-    return filteredAssetIds.sort((a, b) => {
+    return [...assetIds].sort((a, b) => {
       const dataKey = marketDataBySortKey[sortBy]
       const firstAssetId = orderBy === OrderDirection.Ascending ? a : b
       const secondAssetId = orderBy === OrderDirection.Ascending ? b : a
@@ -99,7 +91,7 @@ export const LpGrid: React.FC<{
         bnOrZero(assetBMarketData?.[dataKey] ?? 0).toNumber()
       )
     })
-  }, [filteredAssetIds, orderBy, sortBy, portalsAssets])
+  }, [orderBy, sortBy, portalsAssets])
 
   if (isLoading) {
     return (
@@ -109,7 +101,7 @@ export const LpGrid: React.FC<{
     )
   }
 
-  if (!filteredAssetIds.length) {
+  if (!sortedAssetIds.length) {
     return (
       <div ref={ref}>
         <ResultsEmpty title='markets.emptyTitle' body='markets.emptyBody' icon={emptyIcon} />

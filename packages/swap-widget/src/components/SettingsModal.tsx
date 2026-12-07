@@ -1,6 +1,6 @@
 import './SettingsModal.css'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 
@@ -26,8 +26,13 @@ type SettingsModalProps = {
 export const SettingsModal = ({ isOpen, onClose, onSlippageChange }: SettingsModalProps) => {
   const slippage = SwapMachineCtx.useSelector(s => s.context.slippage)
   useLockBodyScroll(isOpen)
-  const [customSlippage, setCustomSlippage] = useState('')
+  const [customSlippage, setCustomSlippage] = useState(slippage)
   const [isCustom, setIsCustom] = useState(!SLIPPAGE_PRESETS.includes(slippage))
+  const validationErrorId = useId()
+  const customSlippageNum = Number(customSlippage)
+  const isCustomInvalid =
+    isCustom &&
+    (!Number.isFinite(customSlippageNum) || customSlippageNum <= 0 || customSlippageNum > 50)
 
   const handlePresetClick = useCallback(
     (preset: string) => {
@@ -55,13 +60,19 @@ export const SettingsModal = ({ isOpen, onClose, onSlippageChange }: SettingsMod
     [onSlippageChange],
   )
 
+  const handleClose = useCallback(() => {
+    setCustomSlippage(slippage)
+    setIsCustom(!SLIPPAGE_PRESETS.includes(slippage))
+    onClose()
+  }, [slippage, onClose])
+
   const handleBackdropClick = useCallback(
     (e: React.MouseEvent) => {
       if (e.target === e.currentTarget) {
-        onClose()
+        handleClose()
       }
     },
-    [onClose],
+    [handleClose],
   )
 
   if (!isOpen) return null
@@ -75,7 +86,7 @@ export const SettingsModal = ({ isOpen, onClose, onSlippageChange }: SettingsMod
     <div
       className='ssw-modal-backdrop'
       onClick={handleBackdropClick}
-      onKeyDown={e => e.key === 'Escape' && onClose()}
+      onKeyDown={e => e.key === 'Escape' && handleClose()}
       role='dialog'
       aria-modal='true'
       aria-labelledby='settings-modal-title'
@@ -85,7 +96,7 @@ export const SettingsModal = ({ isOpen, onClose, onSlippageChange }: SettingsMod
           <h2 id='settings-modal-title' className='ssw-modal-title'>
             Settings
           </h2>
-          <button className='ssw-modal-close' onClick={onClose} type='button'>
+          <button className='ssw-modal-close' onClick={handleClose} type='button'>
             <svg
               width='20'
               height='20'
@@ -139,16 +150,26 @@ export const SettingsModal = ({ isOpen, onClose, onSlippageChange }: SettingsMod
                 <input
                   type='text'
                   placeholder='Custom'
-                  value={isCustom ? customSlippage || slippage : ''}
+                  aria-label='Custom slippage'
+                  aria-invalid={isCustomInvalid}
+                  aria-describedby={isCustomInvalid ? validationErrorId : undefined}
+                  value={isCustom ? customSlippage : ''}
                   onChange={e => handleCustomChange(e.target.value)}
                   onFocus={() => {
                     setIsCustom(true)
-                    if (!customSlippage) setCustomSlippage(slippage)
+                    setCustomSlippage(slippage)
                   }}
+                  onBlur={() => setCustomSlippage(slippage)}
                 />
                 <span className='ssw-slippage-suffix'>%</span>
               </div>
             </div>
+
+            {isCustomInvalid && (
+              <div id={validationErrorId} className='ssw-slippage-warning ssw-error' role='alert'>
+                Enter a value greater than 0 and at most 50%. The current setting is {slippage}%.
+              </div>
+            )}
 
             {isHighSlippage && (
               <div className={`ssw-slippage-warning ${isVeryHighSlippage ? 'ssw-error' : ''}`}>

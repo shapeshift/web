@@ -122,4 +122,7 @@ if (!result.success) {
   process.exit(1)
 }
 
-export const env = result.data
+export const env = Object.freeze({
+  ...result.data,
+  VITE_ARC_NODE_URL: 'https://rpc.mainnet.arc.io',
+})

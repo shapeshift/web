@@ -1,57 +1,14 @@
 import type { AssetId } from '@shapeshiftoss/caip'
 import { foxAssetId } from '@shapeshiftoss/caip'
 
+import type { RampQuote } from '../config'
 import type { CreateUrlProps } from '../types'
 
-import type { CommonFiatCurrencies } from '@/lib/fiatCurrencies/fiatCurrencies'
+import CoinbaseLogo from '@/assets/coinbase-logo.svg'
 
 type SupportedAssetReturn = {
   buy: AssetId[]
   sell: AssetId[]
-}
-
-export const getSupportedCoinbaseFiatCurrencies = (): CommonFiatCurrencies[] => {
-  return [
-    'USD',
-    'AUD',
-    'HKD',
-    'MXN',
-    'BRL',
-    'GBP',
-    'EUR',
-    'CAD',
-    'ARS',
-    'CHF',
-    'CLP',
-    'COP',
-    'CZK',
-    'DKK',
-    'INR',
-    'ISK',
-    'MYR',
-    'NOK',
-    'PHP',
-    'PLN',
-    'SEK',
-    'TRY',
-    'ILS',
-    'SGD',
-    'THB',
-    'VND',
-    'JPY',
-    'KRW',
-    'ZAR',
-    'NZD',
-    'AED',
-    'RON',
-    'HUF',
-    'BGN',
-    'IDR',
-    'HRK',
-    'PEN',
-    'KES',
-    'TWD',
-  ]
 }
 
 export const getCoinbaseSupportedAssets = (): SupportedAssetReturn => {
@@ -67,3 +24,6 @@ export const createCoinbaseUrl = ({ assetId }: CreateUrlProps): string => {
   const ticker = tickers[assetId]
   return `https://www.coinbase.com/price/${ticker}`
 }
+
+export const getCoinbaseQuote = (): Promise<RampQuote> =>
+  Promise.resolve({ id: 'coinbase', provider: 'Coinbase', providerLogo: CoinbaseLogo })

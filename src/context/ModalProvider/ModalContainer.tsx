@@ -37,14 +37,6 @@ const PopupWindowModal = makeSuspenseful(
   ),
 )
 
-const FiatRampsModal = makeSuspenseful(
-  lazy(() =>
-    import('@/components/Modals/FiatRamps/FiatRampsModal').then(({ FiatRampsModal }) => ({
-      default: FiatRampsModal,
-    })),
-  ),
-)
-
 const SettingsModal = makeSuspenseful(
   lazy(() =>
     import('@/components/Modals/Settings/Settings').then(({ SettingsModal }) => ({
@@ -254,7 +246,6 @@ export const MODALS: Modals = {
   qrCode: QrCodeModal,
   send: SendModal,
   popup: PopupWindowModal,
-  fiatRamps: FiatRampsModal,
   settings: SettingsModal,
   keepKeyWipe: WipeModal,
   backupNativePassphrase: BackupPassphraseModal,

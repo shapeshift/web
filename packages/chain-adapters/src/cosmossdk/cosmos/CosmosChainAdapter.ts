@@ -22,7 +22,7 @@ import type {
 } from '../../types'
 import { ChainAdapterDisplayName, CONTRACT_INTERACTION } from '../../types'
 import { bnOrZero, toAddressNList, verifyLedgerAppOpen } from '../../utils'
-import { assertAddressNotSanctioned } from '../../utils/validateAddress'
+import { assertAddressNotSanctioned } from '../../utils/assertAddressNotSanctioned'
 import type { ChainAdapterArgs as BaseChainAdapterArgs } from '../CosmosSdkBaseAdapter'
 import { assertIsValidatorAddress, CosmosSdkBaseAdapter, Denoms } from '../CosmosSdkBaseAdapter'
 import type {

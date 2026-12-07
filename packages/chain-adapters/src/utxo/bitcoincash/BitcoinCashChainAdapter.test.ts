@@ -15,7 +15,7 @@ import type { Account, BuildSendTxInput, GetFeeDataInput } from '../../types'
 import type { ChainAdapterArgs } from '../UtxoBaseAdapter'
 import * as bitcoincash from './BitcoinCashChainAdapter'
 
-vi.mock('../../utils/validateAddress', () => ({
+vi.mock('../../utils/assertAddressNotSanctioned', () => ({
   assertAddressNotSanctioned: vi.fn(),
 }))
 

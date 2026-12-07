@@ -1,3 +1,4 @@
+import { isValidEvmAddress } from '@shapeshiftoss/address-validation'
 import type {
   CosmosSdkMsgDepositTransactionData,
   CosmosSdkMsgSendTransactionData,
@@ -98,6 +99,7 @@ export const BpsFields = {
 export const EVM_ADDRESS = z
   .string()
   .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a valid EVM address')
+  .refine(isValidEvmAddress, 'must be lowercase or match its EIP-55 checksum')
   .openapi({ example: '0x1234567890123456789012345678901234567890' })
 
 export const PartnerCodeHeaderSchema = z.object({

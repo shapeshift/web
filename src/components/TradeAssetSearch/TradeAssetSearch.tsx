@@ -40,7 +40,6 @@ import { AllChainMenu } from '@/components/ChainMenu'
 import { Text } from '@/components/Text'
 import { FiatRow } from '@/components/TradeAssetSearch/components/FiatRow'
 import { knownChainIds } from '@/constants/chains'
-import { useFeatureFlag } from '@/hooks/useFeatureFlag/useFeatureFlag'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import type { FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
@@ -114,7 +113,6 @@ export const TradeAssetSearch: FC<TradeAssetSearchProps> = ({
   const [requestedChainId, setRequestedChainId] = useState<ChainId | 'All'>(selectedChainId)
   const [assetToImport, setAssetToImport] = useState<Asset | undefined>(undefined)
   const [shouldShowWarningAcknowledgement, setShouldShowWarningAcknowledgement] = useState(false)
-  const isSwapperFiatRampsEnabled = useFeatureFlag('SwapperFiatRamps')
   const walletConnectedChainIds = useAppSelector(selectWalletConnectedChainIds)
 
   // Limits the chain menu, and the chains of grouped and searched assets, to chains the wallet can use
@@ -310,7 +308,7 @@ export const TradeAssetSearch: FC<TradeAssetSearchProps> = ({
   )
 
   const listContent = useMemo(() => {
-    if (isSwapperFiatRampsEnabled && !showAssetTab && showFiatTab) {
+    if (!showAssetTab && showFiatTab) {
       return (
         <Box p={4}>
           <Text translation='common.fiat' mb={2} />
@@ -334,7 +332,7 @@ export const TradeAssetSearch: FC<TradeAssetSearchProps> = ({
       )
     }
 
-    if (isSwapperFiatRampsEnabled && showFiatTab) {
+    if (showFiatTab) {
       return (
         <Tabs variant='unstyled' display='flex' flexDirection='column' height='100%' isLazy>
           <TabList gap={4} flex='0 0 auto' px={4} pt={4}>
@@ -442,7 +440,6 @@ export const TradeAssetSearch: FC<TradeAssetSearchProps> = ({
     hasWallet,
     isPopularAssetIdsLoading,
     isSearching,
-    isSwapperFiatRampsEnabled,
     popularRows,
     portfolioRows,
     workerSearchState,

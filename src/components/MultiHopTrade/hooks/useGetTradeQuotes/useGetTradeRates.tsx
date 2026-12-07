@@ -104,7 +104,7 @@ export const useGetTradeRates = () => {
     queryKeys: ['useGetTradeRates'],
   })
 
-  const { data: batchTradeRates } = useGetTradeRatesQuery(tradeRateInput ?? skipToken)
+  const { currentData: batchTradeRates } = useGetTradeRatesQuery(tradeRateInput ?? skipToken)
 
   const isBatchTradeRatesLoading = useAppSelector(selectIsBatchTradeRateQueryLoading)
 

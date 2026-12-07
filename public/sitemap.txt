@@ -4,8 +4,8 @@ https://app.shapeshift.com/#/rFOX
 https://app.shapeshift.com/#/trade
 https://app.shapeshift.com/#/limit
 https://app.shapeshift.com/#/claim
-https://app.shapeshift.com/#/ramp/buy
-https://app.shapeshift.com/#/ramp/sell
+https://app.shapeshift.com/#/ramp/trade/buy
+https://app.shapeshift.com/#/ramp/trade/sell
 https://app.shapeshift.com/#/markets
 https://app.shapeshift.com/#/markets/category/tradingVolume
 https://app.shapeshift.com/#/markets/category/marketCap

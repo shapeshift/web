@@ -47,9 +47,7 @@ export const useGetRampQuotes = ({
   const supportedRamps = useMemo(() => {
     if (!ramps?.byAssetId[assetId]?.[direction]) return []
 
-    return ramps?.byAssetId[assetId]?.[direction]
-      .map(fiatRampId => supportedFiatRamps[fiatRampId])
-      .filter(ramp => ramp?.getQuotes)
+    return ramps?.byAssetId[assetId]?.[direction].map(fiatRampId => supportedFiatRamps[fiatRampId])
   }, [ramps, assetId, direction])
 
   const queries = useMemo(
@@ -62,7 +60,6 @@ export const useGetRampQuotes = ({
               if (!onramperCurrencies) throw new Error('Onramper currencies not found')
               const crypto = findOnramperTokenIdByAssetId(assetId, onramperCurrencies)
               if (!crypto) throw new Error('Asset not found')
-              if (!fiatRamp.getQuotes) throw new Error('Fiat ramp get quotes not found')
 
               return fiatRamp.getQuotes({
                 fiatCurrency,
@@ -72,8 +69,6 @@ export const useGetRampQuotes = ({
               })
             }
             default: {
-              if (!fiatRamp.getQuotes) throw new Error('Fiat ramp get quotes not found')
-
               return fiatRamp.getQuotes({
                 fiatCurrency,
                 crypto: assetId,
@@ -116,7 +111,7 @@ export const useGetRampQuotes = ({
 
     return successfulQuotes.map((quote, index) => ({
       ...quote,
-      isBestRate: index === 0,
+      isBestRate: index === 0 && quote.amount !== undefined,
     }))
   }, [rampQuoteQueries])
 

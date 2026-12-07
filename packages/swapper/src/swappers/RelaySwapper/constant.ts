@@ -1,5 +1,6 @@
 import {
   arbitrumChainId,
+  arcChainId,
   avalancheChainId,
   baseChainId,
   bobChainId,
@@ -29,6 +30,7 @@ import invert from 'lodash/invert'
 import { zeroAddress } from 'viem'
 import {
   arbitrum,
+  arc,
   avalanche,
   base,
   bob,
@@ -82,6 +84,7 @@ export const chainIdToRelayChainId = {
   [bobChainId]: bob.id,
   [robinhoodChainId]: robinhood.id,
   [elysiumChainId]: 99901,
+  [arcChainId]: arc.id,
 }
 
 export enum RelayStatusMessage {
@@ -102,7 +105,12 @@ export const DEFAULT_RELAY_EVM_USER_ADDRESS = '0x0000000000000000000000000000000
 
 // depositor energy for a TRC20 deposit measured on mainnet, for token quotes without their allowance
 export const RELAY_TRON_FALLBACK_DEPOSIT_ENERGY = '100000'
-export const DEFAULT_RELAY_BTC_USER_ADDRESS = 'bc1q4vxn43l44h30nkluqfxd9eckf45vr2awz38lwa'
+export const RELAY_BTC_USER_ADDRESSES = [
+  '3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6',
+  'bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97',
+  '34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo',
+] as const
+export const DEFAULT_RELAY_BTC_USER_ADDRESS = RELAY_BTC_USER_ADDRESSES[0]
 export const DEFAULT_RELAY_SOLANA_USER_ADDRESS = 'CbKGgVKLJFb8bBrf58DnAkdryX6ubewVytn7X957YwNr'
 export const DEFAULT_RELAY_TRON_USER_ADDRESS = 'TLsV52sRDL79HXGGm9yzwKibb6BeruhUzy'
 

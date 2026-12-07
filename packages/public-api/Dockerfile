@@ -13,6 +13,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ ./patches/
 
 # Copy all workspace package.json files for resolution (pnpm requires all workspaces present)
+COPY packages/address-validation/package.json ./packages/address-validation/
 COPY packages/caip/package.json ./packages/caip/
 COPY packages/chain-adapters/package.json ./packages/chain-adapters/
 COPY packages/contracts/package.json ./packages/contracts/

@@ -21,6 +21,7 @@ import { useTranslate } from 'react-polyglot'
 
 import { SwapIcon } from '@/components/Icons/SwapIcon'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
+import { useRampNavigation } from '@/components/MultiHopTrade/components/FiatRamps/hooks/useRampNavigation'
 import { useTradeNavigation } from '@/components/MultiHopTrade/hooks/useTradeNavigation'
 import { WalletActions } from '@/context/WalletProvider/actions'
 import { useIsWalletConnected } from '@/hooks/useIsWalletConnected/useIsWalletConnected'
@@ -82,10 +83,10 @@ export const AssetActions: React.FC<AssetActionProps> = ({
 }) => {
   const appDispatch = useAppDispatch()
   const { navigateToTrade } = useTradeNavigation()
+  const { navigateToRamp } = useRampNavigation()
 
   const send = useModal('send')
   const receive = useModal('receive')
-  const fiatRamps = useModal('fiatRamps')
   const assetActionsDrawer = useModal('assetActionsDrawer')
   const translate = useTranslate()
   const mixpanel = getMixPanel()
@@ -143,12 +144,12 @@ export const AssetActions: React.FC<AssetActionProps> = ({
 
   const handleBuySellClick = useCallback(() => {
     vibrate('heavy')
-    fiatRamps.open({
+    navigateToRamp({
+      action: FiatRampAction.Buy,
       assetId: assetSupportsBuy ? assetId : ethAssetId,
-      fiatRampAction: FiatRampAction.Buy,
       accountId,
     })
-  }, [accountId, assetId, assetSupportsBuy, fiatRamps])
+  }, [accountId, assetId, assetSupportsBuy, navigateToRamp])
 
   const handleTradeClick = useCallback(() => {
     vibrate('heavy')

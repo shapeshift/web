@@ -50,7 +50,7 @@ vi.mock('@shapeshiftoss/contracts', async importOriginal => {
   }
 })
 
-vi.mock('../utils/validateAddress', () => ({
+vi.mock('../utils/assertAddressNotSanctioned', () => ({
   assertAddressNotSanctioned: vi.fn(),
 }))
 

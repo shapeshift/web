@@ -279,9 +279,7 @@ const suiAdapter = new adapters.sui.ChainAdapter({ rpcUrl: env.SUI_NODE_URL })
 const tonAdapter = new adapters.ton.ChainAdapter({ rpcUrl: env.TON_NODE_URL })
 
 const nearAdapter = new adapters.near.ChainAdapter({
-  rpcUrls: [env.NEAR_NODE_URL, env.NEAR_NODE_URL_FALLBACK_1, env.NEAR_NODE_URL_FALLBACK_2].filter(
-    Boolean,
-  ),
+  rpcUrls: [env.NEAR_NODE_URL, env.NEAR_NODE_URL_FALLBACK_1, env.NEAR_NODE_URL_FALLBACK_2],
   fastNearApiUrl: env.FASTNEAR_API_URL,
 })
 

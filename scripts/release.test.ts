@@ -247,7 +247,7 @@ describe('buildReleasePrompt', () => {
     expect(prompt).toContain('v1.1016.0')
     expect(prompt).toContain('feat: something (#123)')
     expect(prompt).toContain('fix: other thing (#456)')
-    expect(prompt).toContain('Context: Some context here for the PR.')
+    expect(prompt).toContain('Description: Some context here for the PR.')
     expect(prompt).toContain('.env')
     expect(prompt).toContain('.env.production')
     expect(prompt).toContain('.env.development')

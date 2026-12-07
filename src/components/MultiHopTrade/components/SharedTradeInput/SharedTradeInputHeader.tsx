@@ -10,7 +10,7 @@ import {
   useColorModeValue,
 } from '@chakra-ui/react'
 import type { JSX } from 'react'
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { LuChevronsUpDown } from 'react-icons/lu'
 import { useTranslate } from 'react-polyglot'
 
@@ -46,7 +46,7 @@ const ToggleSwitcher: React.FC<ToggleSwitcherProps> = ({ label, onClick }) => (
 )
 
 type SharedTradeInputHeaderProps = {
-  initialTab: TradeInputTab
+  selectedTab: TradeInputTab
   isStandalone?: boolean
   rightContent?: JSX.Element
   onChangeTab: (newTab: TradeInputTab) => void
@@ -69,18 +69,16 @@ const cardMarginTop = {
 }
 
 export const SharedTradeInputHeader = ({
-  initialTab,
+  selectedTab,
   rightContent,
   onChangeTab,
   isStandalone,
 }: SharedTradeInputHeaderProps) => {
   const translate = useTranslate()
-  const [selectedTab, setSelectedTab] = useState<TradeInputTab>(initialTab)
   const activeTextColor = useColorModeValue('black', 'white')
   const activeBgColor = useColorModeValue('blackAlpha.50', 'whiteAlpha.50')
 
   const enableLimitOrders = useFeatureFlag('LimitOrders')
-  const enableSwapperFiatRamps = useFeatureFlag('SwapperFiatRamps')
   const enableEarnTab = useFeatureFlag('EarnTab')
 
   const isSwapOrLimit =
@@ -88,7 +86,7 @@ export const SharedTradeInputHeader = ({
   const isBuyOrSell =
     selectedTab === TradeInputTab.BuyFiat || selectedTab === TradeInputTab.SellFiat
   const showOrderTypeSwitcher = enableLimitOrders && !isStandalone && isSwapOrLimit
-  const showBuySellSwitcher = enableSwapperFiatRamps && !isStandalone && isBuyOrSell
+  const showBuySellSwitcher = !isStandalone && isBuyOrSell
 
   const orderTypeLabel = useMemo(() => {
     return selectedTab === TradeInputTab.LimitOrder
@@ -102,41 +100,33 @@ export const SharedTradeInputHeader = ({
       : translate('fiatRamps.buy')
   }, [selectedTab, translate])
 
-  const handleChangeTab = useCallback(
-    (newTab: TradeInputTab) => {
-      setSelectedTab(newTab)
-      onChangeTab(newTab)
-    },
-    [onChangeTab],
-  )
-
   const handleClickTrade = useCallback(() => {
-    handleChangeTab(TradeInputTab.Trade)
-  }, [handleChangeTab])
+    onChangeTab(TradeInputTab.Trade)
+  }, [onChangeTab])
 
   const handleToggleOrderType = useCallback(() => {
     if (selectedTab === TradeInputTab.LimitOrder) {
-      handleChangeTab(TradeInputTab.Trade)
+      onChangeTab(TradeInputTab.Trade)
     } else {
-      handleChangeTab(TradeInputTab.LimitOrder)
+      onChangeTab(TradeInputTab.LimitOrder)
     }
-  }, [selectedTab, handleChangeTab])
+  }, [selectedTab, onChangeTab])
 
   const handleClickBuyFiat = useCallback(() => {
-    handleChangeTab(TradeInputTab.BuyFiat)
-  }, [handleChangeTab])
+    onChangeTab(TradeInputTab.BuyFiat)
+  }, [onChangeTab])
 
   const handleToggleBuySell = useCallback(() => {
     if (selectedTab === TradeInputTab.SellFiat) {
-      handleChangeTab(TradeInputTab.BuyFiat)
+      onChangeTab(TradeInputTab.BuyFiat)
     } else {
-      handleChangeTab(TradeInputTab.SellFiat)
+      onChangeTab(TradeInputTab.SellFiat)
     }
-  }, [selectedTab, handleChangeTab])
+  }, [selectedTab, onChangeTab])
 
   const handleClickEarn = useCallback(() => {
-    handleChangeTab(TradeInputTab.Earn)
-  }, [handleChangeTab])
+    onChangeTab(TradeInputTab.Earn)
+  }, [onChangeTab])
 
   return (
     <CardHeader
@@ -162,7 +152,7 @@ export const SharedTradeInputHeader = ({
             >
               {translate('navBar.swap')}
             </Heading>
-            {enableSwapperFiatRamps && !isStandalone && (
+            {!isStandalone && (
               <Heading
                 as='h5'
                 fontSize='md'
@@ -223,7 +213,7 @@ export const SharedTradeInputHeader = ({
             >
               {translate('navBar.swap')}
             </Box>
-            {enableSwapperFiatRamps && !isStandalone && (
+            {!isStandalone && (
               <Box
                 as='button'
                 px={6}

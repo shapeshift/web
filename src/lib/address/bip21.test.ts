@@ -29,6 +29,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { parseUrlDirect } from './bip21'
 import { EMPTY_ADDRESS_ERROR } from './constants'
+import { normalizeScannedText } from './utils'
 
 import { getAssetService, initAssetService } from '@/lib/asset-service'
 import { assets } from '@/state/slices/assetsSlice/assetsSlice'
@@ -422,5 +423,32 @@ describe('parseUrlDirect', () => {
         parseUrlDirect('bitcoin:?amount=1.0')
       }).toThrow(EMPTY_ADDRESS_ERROR)
     })
+  })
+})
+
+describe('scanned uppercase QR codes', () => {
+  it('parses an uppercase payment URI once normalized', () => {
+    const scanned = normalizeScannedText(
+      'BITCOIN:BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ?AMOUNT=0.1',
+    )
+    expect(parseUrlDirect(scanned)).toEqual({
+      assetId: btcAssetId,
+      chainId: btcChainId,
+      maybeAddress: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq',
+      amountCryptoPrecision: '0.1',
+    })
+  })
+
+  it('lowercases an uppercase CashAddr', () => {
+    expect(normalizeScannedText('BITCOINCASH:QPM2QSZNHKS23Z7629MMS6S4CWEF74VCWVY22GDX6A')).toBe(
+      'bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a',
+    )
+  })
+
+  it('keeps mixed-case text as scanned', () => {
+    const base58 = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'
+    const checksummed = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'
+    expect(normalizeScannedText(base58)).toBe(base58)
+    expect(normalizeScannedText(checksummed)).toBe(checksummed)
   })
 })

@@ -32,10 +32,11 @@ import type {
   TxHistoryResponse,
   ValidAddressResult,
 } from '../types'
-import { CONTRACT_INTERACTION, ValidAddressResultType } from '../types'
+import { CONTRACT_INTERACTION } from '../types'
 import { toAddressNList, toRootDerivationPath } from '../utils'
+import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { bnOrZero } from '../utils/bignumber'
-import { assertAddressNotSanctioned } from '../utils/validateAddress'
+import { validateAddress } from '../utils/validateAddress'
 import type {
   BuildTransactionInput,
   CosmosSDKToken,
@@ -49,12 +50,6 @@ import type {
   ValidatorAction,
   ValidatorReward,
 } from './types'
-
-const CHAIN_ID_TO_BECH32_ADDR_PREFIX = {
-  [KnownChainIds.CosmosMainnet]: 'cosmos',
-  [KnownChainIds.ThorchainMainnet]: 'thor',
-  [KnownChainIds.MayachainMainnet]: 'maya',
-}
 
 const CHAIN_ID_TO_BECH32_VAL_PREFIX = {
   [KnownChainIds.CosmosMainnet]: 'cosmosvaloper',
@@ -393,23 +388,8 @@ export abstract class CosmosSdkBaseAdapter<T extends CosmosSdkChainId> implement
     }
   }
 
-  // eslint-disable-next-line require-await
-  async validateAddress(address: string): Promise<ValidAddressResult> {
-    try {
-      const chain = this.getType()
-      const { prefix } = bech32.decode(address)
-
-      if (CHAIN_ID_TO_BECH32_ADDR_PREFIX[chain] !== prefix) {
-        throw new Error(`invalid address ${address} for ${this.getDisplayName()}`)
-      }
-
-      return {
-        valid: true,
-        result: ValidAddressResultType.Valid,
-      }
-    } catch (err) {
-      return { valid: false, result: ValidAddressResultType.Invalid }
-    }
+  validateAddress(address: string): Promise<ValidAddressResult> {
+    return validateAddress(this.chainId, address)
   }
 
   async subscribeTxs(

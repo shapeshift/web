@@ -15,12 +15,12 @@ import { getRelayDefaultUserAddress } from './getRelayDefaultUserAddress'
 import type {
   RelayExactOutputTradeQuoteInput,
   RelayExactOutputTradeRateInput,
-  RelayQuoteItem,
   RelaySolanaInstruction,
+  RelayStepData,
   RelayTradeQuoteInput,
   RelayTradeRateInput,
 } from './types'
-import { isRelayQuoteEvmItemData, isRelayQuoteTronItemData } from './types'
+import { isRelayEvmStepData, isRelayTronStepData } from './types'
 
 const isSupportedRelayChainId = (chainId: ChainId): boolean =>
   isEvmChainId(chainId) ||
@@ -109,10 +109,9 @@ export const resolveRelayAddresses = ({
 }
 
 // The spender to approve is the call target: EVM data.to, tron the depositor; UTXO/Solana need none
-export const getRelayAllowanceContract = (data: RelayQuoteItem['data']): string => {
-  if (!data) return ''
-  if (isRelayQuoteEvmItemData(data)) return data.to ?? ''
-  if (isRelayQuoteTronItemData(data)) return data.parameter?.contract_address ?? ''
+export const getRelayAllowanceContract = (data: RelayStepData): string => {
+  if (isRelayEvmStepData(data)) return data.to ?? ''
+  if (isRelayTronStepData(data)) return data.parameter?.contract_address ?? ''
   return ''
 }
 

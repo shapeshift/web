@@ -5,7 +5,6 @@ import type { Bip44Params, RootBip44Params } from '@shapeshiftoss/types'
 import { KnownChainIds } from '@shapeshiftoss/types'
 import { TransferType, TxStatus } from '@shapeshiftoss/unchained-client'
 import { base64ToHex, hexToBase64 } from '@shapeshiftoss/utils'
-import { Address } from '@ton/core'
 import PQueue from 'p-queue'
 
 import type { ChainAdapter as IChainAdapter } from '../api'
@@ -26,8 +25,9 @@ import type {
   TxHistoryResponse,
   ValidAddressResult,
 } from '../types'
-import { ChainAdapterDisplayName, ValidAddressResultType } from '../types'
+import { ChainAdapterDisplayName } from '../types'
 import { toAddressNList, verifyLedgerAppOpen } from '../utils'
+import { validateAddress } from '../utils/validateAddress'
 import {
   PARSE_TX_CACHE_TTL_MS,
   TON_REQUEST_QUEUE_INTERVAL_MS,
@@ -308,21 +308,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.TonMainnet> {
   }
 
   validateAddress(address: string): Promise<ValidAddressResult> {
-    const valid = {
-      valid: true,
-      result: ValidAddressResultType.Valid,
-    } as const
-    const invalid = {
-      valid: false,
-      result: ValidAddressResultType.Invalid,
-    } as const
-
-    try {
-      Address.parse(address)
-      return Promise.resolve(valid)
-    } catch {
-      return Promise.resolve(invalid)
-    }
+    return validateAddress(this.chainId, address)
   }
 
   async getTxHistory(input: TxHistoryInput): Promise<TxHistoryResponse> {

@@ -25,11 +25,9 @@ export const fiatRampApi = createApi({
   endpoints: build => ({
     getFiatRamps: build.query<FiatRampsByAssetId, void>({
       keepUnusedDataFor: Number.MAX_SAFE_INTEGER, // never refetch these
-      queryFn: async (_, { getState }) => {
+      queryFn: async () => {
         try {
-          const activeProviders = Object.values(supportedFiatRamps).filter(provider =>
-            provider.isActive((getState() as any).preferences.featureFlags),
-          )
+          const activeProviders = Object.values(supportedFiatRamps)
           const promiseResults = await Promise.allSettled(
             activeProviders.map(provider => provider.getBuyAndSellList()),
           )

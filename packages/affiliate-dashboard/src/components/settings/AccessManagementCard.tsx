@@ -15,11 +15,12 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
+import { isValidEvmAddress } from '@shapeshiftoss/address-validation'
 import { useRef, useState } from 'react'
 
 import type { ActionMessage } from '../../hooks/useAffiliateActions'
 import { useAffiliateMembers } from '../../hooks/useAffiliateMembers'
-import { EVM_ADDRESS_REGEX, formatDate } from '../../lib/format'
+import { formatDate } from '../../lib/format'
 import { SettingsCard } from './SettingsCard'
 
 interface AccessManagementCardProps {
@@ -44,7 +45,7 @@ export const AccessManagementCard = ({
 
   const handleAdd = async (): Promise<void> => {
     const trimmed = address.trim()
-    if (!EVM_ADDRESS_REGEX.test(trimmed)) {
+    if (!isValidEvmAddress(trimmed)) {
       setMessage({ type: 'error', text: 'Invalid EVM address' })
       return
     }

@@ -6,7 +6,7 @@ import type { GetTradeQuoteInput, GetTradeRateInput, SwapperDeps } from '../../.
 import { ETH } from '../../../utils/test-data/assets'
 import { getRelayStepData } from './getRelayStepData'
 import { getRelayAllowanceContract } from './helpers'
-import type { RelayQuoteTronItemData } from './types'
+import type { RelayTronStepData } from './types'
 
 const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const TRX: Asset = { ...ETH, assetId: `${tronChainId}/slip44:195`, chainId: tronChainId }
@@ -15,7 +15,7 @@ const FROM = 'TT2T17KZhoDu47i2E4FWxfG79zdkEWkU9N'
 const DEPOSITOR_HEX = '41f0623e1012177482912fb057e44e1a9769b1f588'
 const DEPOSITOR = 'TXtEs6t2oUWQsNos7m68gbHdE9Q5n6x2oN'
 
-const tronItem: RelayQuoteTronItemData = {
+const tronItem: RelayTronStepData = {
   type: 'TriggerSmartContract',
   parameter: { contract_address: DEPOSITOR_HEX, data: '49290c1c', call_value: 50000000 },
 }

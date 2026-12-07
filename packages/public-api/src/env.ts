@@ -44,7 +44,6 @@ const envSchema = z.object({
   VITE_BASE_NODE_URL: url,
 
   // Second-class EVM node URLs — same VITE_*_NODE_URL contract as first-class.
-  VITE_ARC_NODE_URL: url,
   VITE_BOB_NODE_URL: url,
   VITE_ELYSIUM_NODE_URL: url,
   VITE_HYPEREVM_NODE_URL: url,
@@ -123,4 +122,7 @@ if (!result.success) {
   process.exit(1)
 }
 
-export const env = result.data
+export const env = Object.freeze({
+  ...result.data,
+  VITE_ARC_NODE_URL: 'https://rpc.mainnet.arc.io',
+})

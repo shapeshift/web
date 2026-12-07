@@ -60,11 +60,16 @@ export const fetchPortalsTokens = async ({
   // Filter out unsupported chains instead of throwing
   const supportedNetworks = typeof networks === 'object' ? networks.filter(isSome) : undefined
 
+  // An empty networks param means all networks to Portals
+  if (supportedNetworks?.length === 0) return accTokens
+
+  // Portals offsets pages by page * limit, so the page size must stay constant across pages
+  const pageSize = totalLimit === 'all' ? 250 : Math.min(totalLimit, 250)
+
   try {
     const pageResponse = await axios.get<GetTokensResponse>(`${PORTALS_BASE_URL}/v2/tokens`, {
       params: {
-        // fetch remaining tokens needed (up to 250 max per page)
-        limit: Math.min(totalLimit === 'all' ? 250 : Number(totalLimit) - accTokens.length, 250),
+        limit: pageSize,
         // Minimum 100,000 bucks liquidity if asset is a LP token
         minLiquidity: '100000',
         // undefined means all networks
@@ -86,7 +91,7 @@ export const fetchPortalsTokens = async ({
 
     const newTokens = accTokens.concat(pageTokens)
 
-    if (pageResponse.data.more && (totalLimit === 'all' || newTokens.length < Number(totalLimit))) {
+    if (pageResponse.data.more && (totalLimit === 'all' || newTokens.length < totalLimit)) {
       // If there are more pages, recursively fetch the next page
       return fetchPortalsTokens({
         chainIds,
@@ -106,7 +111,7 @@ export const fetchPortalsTokens = async ({
           newTokens.length
         }`,
       )
-      return newTokens
+      return totalLimit === 'all' ? newTokens : newTokens.slice(0, totalLimit)
     }
   } catch (error) {
     if (axios.isAxiosError(error)) {

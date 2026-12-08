@@ -21,7 +21,7 @@ export type PortalsAssets = {
   chainIds: ChainId[]
 }
 
-const DEFAULT_PORTALS_ASSETS_LIMIT = 10
+export const DEFAULT_PORTALS_ASSETS_LIMIT = 10
 
 export const usePortalsAssetsQuery = ({
   enabled,

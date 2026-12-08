@@ -5,7 +5,7 @@ import { useInView } from 'react-intersection-observer'
 import { useNavigate } from 'react-router-dom'
 
 import { marketDataBySortKey } from '../constants'
-import { usePortalsAssetsQuery } from '../hooks/usePortalsAssetsQuery'
+import { DEFAULT_PORTALS_ASSETS_LIMIT, usePortalsAssetsQuery } from '../hooks/usePortalsAssetsQuery'
 import { LoadingGrid } from './LoadingGrid'
 import { LpGridItem } from './LpCard'
 import { MarketGrid } from './MarketGrid'
@@ -44,12 +44,12 @@ export const LpGrid: React.FC<{
     orderBy,
     minApy: '1',
     maxApy: '500',
-    limit,
+    limit: Math.max(limit, DEFAULT_PORTALS_ASSETS_LIMIT),
     enabled: inView,
   })
 
   const sortedAssetIds = useMemo(() => {
-    const assetIds = portalsAssets?.ids ?? []
+    const assetIds = (portalsAssets?.ids ?? []).slice(0, limit)
     if (!sortBy) return assetIds
 
     return [...assetIds].sort((a, b) => {
@@ -91,7 +91,7 @@ export const LpGrid: React.FC<{
         bnOrZero(assetBMarketData?.[dataKey] ?? 0).toNumber()
       )
     })
-  }, [orderBy, sortBy, portalsAssets])
+  }, [limit, orderBy, sortBy, portalsAssets])
 
   if (isLoading) {
     return (

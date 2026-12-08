@@ -113,8 +113,7 @@ and provides the `WagmiProvider` / `QueryClient` it needs — you don't wrap it 
   only from the chains you pass to `WagmiAdapter`. If a chain is missing there, its balances don't
   load, even when AppKit lists it. Import the chains `@reown/appkit/networks` exports, and define any
   it doesn't with `defineChain` from the same package. AppKit fills in the CAIP fields
-  (`chainNamespace`, `caipNetworkId`) from `id`. Before viem 2.56.6, the `arc` export has no RPC URL,
-  so define Arc the same way (`id: 5042`, native USDC with 18 decimals, `https://rpc.mainnet.arc.io`).
+  (`chainNamespace`, `caipNetworkId`) from `id`.
 
   ```ts
   import { defineChain, mainnet } from '@reown/appkit/networks'

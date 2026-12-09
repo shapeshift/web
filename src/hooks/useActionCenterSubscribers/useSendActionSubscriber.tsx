@@ -7,6 +7,7 @@ import { TxStatus } from '@shapeshiftoss/unchained-client'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useNotificationToast } from '../useNotificationToast'
+import { resolveBtcRbfConfirmation } from './btcRbfConfirmation'
 
 import { useActionCenterContext } from '@/components/Layout/Header/ActionCenter/ActionCenterContext'
 import { GenericTransactionNotification } from '@/components/Layout/Header/ActionCenter/components/Notifications/GenericTransactionNotification'
@@ -90,7 +91,9 @@ export const useSendActionSubscriber = () => {
         const originalAction = Object.values(allActions).find(
           candidate =>
             isGenericTransactionAction(candidate) &&
-            candidate.transactionMetadata.txHash === action.transactionMetadata.replacesTxHash,
+            candidate.transactionMetadata.txHash === action.transactionMetadata.replacesTxHash &&
+            candidate.transactionMetadata.accountId === action.transactionMetadata.accountId &&
+            candidate.transactionMetadata.chainId === action.transactionMetadata.chainId,
         )
         if (
           originalAction &&
@@ -190,6 +193,27 @@ export const useSendActionSubscriber = () => {
 
   useEffect(() => {
     pendingSendActions.forEach(action => {
+      const rbfConfirmation = resolveBtcRbfConfirmation(action, allActions, txs)
+      if (rbfConfirmation) {
+        const { confirmedAction, replacedActions } = rbfConfirmation
+        if (confirmedAction.status !== ActionStatus.Complete) completeAction(confirmedAction)
+        replacedActions.forEach(replacedAction => {
+          dispatch(
+            actionSlice.actions.upsertAction({
+              ...replacedAction,
+              status: ActionStatus.Replaced,
+              updatedAt: Date.now(),
+              transactionMetadata: {
+                ...replacedAction.transactionMetadata,
+                message: 'transactionHistory.replaced',
+                replacedByTxHash: confirmedAction.transactionMetadata.txHash,
+              },
+            }),
+          )
+        })
+        return
+      }
+
       const { accountId, txHash } = action.transactionMetadata
       const accountAddress = fromAccountId(accountId).account
       const chainId = fromAccountId(accountId).chainId
@@ -404,7 +428,7 @@ export const useSendActionSubscriber = () => {
 
       completeAction(action)
     })
-  }, [txs, pendingSendActions, completeAction, failAction, dispatch])
+  }, [txs, pendingSendActions, allActions, completeAction, failAction, dispatch])
 
   useEffect(() => {
     const intervals = pollingIntervalsRef.current

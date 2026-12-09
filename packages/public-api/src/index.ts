@@ -1,3 +1,5 @@
+// Must load before anything that imports @shapeshiftoss/contracts
+import './setupContractsEnv'
 import './setupZod'
 
 import cors from 'cors'

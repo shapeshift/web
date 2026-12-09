@@ -4,6 +4,7 @@ import {
   avalancheChainId,
   baseChainId,
   bscChainId,
+  btcChainId,
   cronosChainId,
   ethChainId,
   fromChainId,
@@ -23,6 +24,7 @@ import {
 } from '@shapeshiftoss/caip'
 
 const SYMBIOSIS_TRON_CHAIN_ID = 728126428
+const SYMBIOSIS_BTC_CHAIN_ID = 3652501241
 
 const SYMBIOSIS_SUPPORTED_EVM_CHAIN_IDS: ChainId[] = [
   ethChainId,
@@ -45,13 +47,14 @@ const SYMBIOSIS_SUPPORTED_EVM_CHAIN_IDS: ChainId[] = [
   robinhoodChainId,
 ]
 
-// Symbiosis uses the EVM chain reference as its chain id, and its own id for Tron
+// Symbiosis uses the EVM chain reference as its chain id, and its own ids for Tron and Bitcoin
 const SYMBIOSIS_CHAIN_ID_ENTRIES: [ChainId, number][] = [
   ...SYMBIOSIS_SUPPORTED_EVM_CHAIN_IDS.map((chainId): [ChainId, number] => [
     chainId,
     Number(fromChainId(chainId).chainReference),
   ]),
   [tronChainId, SYMBIOSIS_TRON_CHAIN_ID],
+  [btcChainId, SYMBIOSIS_BTC_CHAIN_ID],
 ]
 
 export const chainIdToSymbiosisChainId: Partial<Record<ChainId, number>> = Object.fromEntries(
@@ -66,7 +69,11 @@ export const symbiosisChainIdToChainId: Partial<Record<number, ChainId>> = Objec
 export const SYMBIOSIS_DISABLED_PROVIDERS =
   'chainflip-bridge,thorchain-bridge,changelly,intent-solver'
 
+// Symbiosis identifies native BTC by this placeholder token address
+export const SYMBIOSIS_BTC_TOKEN_ADDRESS = '0xc102C66D4a1e1865Ee962084626Cf4c27D5BFc74'
+
 export const SYMBIOSIS_CROSSCHAIN_SWAP_KIND = 'crosschain-swap'
+export const SYMBIOSIS_FROM_BTC_SWAP_KIND = 'from-btc-swap'
 export const SYMBIOSIS_SRC_CHAIN_SWAP_LABEL = 'src-chain-swap'
 
 // Labels on routes with a leg outside Symbiosis

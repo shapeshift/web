@@ -5,6 +5,7 @@ import type { SwapErrorRight, SwapperDeps, TradeQuote } from '../../../types'
 import { assertQuoteAddresses } from '../../../utils'
 import { getSymbiosisStepData } from '../utils/getSymbiosisStepData'
 import { getSymbiosisTradeContext } from '../utils/getSymbiosisTradeContext'
+import { getSymbiosisQuoteDeadline } from '../utils/helpers'
 import type { SymbiosisTradeQuoteInput } from '../utils/types'
 
 export const getTradeQuote = async (
@@ -32,9 +33,13 @@ export const getTradeQuote = async (
   if (maybeStepData.isErr()) return Err(maybeStepData.unwrapErr())
   const { transactionData, networkFeeCryptoBaseUnit } = maybeStepData.unwrap()
 
+  const maybeDeadline = getSymbiosisQuoteDeadline(stepDataArgs.swapTx)
+  if (maybeDeadline.isErr()) return Err(maybeDeadline.unwrapErr())
+
   const tradeQuote: TradeQuote = {
     ...tradeCommon,
     quoteOrRate: 'quote' as const,
+    deadline: maybeDeadline.unwrap(),
     receiveAddress,
     steps: [
       {

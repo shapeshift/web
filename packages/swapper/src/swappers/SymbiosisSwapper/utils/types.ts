@@ -3,10 +3,18 @@ import type {
   GetEvmTradeRateInput,
   GetTronTradeQuoteInput,
   GetTronTradeRateInput,
+  GetUtxoTradeQuoteInput,
+  GetUtxoTradeRateInput,
 } from '../../../types'
 
-export type SymbiosisTradeQuoteInput = GetEvmTradeQuoteInput | GetTronTradeQuoteInput
-export type SymbiosisTradeRateInput = GetEvmTradeRateInput | GetTronTradeRateInput
+export type SymbiosisTradeQuoteInput =
+  | GetEvmTradeQuoteInput
+  | GetTronTradeQuoteInput
+  | GetUtxoTradeQuoteInput
+export type SymbiosisTradeRateInput =
+  | GetEvmTradeRateInput
+  | GetTronTradeRateInput
+  | GetUtxoTradeRateInput
 
 export type SymbiosisToken = {
   chainId: number
@@ -25,6 +33,7 @@ export type SymbiosisQuoteRequest = {
   slippage: number
   disabledProviders: string
   partnerAddress?: string
+  refundAddress?: string
 }
 
 export type SymbiosisFee = {
@@ -50,9 +59,15 @@ export type SymbiosisTronTx = {
   functionSelector?: string
 }
 
+export type SymbiosisBtcDepositTx = {
+  depositAddress: string
+  expiresAt: string
+}
+
 export type SymbiosisSwapTx =
   | { type: 'evm'; tx: SymbiosisEvmTx }
   | { type: 'tron'; tx: SymbiosisTronTx }
+  | { type: 'btc'; tx: SymbiosisBtcDepositTx }
 
 export type SymbiosisQuoteResponse = SymbiosisSwapTx & {
   kind: string

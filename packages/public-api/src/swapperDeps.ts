@@ -123,6 +123,10 @@ const evmAdapters: Record<ChainId, adapters.EvmChainAdapter> = {
     rpcUrl: env.VITE_BASE_NODE_URL,
   }),
   // Second-class EVM chains — rpcUrl + lazily-resolved known tokens, no unchained http/ws.
+  [KnownChainIds.ArcMainnet]: new adapters.arc.ChainAdapter({
+    rpcUrl: env.VITE_ARC_NODE_URL,
+    getKnownTokens: makeGetKnownTokens(KnownChainIds.ArcMainnet, 'erc20'),
+  }),
   [KnownChainIds.BobMainnet]: new adapters.bob.ChainAdapter({
     rpcUrl: env.VITE_BOB_NODE_URL,
     getKnownTokens: makeGetKnownTokens(KnownChainIds.BobMainnet, 'erc20'),
@@ -275,9 +279,7 @@ const suiAdapter = new adapters.sui.ChainAdapter({ rpcUrl: env.SUI_NODE_URL })
 const tonAdapter = new adapters.ton.ChainAdapter({ rpcUrl: env.TON_NODE_URL })
 
 const nearAdapter = new adapters.near.ChainAdapter({
-  rpcUrls: [env.NEAR_NODE_URL, env.NEAR_NODE_URL_FALLBACK_1, env.NEAR_NODE_URL_FALLBACK_2].filter(
-    Boolean,
-  ),
+  rpcUrls: [env.NEAR_NODE_URL, env.NEAR_NODE_URL_FALLBACK_1, env.NEAR_NODE_URL_FALLBACK_2],
   fastNearApiUrl: env.FASTNEAR_API_URL,
 })
 

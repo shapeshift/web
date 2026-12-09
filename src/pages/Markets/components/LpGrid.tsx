@@ -1,12 +1,11 @@
 import type { AssetId, ChainId } from '@shapeshiftoss/caip'
-import { fromAssetId } from '@shapeshiftoss/caip'
 import { useCallback, useMemo } from 'react'
 import { RiExchangeFundsLine } from 'react-icons/ri'
 import { useInView } from 'react-intersection-observer'
 import { useNavigate } from 'react-router-dom'
 
 import { marketDataBySortKey } from '../constants'
-import { usePortalsAssetsQuery } from '../hooks/usePortalsAssetsQuery'
+import { DEFAULT_PORTALS_ASSETS_LIMIT, usePortalsAssetsQuery } from '../hooks/usePortalsAssetsQuery'
 import { LoadingGrid } from './LoadingGrid'
 import { LpGridItem } from './LpCard'
 import { MarketGrid } from './MarketGrid'
@@ -45,22 +44,15 @@ export const LpGrid: React.FC<{
     orderBy,
     minApy: '1',
     maxApy: '500',
+    limit: Math.max(limit, DEFAULT_PORTALS_ASSETS_LIMIT),
     enabled: inView,
   })
 
-  const filteredAssetIds = useMemo(() => {
-    const assetIds = portalsAssets?.ids ?? []
-    return (
-      selectedChainId
-        ? assetIds.filter(assetId => fromAssetId(assetId).chainId === selectedChainId)
-        : assetIds
-    ).slice(0, limit)
-  }, [portalsAssets?.ids, limit, selectedChainId])
-
   const sortedAssetIds = useMemo(() => {
-    if (!sortBy) return filteredAssetIds
+    const assetIds = (portalsAssets?.ids ?? []).slice(0, limit)
+    if (!sortBy) return assetIds
 
-    return filteredAssetIds.sort((a, b) => {
+    return [...assetIds].sort((a, b) => {
       const dataKey = marketDataBySortKey[sortBy]
       const firstAssetId = orderBy === OrderDirection.Ascending ? a : b
       const secondAssetId = orderBy === OrderDirection.Ascending ? b : a
@@ -99,7 +91,7 @@ export const LpGrid: React.FC<{
         bnOrZero(assetBMarketData?.[dataKey] ?? 0).toNumber()
       )
     })
-  }, [filteredAssetIds, orderBy, sortBy, portalsAssets])
+  }, [limit, orderBy, sortBy, portalsAssets])
 
   if (isLoading) {
     return (
@@ -109,7 +101,7 @@ export const LpGrid: React.FC<{
     )
   }
 
-  if (!filteredAssetIds.length) {
+  if (!sortedAssetIds.length) {
     return (
       <div ref={ref}>
         <ResultsEmpty title='markets.emptyTitle' body='markets.emptyBody' icon={emptyIcon} />

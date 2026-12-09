@@ -6,6 +6,7 @@ import type { SwapperApi } from '../../types'
 import { checkEvmSwapStatus } from '../../utils'
 import { getEvmTransactionFees, getUnsignedEvmTransaction } from '../../utils/evm'
 import { getTronTransactionFees, getUnsignedTronTransaction } from '../../utils/tron'
+import { getUnsignedUtxoTransaction, getUtxoTransactionFees } from '../../utils/utxo'
 import { getTradeQuote } from './getTradeQuote/getTradeQuote'
 import { getTradeRate } from './getTradeRate/getTradeRate'
 import { chainIdToSymbiosisChainId, SYMBIOSIS_EXPLORER_URL } from './utils/constants'
@@ -24,6 +25,8 @@ export const symbiosisApi: SwapperApi = {
   getUnsignedEvmTransaction,
   getTronTransactionFees,
   getUnsignedTronTransaction,
+  getUtxoTransactionFees,
+  getUnsignedUtxoTransaction,
   checkTradeStatus: async ({
     txHash,
     chainId,

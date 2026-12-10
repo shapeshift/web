@@ -34,7 +34,7 @@ import { useDebounce } from '@/hooks/useDebounce/useDebounce'
 import { useModal } from '@/hooks/useModal/useModal'
 import { useNotificationToast } from '@/hooks/useNotificationToast'
 import { useWallet } from '@/hooks/useWallet/useWallet'
-import { bnOrZero } from '@/lib/bignumber/bignumber'
+import { BigNumber, bnOrZero } from '@/lib/bignumber/bignumber'
 import type { FiatCurrencyItem } from '@/lib/fiatCurrencies/fiatCurrencies'
 import { getMaybeCompositeAssetSymbol } from '@/lib/mixpanel/helpers'
 import { getMixPanel } from '@/lib/mixpanel/mixPanelSingleton'
@@ -234,12 +234,15 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       const sellAmountCryptoPrecision = isInputtingFiatSellAmount
         ? isRateZero
           ? ''
-          : bnOrZero(value).div(bnOrZero(sellAssetUserCurrencyRate)).toString()
+          : bnOrZero(value)
+              .div(bnOrZero(sellAssetUserCurrencyRate))
+              .decimalPlaces(sellAsset.precision, BigNumber.ROUND_DOWN)
+              .toFixed()
         : value
 
       dispatch(tradeRampInput.actions.setSellAmountCryptoPrecision(sellAmountCryptoPrecision))
     },
-    [dispatch, sellAssetUserCurrencyRate, isInputtingFiatSellAmount],
+    [dispatch, sellAssetUserCurrencyRate, isInputtingFiatSellAmount, sellAsset.precision],
   )
 
   const handleBuyFiatAmountChange = useCallback(

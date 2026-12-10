@@ -76,10 +76,11 @@ export const createBanxaUrl = async ({
   if (!baseURL) throw new Error('Banxa checkout service is not configured')
 
   const isSell = action === FiatRampAction.Sell
-  const amount =
-    isSell && amountCryptoPrecision
-      ? { cryptoAmount: amountCryptoPrecision }
-      : { fiatAmount: fiatAmount || undefined }
+  // A sell is sized by the crypto being sold; never fall back to a fiat amount left over from a quote.
+  if (isSell && !amountCryptoPrecision) throw new Error('Sell amount is required')
+  const amount = isSell
+    ? { cryptoAmount: amountCryptoPrecision }
+    : { fiatAmount: fiatAmount || undefined }
 
   const { data } = await axios.post<{ checkoutUrl: string }>(
     '/banxa/orders',

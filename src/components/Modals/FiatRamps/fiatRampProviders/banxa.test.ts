@@ -49,6 +49,13 @@ describe('createBanxaUrl', () => {
     expect(post.mock.calls[0][1]).not.toHaveProperty('fiatAmount')
   })
 
+  it('refuses a sell without a crypto amount instead of sending the fiat amount', async () => {
+    await expect(
+      createBanxaUrl({ ...props, action: FiatRampAction.Sell, amountCryptoPrecision: '' }),
+    ).rejects.toThrow('Sell amount is required')
+    expect(post).not.toHaveBeenCalled()
+  })
+
   it.each([
     'https://banxa.com.evil.example/portal',
     'http://shapeshift.banxa.com/portal',

@@ -21,7 +21,8 @@ export const getBanxaQuote = async ({
   amount,
   direction,
 }: GetQuotesArgs): Promise<RampQuote | null> => {
-  const baseUrl = getConfig().VITE_BANXA_API_URL
+  const baseURL = getConfig().VITE_USER_SERVER_URL
+  if (!baseURL) return null
 
   const supportedFiatCurrencies = getSupportedBanxaFiatCurrencies()
 
@@ -42,7 +43,6 @@ export const getBanxaQuote = async ({
   }
 
   const requestData: BanxaQuoteRequest = {
-    partner: 'shapeshift',
     crypto: banxaTicker,
     blockchain,
     fiat: fiatCurrency.code,
@@ -60,13 +60,10 @@ export const getBanxaQuote = async ({
     Object.entries(requestData).filter(([_, value]) => value !== undefined),
   )
 
-  const { data: quote } = await axios.get<any>(`${baseUrl}v2/quotes/${direction}`, {
+  const { data: quote } = await axios.get<any>(`/banxa/quotes/${direction}`, {
+    baseURL,
     params,
     timeout: QUOTE_TIMEOUT_MS,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': getConfig().VITE_BANXA_API_KEY,
-    },
   })
 
   // The API returns a flat response with cryptoAmount, fiatAmount, etc.

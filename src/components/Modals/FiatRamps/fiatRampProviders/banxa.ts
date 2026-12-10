@@ -1,8 +1,10 @@
 import { adapters, fromAssetId } from '@shapeshiftoss/caip'
+import axios from 'axios'
 
 import { FiatRampAction } from '../FiatRampsCommon'
 import type { CreateUrlProps } from '../types'
 
+import { getConfig } from '@/config'
 import type { CommonFiatCurrencies } from '@/lib/fiatCurrencies/fiatCurrencies'
 
 export const getSupportedBanxaFiatCurrencies = (): CommonFiatCurrencies[] => {
@@ -40,50 +42,58 @@ export const getSupportedBanxaFiatCurrencies = (): CommonFiatCurrencies[] => {
   ]
 }
 
-export const createBanxaUrl = ({
+const isBanxaCheckoutUrl = (value: string): boolean => {
+  const url = new URL(value)
+  if (url.username || url.password) return false
+  if (import.meta.env.DEV && url.protocol === 'http:')
+    return ['localhost', '127.0.0.1'].includes(url.hostname)
+  return (
+    url.protocol === 'https:' &&
+    ['banxa.com', 'banxa-sandbox.com'].some(
+      domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`),
+    )
+  )
+}
+
+/**
+ * Banxa no longer accepts orders built in the browser (referral links).
+ * user-service creates the order through Banxa's API, binds it to this browser's IP,
+ * and returns a single-use checkout URL that expires a minute after creation.
+ */
+export const createBanxaUrl = async ({
   assetId,
   address,
   action,
   fiatCurrency,
   fiatAmount,
   amountCryptoPrecision,
-}: CreateUrlProps): string => {
-  const asset = adapters.assetIdToBanxaTicker(assetId)
-  if (!asset) throw new Error('Asset not supported by Banxa')
-  const BANXA_BASE_URL = new URL('https://shapeshift.banxa.com/')
+}: CreateUrlProps): Promise<string> => {
+  const crypto = adapters.assetIdToBanxaTicker(assetId)
+  if (!crypto) throw new Error('Asset not supported by Banxa')
+  const blockchain = adapters.getBanxaBlockchainFromChainId(fromAssetId(assetId).chainId)
+  if (!blockchain) throw new Error('Blockchain not supported by Banxa')
+  const baseURL = getConfig().VITE_USER_SERVER_URL
+  if (!baseURL) throw new Error('Banxa checkout service is not configured')
 
-  const params = new URLSearchParams()
   const isSell = action === FiatRampAction.Sell
+  const amount =
+    isSell && amountCryptoPrecision
+      ? { cryptoAmount: amountCryptoPrecision }
+      : { fiatAmount: fiatAmount || undefined }
 
-  if (isSell) {
-    params.set('orderType', 'sell')
-  }
-
-  /**
-   * note (0xdef1cafe): as of 2022/05/12 - USD for sell is not supported
-   * and will default to whatever local currency is available
-   * vendor problem - nothing we can do
-   */
-  params.set('fiatType', fiatCurrency || 'USD')
-  params.set('coinType', asset)
-
-  if (address) {
-    params.set('walletAddress', address)
-  }
-
-  /**
-   * select the blockchain from ChainId and pass it to the banxa,
-   * since some Banxa assets could be on multiple chains and their default
-   * chain won't be exactly the same as ours.
-   */
-  params.set('blockchain', adapters.getBanxaBlockchainFromChainId(fromAssetId(assetId).chainId))
-
-  if (fiatAmount) {
-    params.set('fiatAmount', fiatAmount)
-  }
-  if (amountCryptoPrecision) {
-    params.set('coinAmount', amountCryptoPrecision)
-  }
-
-  return `${BANXA_BASE_URL.toString()}?${params.toString()}`
+  const { data } = await axios.post<{ checkoutUrl: string }>(
+    '/banxa/orders',
+    {
+      action: isSell ? 'sell' : 'buy',
+      // Banxa's API documents uppercase codes; the adapter's tickers are the lowercase referral-link form.
+      crypto: crypto.toUpperCase(),
+      blockchain,
+      fiat: (fiatCurrency || 'USD').toUpperCase(),
+      walletAddress: address,
+      ...amount,
+    },
+    { baseURL, timeout: 15000 },
+  )
+  if (!isBanxaCheckoutUrl(data.checkoutUrl)) throw new Error('Invalid checkout URL')
+  return data.checkoutUrl
 }

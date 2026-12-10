@@ -13,8 +13,6 @@ import { FiatRampRoutePaths } from './types'
 
 import { AssetIcon } from '@/components/AssetIcon'
 import { supportedFiatRamps } from '@/components/Modals/FiatRamps/config'
-import { useOnramperWalletAuth } from '@/components/Modals/FiatRamps/fiatRampProviders/onramper/useOnramperWalletAuth'
-import { OnramperCheckoutError } from '@/components/Modals/FiatRamps/fiatRampProviders/onramper/walletAuth'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
 import { FiatRampQuoteTimer } from '@/components/MultiHopTrade/components/FiatRamps/components/FiatRampQuoteTimer'
 import { FiatRampTradeBody } from '@/components/MultiHopTrade/components/FiatRamps/FiatRampTradeBody'
@@ -61,7 +59,6 @@ import {
   selectManualReceiveAddress,
   selectSelectedBuyFiatRampQuote,
   selectSelectedSellFiatRampQuote,
-  selectSellAccountId,
   selectSellFiatCurrency,
 } from '@/state/slices/tradeRampInputSlice/selectors'
 import { tradeRampInput } from '@/state/slices/tradeRampInputSlice/tradeRampInputSlice'
@@ -90,7 +87,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const {
-    state: { isConnected, wallet },
+    state: { isConnected },
   } = useWallet()
 
   const sellAsset = useAppSelector(selectInputSellAsset)
@@ -103,7 +100,6 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
   const selectedBuyQuote = useAppSelector(selectSelectedBuyFiatRampQuote)
   const selectedSellQuote = useAppSelector(selectSelectedSellFiatRampQuote)
   const buyAccountId = useAppSelector(selectBuyAccountId)
-  const sellAccountId = useAppSelector(selectSellAccountId)
   const toast = useNotificationToast()
   const translate = useTranslate()
   const isInputtingFiatSellAmount = useAppSelector(selectIsInputtingFiatSellAmount)
@@ -147,19 +143,6 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
   const buyAccountMetadata = useAppSelector(state =>
     selectPortfolioAccountMetadataByAccountId(state, buyAccountFilter),
   )
-
-  const sellAccountMetadata = useAppSelector(state =>
-    selectPortfolioAccountMetadataByAccountId(state, { accountId: sellAccountId ?? '' }),
-  )
-  const walletAuth = useOnramperWalletAuth(
-    wallet,
-    direction === FiatRampAction.Buy ? buyAccountMetadata : sellAccountMetadata,
-  )
-  const { walletReceiveAddress: sellWalletAddress } = useReceiveAddress({
-    sellAccountId: undefined,
-    buyAccountId: sellAccountId,
-    buyAsset: sellAsset,
-  })
 
   const { walletReceiveAddress } = useReceiveAddress({
     sellAccountId: undefined,
@@ -375,11 +358,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
           action: direction,
           assetId:
             direction === FiatRampAction.Buy ? buyAsset?.assetId ?? '' : sellAsset?.assetId ?? '',
-          address:
-            selectedQuote.provider === 'OnRamper' && direction === FiatRampAction.Sell
-              ? sellWalletAddress ?? ''
-              : manualReceiveAddress ?? walletReceiveAddress ?? '',
-          walletAuth,
+          address: manualReceiveAddress ?? walletReceiveAddress ?? '',
           fiatCurrency:
             direction === FiatRampAction.Buy ? sellFiatCurrency.code : buyFiatCurrency.code,
           fiatAmount:
@@ -396,12 +375,11 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       } catch (error) {
         toast({
           title: translate(
-            error instanceof OnramperCheckoutError
-              ? error.translationKey
-              : selectedQuote.provider === 'OnRamper'
+            selectedQuote.provider === 'OnRamper'
               ? 'fiatRamps.onramperCheckoutFailed'
               : 'common.somethingWentWrong',
           ),
+          description: error instanceof Error ? error.message : undefined,
           status: 'error',
         })
       }
@@ -424,8 +402,6 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       buyAccountMetadata,
       buyAsset,
       sellAsset,
-      sellWalletAddress,
-      walletAuth,
       toast,
       translate,
     ],

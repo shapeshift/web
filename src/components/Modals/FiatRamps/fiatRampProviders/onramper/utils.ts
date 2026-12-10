@@ -1,5 +1,6 @@
 import type { AssetId } from '@shapeshiftoss/caip'
 import { adapters, ASSET_NAMESPACE, fromAssetId, toAssetId } from '@shapeshiftoss/caip'
+import { queryOptions } from '@tanstack/react-query'
 import axios from 'axios'
 import { QUOTE_TIMEOUT_MS } from 'packages/swapper/src/constants'
 import { isAddress, zeroAddress } from 'viem'
@@ -18,7 +19,7 @@ import { getConfig } from '@/config'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 
 // https://docs.onramper.com/reference/get_supported
-export const getSupportedOnramperCurrencies = async () => {
+const getSupportedOnramperCurrencies = async () => {
   try {
     const baseUrl = getConfig().VITE_ONRAMPER_API_URL
     const apiKey = getConfig().VITE_ONRAMPER_API_KEY
@@ -33,6 +34,13 @@ export const getSupportedOnramperCurrencies = async () => {
     console.error(e)
   }
 }
+
+export const onramperCurrenciesQueryOptions = queryOptions({
+  queryKey: ['onramperCurrencies'],
+  queryFn: getSupportedOnramperCurrencies,
+  gcTime: Infinity,
+  staleTime: Infinity,
+})
 
 const aggregatePaymentMethodSupport = (quotes: OnramperBuyQuoteResponse) => {
   const allPaymentMethods = quotes.reduce<string[]>((acc, quote) => {

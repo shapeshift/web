@@ -1,9 +1,11 @@
 import type { AssetId } from '@shapeshiftoss/caip'
-import { adapters, ASSET_NAMESPACE, fromAssetId, toAssetId } from '@shapeshiftoss/caip'
+import { adapters, fromAssetId, toAssetId } from '@shapeshiftoss/caip'
+import type { KnownChainIds } from '@shapeshiftoss/types'
+import { getAssetNamespaceFromChainId } from '@shapeshiftoss/utils'
 import { queryOptions } from '@tanstack/react-query'
 import axios from 'axios'
 import { QUOTE_TIMEOUT_MS } from 'packages/swapper/src/constants'
-import { isAddress, zeroAddress } from 'viem'
+import { zeroAddress } from 'viem'
 
 import type { GetQuotesArgs, RampQuote } from '../../config'
 import { getChainIdFromOnramperNetwork } from './constants'
@@ -165,44 +167,18 @@ export const findAssetIdByOnramperCrypto = (crypto: Crypto): AssetId | undefined
   const mappingAssetId = adapters.onRamperTokenIdToAssetId(crypto.id)
   if (mappingAssetId) return mappingAssetId
 
-  if (crypto.network && crypto.address) {
-    try {
-      const chainId = getChainIdFromOnramperNetwork(crypto.network)
-      if (!chainId) {
-        return undefined
-      }
+  if (!crypto.network || !crypto.address || crypto.address === zeroAddress) return
 
-      const assetNamespace = (() => {
-        if (crypto.network === 'solana') {
-          return ASSET_NAMESPACE.splToken
-        }
-        // For native assets, we shouldn't end up here because of mappingAssetId above but for the sake of completeness.
-        if (
-          crypto.address === zeroAddress ||
-          ['bitcoin', 'bitcoincash', 'dogecoin', 'litecoin', 'cosmos', 'thorchain'].includes(
-            crypto.network,
-          )
-        ) {
-          return ASSET_NAMESPACE.slip44
-        }
+  const chainId = getChainIdFromOnramperNetwork(crypto.network)
+  if (!chainId) return
 
-        if (crypto.chainId || isAddress(crypto.address)) return ASSET_NAMESPACE.erc20
-      })()
-
-      if (!assetNamespace) return
-
-      const assetId = toAssetId({
-        chainId,
-        assetNamespace,
-        assetReference: crypto.address,
-      })
-
-      return assetId
-    } catch (error) {
-      console.error('Failed to convert onramper token to AssetId:', error)
-      return undefined
-    }
+  try {
+    return toAssetId({
+      chainId,
+      assetNamespace: getAssetNamespaceFromChainId(chainId as KnownChainIds, crypto.address),
+      assetReference: crypto.address,
+    })
+  } catch {
+    return
   }
-
-  return undefined
 }

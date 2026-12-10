@@ -67,6 +67,10 @@ export const usdcOnSolanaAssetId: AssetId =
 export const usdtOnSolanaAssetId: AssetId =
   'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp/token:Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 export const usdtOnTronAssetId: AssetId = 'tron:0x2b6653dc/trc20:TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+export const usdtOnTonAssetId: AssetId =
+  'ton:mainnet/jetton:EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'
+export const usdcOnAptosAssetId: AssetId =
+  'aptos:1/fungible:0xbae207659db88bea0cbead6da0ed00aac12edcdda169e591cd41c94180b46f3b'
 export const usdtOnBscAssetId: AssetId =
   'eip155:56/erc20:0x55d398326f99059ff775485246999027b3197955'
 export const wbtcAssetId: AssetId = 'eip155:1/erc20:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599'

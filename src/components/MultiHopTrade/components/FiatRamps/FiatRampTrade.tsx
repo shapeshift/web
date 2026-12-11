@@ -14,6 +14,7 @@ import { FiatRampRoutePaths } from './types'
 import { AssetIcon } from '@/components/AssetIcon'
 import { supportedFiatRamps } from '@/components/Modals/FiatRamps/config'
 import { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
+import { useInternalAccountReceiveAddress } from '@/components/Modals/Send/AddressBook/hooks/useInternalAccountReceiveAddress'
 import { FiatRampQuoteTimer } from '@/components/MultiHopTrade/components/FiatRamps/components/FiatRampQuoteTimer'
 import { FiatRampTradeBody } from '@/components/MultiHopTrade/components/FiatRamps/FiatRampTradeBody'
 import { FiatRampTradeFooter } from '@/components/MultiHopTrade/components/FiatRamps/FiatRampTradeFooter'
@@ -152,10 +153,10 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     buyAsset,
   })
 
-  const { walletReceiveAddress: sellAccountAddress } = useReceiveAddress({
-    sellAccountId: undefined,
-    buyAccountId: sellAccountId,
-    buyAsset: sellAsset,
+  const { receiveAddress: sellAccountAddress } = useInternalAccountReceiveAddress({
+    accountId: sellAccountId ?? null,
+    asset: sellAsset,
+    enabled: direction === FiatRampAction.Sell,
   })
 
   const RampQuotesComponent = useCallback(

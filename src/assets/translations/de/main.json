@@ -1099,6 +1099,7 @@
     "orderHead": "Order",
     "priceHead": "Preis",
     "statusHead": "Status",
+    "perAsset": "pro %{symbol}",
     "limitPriceValue": "Limitpreis: %{price}",
     "expiryOption": {
       "oneHour": "1 Stunde",

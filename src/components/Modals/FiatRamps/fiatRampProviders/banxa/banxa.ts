@@ -1,8 +1,10 @@
+import type { AssetId } from '@shapeshiftoss/caip'
 import { adapters, fromAssetId } from '@shapeshiftoss/caip'
 import axios from 'axios'
 
 import { FiatRampAction } from '../../FiatRampsCommon'
 import type { CreateUrlProps } from '../../types'
+import type { BanxaQuoteRequest } from './types'
 
 import { getConfig } from '@/config'
 import type { CommonFiatCurrencies } from '@/lib/fiatCurrencies/fiatCurrencies'
@@ -42,12 +44,33 @@ const BANXA_SELL_PAYMENT_METHODS: Partial<Record<CommonFiatCurrencies, string>> 
   USD: 'ach-bank-transfer',
 }
 
-export const getBanxaPaymentMethodId = (
-  fiat: string,
-  direction: 'buy' | 'sell',
-): string | undefined => {
+const getBanxaPaymentMethodId = (fiat: string, direction: 'buy' | 'sell'): string | undefined => {
   if (direction === 'sell') return BANXA_SELL_PAYMENT_METHODS[fiat as CommonFiatCurrencies]
   if (BANXA_CARD_FIAT_CURRENCIES.includes(fiat as CommonFiatCurrencies)) return 'debit-credit-card'
+}
+
+export const getBanxaRequest = ({
+  assetId,
+  fiat,
+  direction,
+  amount,
+}: {
+  assetId: AssetId
+  fiat: string
+  direction: 'buy' | 'sell'
+  amount: string | undefined
+}): BanxaQuoteRequest | undefined => {
+  const crypto = adapters.assetIdToBanxaTicker(assetId)
+  const paymentMethodId = getBanxaPaymentMethodId(fiat.toUpperCase(), direction)
+  if (!crypto || !paymentMethodId) return
+
+  return {
+    crypto,
+    blockchain: adapters.getBanxaBlockchainFromChainId(fromAssetId(assetId).chainId),
+    fiat: fiat.toUpperCase(),
+    paymentMethodId,
+    ...(direction === 'sell' ? { cryptoAmount: amount } : { fiatAmount: amount }),
+  }
 }
 
 const assertBanxaCheckoutUrl = (checkoutUrl: string): string => {
@@ -74,33 +97,21 @@ export const createBanxaUrl = async ({
   fiatAmount,
   amountCryptoPrecision,
 }: CreateUrlProps): Promise<string> => {
-  const crypto = adapters.assetIdToBanxaTicker(assetId)
-  if (!crypto) throw new Error('Asset not supported by Banxa')
-
-  const blockchain = adapters.getBanxaBlockchainFromChainId(fromAssetId(assetId).chainId)
-
   const isSell = action === FiatRampAction.Sell
   if (isSell && !amountCryptoPrecision) throw new Error('Sell amount is required')
 
-  const fiat = (fiatCurrency || 'USD').toUpperCase()
-  const paymentMethodId = getBanxaPaymentMethodId(fiat, action)
-  if (!paymentMethodId) throw new Error('Fiat currency not supported by Banxa')
-
-  const amount = isSell
-    ? { cryptoAmount: amountCryptoPrecision }
-    : { fiatAmount: fiatAmount || undefined }
+  const request = getBanxaRequest({
+    assetId,
+    fiat: fiatCurrency || 'USD',
+    direction: action,
+    amount: isSell ? amountCryptoPrecision : fiatAmount,
+  })
+  if (!request) throw new Error('Asset or currency not supported by Banxa')
 
   try {
     const { data } = await axios.post<{ checkoutUrl: string }>(
       `${getConfig().VITE_PROXY_API_BASE_URL}/api/v1/banxa/orders/${action}`,
-      {
-        crypto,
-        blockchain,
-        fiat,
-        walletAddress: address,
-        paymentMethodId,
-        ...amount,
-      },
+      { ...request, walletAddress: address },
       { timeout: 15_000 },
     )
 

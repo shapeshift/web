@@ -61,6 +61,7 @@ import {
   wbtcAssetId,
 } from '../../constants'
 
+// From Banxa's GET /v2/crypto/buy and /v2/crypto/sell, limited to assets in our asset data
 const AssetIdToBanxaTickerMap: Record<AssetId, string> = {
   [usdcOnAptosAssetId]: 'USDC',
   [aptosAssetId]: 'APT',

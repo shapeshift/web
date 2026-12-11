@@ -197,6 +197,13 @@ body,
   line-height: 1.5;
 }
 
+.demo-partner-code-help {
+  margin-top: 8px;
+  color: var(--demo-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .demo-partner-code-link {
   display: inline-block;
   margin-top: 8px;

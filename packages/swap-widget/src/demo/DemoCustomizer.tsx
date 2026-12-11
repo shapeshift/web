@@ -255,15 +255,23 @@ ${formatColors(lightColors, 'light')}
       <h3 className='demo-customizer-title'>Customize Widget</h3>
 
       <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Partner Code</span>
+        <label className='demo-customizer-label' htmlFor='demo-partner-code'>
+          Partner Code
+        </label>
         <input
           type='text'
+          id='demo-partner-code'
+          aria-describedby='demo-partner-code-help'
+          spellCheck={false}
           value={partnerCode}
           onChange={e => setPartnerCode(e.target.value)}
-          placeholder='your-partner-code'
+          placeholder='e.g. mypartnercode'
           className='demo-color-text'
           style={{ width: '100%' }}
         />
+        <p id='demo-partner-code-help' className='demo-partner-code-help'>
+          Use the code from your affiliate dashboard to track fees on swaps through this widget.
+        </p>
         <a
           className='demo-partner-code-link'
           href={AFFILIATE_DASHBOARD_URL}

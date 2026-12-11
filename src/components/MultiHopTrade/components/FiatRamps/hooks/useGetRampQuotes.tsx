@@ -59,7 +59,7 @@ export const useGetRampQuotes = ({
               return fiatRamp.getQuotes({
                 fiatCurrency,
                 crypto,
-                amount,
+                amount: debouncedAmount,
                 direction,
               })
             }
@@ -67,7 +67,7 @@ export const useGetRampQuotes = ({
               return fiatRamp.getQuotes({
                 fiatCurrency,
                 crypto: assetId,
-                amount,
+                amount: debouncedAmount,
                 direction,
               })
             }
@@ -75,6 +75,7 @@ export const useGetRampQuotes = ({
         },
         staleTime: FIAT_RAMP_QUOTE_REFRESH_INTERVAL_MS,
         enabled: bnOrZero(debouncedAmount).gt(0),
+        retry: false,
         gcTime: FIAT_RAMP_QUOTE_REFRESH_INTERVAL_MS,
       })) ?? [],
     [
@@ -83,7 +84,6 @@ export const useGetRampQuotes = ({
       onramperCurrencies,
       fiatCurrency,
       assetId,
-      amount,
       direction,
       debouncedAmount,
     ],

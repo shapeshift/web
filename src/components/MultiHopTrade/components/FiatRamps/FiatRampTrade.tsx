@@ -59,6 +59,7 @@ import {
   selectManualReceiveAddress,
   selectSelectedBuyFiatRampQuote,
   selectSelectedSellFiatRampQuote,
+  selectSellAccountId,
   selectSellFiatCurrency,
 } from '@/state/slices/tradeRampInputSlice/selectors'
 import { tradeRampInput } from '@/state/slices/tradeRampInputSlice/tradeRampInputSlice'
@@ -100,6 +101,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
   const selectedBuyQuote = useAppSelector(selectSelectedBuyFiatRampQuote)
   const selectedSellQuote = useAppSelector(selectSelectedSellFiatRampQuote)
   const buyAccountId = useAppSelector(selectBuyAccountId)
+  const sellAccountId = useAppSelector(selectSellAccountId)
   const toast = useNotificationToast()
   const translate = useTranslate()
   const isInputtingFiatSellAmount = useAppSelector(selectIsInputtingFiatSellAmount)
@@ -148,6 +150,12 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     sellAccountId: undefined,
     buyAccountId,
     buyAsset,
+  })
+
+  const { walletReceiveAddress: sellAccountAddress } = useReceiveAddress({
+    sellAccountId: undefined,
+    buyAccountId: sellAccountId,
+    buyAsset: sellAsset,
   })
 
   const RampQuotesComponent = useCallback(
@@ -361,7 +369,10 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
           action: direction,
           assetId:
             direction === FiatRampAction.Buy ? buyAsset?.assetId ?? '' : sellAsset?.assetId ?? '',
-          address: manualReceiveAddress ?? walletReceiveAddress ?? '',
+          address:
+            direction === FiatRampAction.Buy
+              ? manualReceiveAddress ?? walletReceiveAddress ?? ''
+              : sellAccountAddress ?? '',
           fiatCurrency:
             direction === FiatRampAction.Buy ? sellFiatCurrency.code : buyFiatCurrency.code,
           fiatAmount:
@@ -397,6 +408,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       direction,
       manualReceiveAddress,
       walletReceiveAddress,
+      sellAccountAddress,
       selectedQuote?.provider,
       selectedQuote?.amount,
       sellAmountCryptoPrecision,

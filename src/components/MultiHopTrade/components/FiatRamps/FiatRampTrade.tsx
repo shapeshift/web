@@ -159,6 +159,11 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     enabled: direction === FiatRampAction.Sell,
   })
 
+  const rampAddress =
+    direction === FiatRampAction.Buy
+      ? manualReceiveAddress ?? walletReceiveAddress
+      : sellAccountAddress
+
   const RampQuotesComponent = useCallback(
     (props: QuotesComponentProps) => {
       return <RampQuotes direction={direction} {...props} />
@@ -353,6 +358,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       if (!selectedQuote?.provider) return
       if (!isConnected) return
       if (direction === FiatRampAction.Buy && !buyAccountMetadata) return
+      if (!rampAddress) return
 
       const ramp = supportedFiatRamps[selectedQuote.provider]
       const mpData = {
@@ -370,10 +376,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
           action: direction,
           assetId:
             direction === FiatRampAction.Buy ? buyAsset?.assetId ?? '' : sellAsset?.assetId ?? '',
-          address:
-            direction === FiatRampAction.Buy
-              ? manualReceiveAddress ?? walletReceiveAddress ?? ''
-              : sellAccountAddress ?? '',
+          address: rampAddress,
           fiatCurrency:
             direction === FiatRampAction.Buy ? sellFiatCurrency.code : buyFiatCurrency.code,
           fiatAmount:
@@ -407,9 +410,7 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       selectedLocale,
       sellFiatCurrency,
       direction,
-      manualReceiveAddress,
-      walletReceiveAddress,
-      sellAccountAddress,
+      rampAddress,
       selectedQuote?.provider,
       selectedQuote?.amount,
       sellAmountCryptoPrecision,
@@ -492,7 +493,8 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
         !hasUserEnteredAmount ||
         (!sellAsset && !sellFiatCurrency) ||
         (!buyAsset && !buyFiatCurrency) ||
-        !selectedQuote,
+        !selectedQuote ||
+        (isConnected && !rampAddress),
       networkFeeFiatUserCurrency: selectedQuote?.networkFee ?? '0',
       quoteStatusTranslation:
         direction === FiatRampAction.Buy ? 'fiatRamps.previewPurchase' : 'fiatRamps.previewSale',
@@ -541,6 +543,8 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     hasUserEnteredAmount,
     rampIcon,
     isFetchingQuotes,
+    isConnected,
+    rampAddress,
     rateValue,
     navigate,
   ])

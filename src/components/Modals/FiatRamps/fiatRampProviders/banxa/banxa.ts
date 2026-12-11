@@ -73,15 +73,12 @@ export const getBanxaRequest = ({
   }
 }
 
+const BANXA_CHECKOUT_ORIGIN = 'https://shapeshift.banxa.com'
+
 const assertBanxaCheckoutUrl = (checkoutUrl: string): string => {
   const url = new URL(checkoutUrl)
 
-  if (
-    url.protocol !== 'https:' ||
-    !url.hostname.endsWith('.banxa.com') ||
-    url.username ||
-    url.password
-  ) {
+  if (url.origin !== BANXA_CHECKOUT_ORIGIN || url.username || url.password) {
     throw new Error('Invalid checkout URL')
   }
 

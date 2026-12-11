@@ -1,7 +1,7 @@
 import type { AssetId } from '@shapeshiftoss/caip'
 import { adapters, fromAssetId, gnosisChainId } from '@shapeshiftoss/caip'
 
-import { createBanxaUrl } from './fiatRampProviders/banxa'
+import { createBanxaUrl } from './fiatRampProviders/banxa/banxa'
 import {
   createCoinbaseUrl,
   getCoinbaseQuote,
@@ -88,15 +88,7 @@ export const supportedFiatRamps: SupportedFiatRamp = {
       return Promise.resolve([buyAssetIds, sellAssetIds])
     },
     getQuotes: getBanxaQuote,
-    onSubmit: props => {
-      try {
-        const banxaCheckoutUrl = createBanxaUrl(props)
-        return Promise.resolve(banxaCheckoutUrl)
-      } catch (err) {
-        console.error(err)
-        return Promise.resolve(undefined)
-      }
-    },
+    onSubmit: createBanxaUrl,
   },
   MtPelerin: {
     id: 'MtPelerin',

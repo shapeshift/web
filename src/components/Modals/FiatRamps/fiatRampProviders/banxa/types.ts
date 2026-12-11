@@ -6,3 +6,11 @@ export type BanxaQuoteRequest = {
   cryptoAmount?: string
   fiatAmount?: string
 }
+
+export type BanxaQuoteResponse = {
+  cryptoAmount: string
+  fiatAmount: string
+  processingFee?: string
+  networkFee?: string
+  partnerFee?: string
+}

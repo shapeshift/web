@@ -4,6 +4,7 @@ import { QUOTE_TIMEOUT_MS } from 'packages/swapper/src/constants'
 
 import type { GetQuotesArgs, RampQuote } from '../../config'
 import { getBanxaRequest } from './banxa'
+import type { BanxaQuoteResponse } from './types'
 
 import banxaLogo from '@/assets/banxa.png'
 import { getConfig } from '@/config'
@@ -26,7 +27,7 @@ export const getBanxaQuote = async ({
   })
   if (!params) return null
 
-  const { data: quote } = await axios.get<any>(
+  const { data: quote } = await axios.get<BanxaQuoteResponse | undefined>(
     `${getConfig().VITE_PROXY_API_BASE_URL}/api/v1/banxa/quotes/${direction}`,
     { params, timeout: QUOTE_TIMEOUT_MS },
   )

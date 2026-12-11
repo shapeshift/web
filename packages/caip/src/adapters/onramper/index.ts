@@ -2,27 +2,45 @@ import entries from 'lodash/entries'
 
 import type { AssetId } from '../../assetId/assetId'
 import {
+  aptosAssetId,
   arbitrumAssetId,
+  arcAssetId,
   avalancheAssetId,
   baseAssetId,
   bchAssetId,
   bscAssetId,
   btcAssetId,
+  celoAssetId,
   cosmosAssetId,
+  cronosAssetId,
   dogeAssetId,
   ethAssetId,
   gnosisAssetId,
+  hyperEvmAssetId,
+  inkAssetId,
   ltcAssetId,
+  mantleAssetId,
+  monadAssetId,
+  nearAssetId,
   optimismAssetId,
   polygonAssetId,
+  robinhoodAssetId,
   solAssetId,
+  sonicAssetId,
+  starknetAssetId,
+  suiAssetId,
   thorchainAssetId,
+  tonAssetId,
+  tronAssetId,
+  usdcOnAptosAssetId,
+  usdtOnTonAssetId,
+  zecAssetId,
 } from '../../constants'
 
 type OnRamperTokenId = string
 
-// Native assets only - tokens are fetched dynamically
-export const NativeAssetIdToOnRamperIdMap: Record<AssetId, OnRamperTokenId[]> = {
+// Natives and tokens Onramper lists without a contract address; other tokens resolve from its supported list
+const AssetIdToOnRamperIdMap: Record<AssetId, OnRamperTokenId[]> = {
   [bscAssetId]: ['bnb_bsc'],
   [dogeAssetId]: ['doge_dogecoin'],
   [ethAssetId]: ['eth'],
@@ -38,12 +56,30 @@ export const NativeAssetIdToOnRamperIdMap: Record<AssetId, OnRamperTokenId[]> = 
   [cosmosAssetId]: ['atom_cosmos'],
   [gnosisAssetId]: ['xdai_gnosis'],
   [solAssetId]: ['sol'],
+  [zecAssetId]: ['zec_zcash'],
+  [tronAssetId]: ['trx_tron'],
+  [tonAssetId]: ['ton_ton'],
+  [nearAssetId]: ['near_near'],
+  [suiAssetId]: ['sui_sui'],
+  [aptosAssetId]: ['apt_aptos'],
+  [starknetAssetId]: ['strk_starknet'],
+  [monadAssetId]: ['mon_monad'],
+  [hyperEvmAssetId]: ['hype_hyperevm'],
+  [mantleAssetId]: ['mnt_mantle'],
+  [inkAssetId]: ['eth_ink'],
+  [celoAssetId]: ['celo_celo'],
+  [sonicAssetId]: ['sonic_sonic'],
+  [arcAssetId]: ['usdc_arc'],
+  [cronosAssetId]: ['cro_cronos'],
+  [robinhoodAssetId]: ['eth_robinhood'],
+  [usdtOnTonAssetId]: ['usdt_ton'],
+  [usdcOnAptosAssetId]: ['usdc_aptos'],
 }
 
 // explodes and inverts the assetId => tokenId[] map by creating a 1to1 token => assetId mapping
 const invertMap = () => {
   const invertedMap: Record<OnRamperTokenId, AssetId> = {}
-  entries(NativeAssetIdToOnRamperIdMap).flatMap(([assetId, idList]) =>
+  entries(AssetIdToOnRamperIdMap).flatMap(([assetId, idList]) =>
     idList.forEach(id => {
       invertedMap[id] = assetId
     }),
@@ -57,4 +93,4 @@ export const onRamperTokenIdToAssetId = (tokenId: OnRamperTokenId): AssetId | un
   OnRamperIdToAssetIdMap[tokenId]
 
 export const assetIdToOnRamperTokenList = (assetId: AssetId): OnRamperTokenId[] | undefined =>
-  NativeAssetIdToOnRamperIdMap[assetId]
+  AssetIdToOnRamperIdMap[assetId]

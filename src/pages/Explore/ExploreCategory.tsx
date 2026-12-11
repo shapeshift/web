@@ -80,13 +80,14 @@ export const ExploreCategory = () => {
   })
 
   const { data: portalsAssets, isLoading: isPortalsAssetsLoading } = usePortalsAssetsQuery({
-    enabled: true,
+    enabled: category === MarketsCategories.OneClickDefi,
     chainIds:
       category && selectedChainId === 'all' ? rows[category].supportedChainIds : [selectedChainId],
     sortBy: selectedSort,
     orderBy: selectedOrder,
     tags: tag ? [tag] : undefined,
     minApy: '1',
+    limit: 100,
   })
 
   const oneClickDefiAssets = useMemo(() => {

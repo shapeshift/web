@@ -8,8 +8,10 @@ import {
   getSymbiosisFeeAssetId,
   getSymbiosisPartnerAddress,
   getSymbiosisProtocolFees,
+  getSymbiosisQuoteDeadline,
   getSymbiosisSlippageBps,
   getSymbiosisTradeStatus,
+  hasSymbiosisPartnerFee,
   isTronSourceTxFailed,
 } from './helpers'
 import type { SymbiosisFee, SymbiosisTxResponse } from './types'
@@ -112,6 +114,53 @@ describe('getSymbiosisProtocolFees', () => {
   })
 })
 
+describe('hasSymbiosisPartnerFee', () => {
+  const makePartnerFee = (symbol: string, amount: string): SymbiosisFee => ({
+    provider: 'symbiosis',
+    description: 'Partner fee',
+    value: {
+      symbol,
+      address: '0x81C3060Ba8E87c06a493A5549e202Ee3741a794C',
+      amount,
+      chainId: 1,
+      decimals: 8,
+    },
+  })
+
+  it('accepts a route that charges the partner fee', () => {
+    expect(hasSymbiosisPartnerFee([...liveFees, makePartnerFee('sUSDC', '14992411')])).toBe(true)
+  })
+
+  it('rejects a route without a partner fee', () => {
+    expect(hasSymbiosisPartnerFee(liveFees)).toBe(false)
+  })
+
+  it('rejects a route whose only partner fee is zero', () => {
+    expect(hasSymbiosisPartnerFee([...liveFees, makePartnerFee('symBTC', '0')])).toBe(false)
+  })
+})
+
+describe('getSymbiosisQuoteDeadline', () => {
+  const btcDeposit = (expiresAt: string) =>
+    ({ type: 'btc', tx: { depositAddress: 'bc1p', expiresAt } }) as const
+
+  it('uses the deposit address expiry', () => {
+    expect(getSymbiosisQuoteDeadline(btcDeposit('2026-12-04T19:54:51.311796953Z')).unwrap()).toBe(
+      Date.parse('2026-12-04T19:54:51.311Z'),
+    )
+  })
+
+  it('rejects a deposit address without a valid expiry', () => {
+    expect(getSymbiosisQuoteDeadline(btcDeposit('')).isErr()).toBe(true)
+  })
+
+  it('sets no deadline on other routes', () => {
+    const evmTx = { type: 'evm', tx: { chainId: 1, to: '0x', data: '0x' } } as const
+
+    expect(getSymbiosisQuoteDeadline(evmTx).unwrap()).toBeUndefined()
+  })
+})
+
 describe('getSymbiosisTradeStatus', () => {
   const buySymbiosisChainId = 56
 
@@ -178,7 +227,7 @@ describe('getSymbiosisTradeStatus', () => {
       message: 'Swap was reverted by Symbiosis',
     })
     expect(getSymbiosisTradeStatus({ response: notFound, buySymbiosisChainId }).status).toBe(
-      TxStatus.Unknown,
+      TxStatus.Pending,
     )
   })
 })

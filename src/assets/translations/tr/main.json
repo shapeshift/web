@@ -93,12 +93,9 @@
     "clear": "Temizle",
     "copy": "Kopyala",
     "copied": "Panoya kopyalandı.",
-    "copyFailed": "Panoya kopyalanamadı",
-    "copyFailedDescription": "Lütfen manuel olarak kopyalayın",
     "settings": "Ayarlar",
     "joinDiscord": "Discord'a Katıl",
     "legalDated": "Tarih: Ocak 2022",
-    "verify": "Doğrula",
     "skip": "Geç",
     "generalError": "Bir hata oluştu",
     "showDetails": "Detayları Göster",
@@ -112,6 +109,8 @@
     "search": "Ara",
     "searchAsset": "Varlıklarda Ara",
     "searchNameOrAddress": "Ada veya adrese göre arayın",
+    "assetSearch": "Varlık Arama",
+    "nameSymbolOrAddress": "İsim, sembol veya adres",
     "enterAmount": "Miktarı Girin",
     "enterAddress": "Adresi Girin",
     "pageNotFound": "Aradığınız sayfa bulunamadı",
@@ -457,15 +456,6 @@
       "retry": "Tekrar dene"
     }
   },
-  "rampPage": {
-    "buyTitle": "Kriptoyu <span>Saniyeler İçinde</span> Satın Alın",
-    "sellTitle": "Kripto Paranızı <span>Saniyeler İçinde</span> Satın",
-    "buyBody": "Kredi kartı, banka kartı veya banka hesabı kullanın. Bitcoin, Ethereum, USDT, USDC veya diğer popüler kripto para birimlerini satın alın. KYC dışı sağlayıcılar mevcuttur.",
-    "sellBody": "Kredi kartı, banka kartı veya banka hesabı kullanın. Bitcoin, Ethereum, USDT, USDC veya diğer popüler kripto para birimlerini satın. KYC dışı sağlayıcılar mevcuttur.",
-    "disclaimer": "*Kripto paranızı doğrudan banka hesabınıza nakit olarak da satabilirsiniz.",
-    "ctaTitle": "ShapeShift'i tüm en iyi cüzdanlarla kullanarak ticaret yapabilir, getiri elde edebilir ve <span>kripto paranızı %{chainCount} zincirde takip edebilirsiniz</span>",
-    "availableAssets": "Mevcut Varlıklar"
-  },
   "updateToast": {
     "body": "Uygulama güncellemesi mevcut!",
     "cta": "Uygulamayı Yeniden Yükle",
@@ -492,7 +482,6 @@
       "allocation": "Dağılım",
       "marketCap": "Piyasa değeri",
       "volume": "Hacim",
-      "sparkLine": "Sparkline",
       "myCrypto": "Kriptom",
       "empty": {
         "title": "Her yolculuk ilk adımla başlar",
@@ -502,36 +491,15 @@
     }
   },
   "fiatRamps": {
-    "title": "Kripto Al veya Sat",
-    "titleMessage": "Şunları kullanarak %{action} %{asset} yapabilirsiniz:",
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "OnRamper",
-    "coinbase": "Coinbase",
     "buy": "Satın Al",
     "sell": "Sat",
-    "asset": "Varlık",
-    "selectAnAssetToBuy": "Satın almak için bir varlık seçin",
-    "selectBody": "Büyüyen kripto para birimleri listesinden seçim yapın.",
-    "selectAnAssetToSell": "Satmak için bir varlık seçin",
-    "fundsTo": "'a fonlar gönderilecek",
-    "fundsFrom": "'dan fonlar gönderilecek",
-    "insufficientCryptoAmountToSell": "Satılacak minimum miktar $%{amount}",
-    "noKYC": "KYC YOK",
-    "nonUS": "ABD DIŞI",
-    "buyWith": "İle satın al",
-    "sellFor": "için sat",
-    "availableProviders": "Mevcut Sağlayıcılar",
-    "noProvidersAvailable": "Uygun Sağlayıcı Yok",
-    "noProvidersBody": "Görünüşe göre henüz bu öğe için herhangi bir sağlayıcımız yok.",
-    "notSupported": "%{asset}, %{wallet} tarafından desteklenmiyor",
     "previewPurchase": "Satın Alım Önizlemesi ",
     "previewSale": "Satış Önizlemesi",
-    "onramperWalletVerification": "Ödeme işleminin onaylanması için cüzdan imzası gereklidir. Bu, bir işlem göndermez.",
     "onramperWalletChanged": "Cüzdanınız değişti. Lütfen seçtiğiniz cüzdanla ödeme işlemine yeniden başlayın.",
     "onramperWalletUnsupported": "Onramper ödeme işlemi şu anda mesaj imzalama özelliğini destekleyen bir EVM cüzdanı gerektiriyor.",
     "onramperWalletMismatch": "Seçtiğiniz cüzdan tarafından kontrol edilen bir ödeme noktası kullanın.",
-    "onramperCheckoutFailed": "Onramper ödeme işlemi yetkilendirilemedi. Cüzdanınızın bağlı olduğundan emin olun ve tekrar deneyin."
+    "onramperCheckoutFailed": "Onramper ödeme işlemi yetkilendirilemedi. Cüzdanınızın bağlı olduğundan emin olun ve tekrar deneyin.",
+    "priceAndCheckoutOnProvider": "Fiyat ve ödeme bilgileri %{provider} adresinde."
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",
@@ -1038,8 +1006,8 @@
       "smartContractWalletNotSupported": "Akıllı sözleşme cüzdanı desteklenmiyor",
       "unsafeQuote": "Bu miktar, bu çift için önerilen minimum tutarın altındadır (%{recommendedMin} %{symbol}). Bu, işleminizin başarısız olmasına veya fon kaybına neden olabilir.",
       "rateLimitExceeded": "Limit aşıldı, daha sonra tekrar deneyin",
-      "maxSlippageExceededWithExpectedSlippage": "Bu işlem için izin verilen maksimum kayma toleransı simülasyon sırasında aşıldı. Beklenen kayma: %{expectedSlippage}%. Daha yüksek bir kayma toleransıyla tekrar deneyin.",
-      "executionRevertedWithExpectedSlippage": "Yürütme sırasında geri döndürüldü. Bu, yetersiz kayma toleransından kaynaklanıyor olabilir. Beklenen kayma: %{expectedSlippage}%. Daha yüksek bir kayma toleransıyla tekrar deneyin.",
+      "maxSlippageExceededWithExpectedSlippage": "Bu işlem için izin verilen maksimum kayma toleransı aşıldı. Beklenen kayma: %{expectedSlippage}%. Daha yüksek bir kayma toleransı ile tekrar deneyin.",
+      "executionRevertedWithExpectedSlippage": "İşlem sırasında geri alındı. Bunun nedeni yetersiz kayma toleransı olabilir. Beklenen kayma: %{expectedSlippage}%. Daha yüksek bir kayma toleransı ile tekrar deneyin.",
       "slippageToleranceExceeded": "Kayma toleransı aşıldı.",
       "underMinimumAmount": "Bu işlemdeki varlıklardan bir veya daha fazlası, bu işlem için gereken asgari tutarın altındadır.",
       "consumedMoreFees": "İşlem, bu işlem için tüketilen ücretlerin beklenenden yüksek olması nedeniyle geri döndü.",
@@ -1118,6 +1086,9 @@
     "expiry": "Sona erme",
     "noOpenOrders": "Henüz açık emir yok.",
     "noHistoricalOrders": "Henüz tarihi bir emir yok.",
+    "failedToFetchOrders": "Limit emirleriniz alınamadı.",
+    "failedToFetchSomeOrders": "Limit emirlerinizin bazıları yüklenemedi.",
+    "failedToRefreshOrders": "Limit emirleriniz yenilenemedi. Durumlar güncel olmayabilir.",
     "limitPriceIsPercentLowerThanMarket": "Limit fiyatı piyasa fiyatından %{percent}% daha düşüktür",
     "highCowFeeImpact": "CoW ücreti, satış tutarınızın %{percentage}%'idir (%{cryptoImpact} %{sellAssetSymbol}). Emriniz gerçekleştirilemeyebilir.",
     "awaitingOrderPlacement": "%{swapperName} üzerinde emir verilmesi bekleniyor",
@@ -1125,9 +1096,11 @@
     "awaitingAllowanceReset": "Ödeneğin sıfırlanması bekleniyor",
     "orderPlacement": "%{swapperName} üzerinde emir verin",
     "explanation": "%{assetSymbol} fiyatı %{limitPrice} değerine ulaştığında, limit emriniz otomatik olarak %{sellAmount} tutarında satış yapacak ve en az %{receiveAmount} tutarında alım yapmanızı sağlayacaktır.",
-    "sellBuy": "Sat → Satın al",
-    "limitExecution": "Limit/Uygulama",
+    "orderHead": "Emir",
+    "priceHead": "Fiyat",
     "statusHead": "Durum",
+    "perAsset": "%{symbol} başına",
+    "limitPriceValue": "Limit fiyatı: %{price}",
     "expiryOption": {
       "oneHour": "1 saat",
       "oneDay": "1 gün",
@@ -2293,7 +2266,9 @@
           "authInfo": "Yetki bilgisi",
           "body": "Mesaj",
           "comingSoon": "Çok yakında",
-          "contract": "Sözleşme"
+          "contract": "Sözleşme",
+          "domainChainMismatch": "Bu mesaj, bu dApp'in bağlı olduğu ağdan (zincir kimliği %{chainId}) farklı bir ağa ait olduğundan imzalanamaz.",
+          "domainChainMissing": "Bu mesaj bir ağa bağlı değil. İmza herhangi bir zincirde geçerli olabilir."
         },
         "sendTransaction": {
           "advancedParameters": {
@@ -2310,6 +2285,14 @@
               "tooltip": "Gaz limiti, bir kullanıcının bir işlemi gerçekleştirmek için ihtiyacı olan maksimum gaz miktarını ifade eder."
             }
           },
+          "likelyToFail": {
+            "title": "Bu işlemin başarısız olma olasılığı yüksek.",
+            "description": "Başarısız olursa, yine de ağ ücretini ödeyeceksiniz.",
+            "reason": "Sebep: %{reason}",
+            "insufficientFunds": "Sebep: Bakiyenizde tutar ve şebeke ücretini karşılayacak kadar yeterli bakiye yok."
+          },
+          "gasEstimateUnavailable": "Gaz miktarını tahmin edemiyoruz.",
+          "setGasLimit": "Gelişmiş Parametreler bölümünde bir gaz limiti belirleyin.",
           "recipientAddress": "Alıcı Adresi",
           "amount": "Miktar",
           "amountSats": "%{amount} sats",

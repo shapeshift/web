@@ -300,6 +300,10 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     }
   }, [dispatch, buyFiatCurrency?.code, fiatMarketData])
 
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ['rampQuote'] })
+  }, [direction, queryClient])
+
   // Unselect quote when amount changes (but not on refetch)
   useEffect(() => {
     if (!(sellFiatCurrency || sellAsset || buyFiatCurrency || buyAsset)) return

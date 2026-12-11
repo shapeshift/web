@@ -6,7 +6,7 @@ import type { RampQuote } from '@/components/Modals/FiatRamps/config'
 import { supportedFiatRamps } from '@/components/Modals/FiatRamps/config'
 import {
   findOnramperTokenIdByAssetId,
-  getSupportedOnramperCurrencies,
+  onramperCurrenciesQueryOptions,
 } from '@/components/Modals/FiatRamps/fiatRampProviders/onramper/utils'
 import type { FiatRampAction } from '@/components/Modals/FiatRamps/FiatRampsCommon'
 import { FIAT_RAMP_QUOTE_REFRESH_INTERVAL_MS } from '@/components/MultiHopTrade/components/FiatRamps/hooks/useFiatRampQuotePolling'
@@ -30,12 +30,7 @@ export const useGetRampQuotes = ({
 }: UseGetRampQuotesProps) => {
   const { data: ramps } = useGetFiatRampsQuery()
 
-  const { data: onramperCurrencies } = useQuery({
-    queryKey: ['onramperCurrencies'],
-    queryFn: getSupportedOnramperCurrencies,
-    gcTime: Infinity,
-    staleTime: Infinity,
-  })
+  const { data: onramperCurrencies } = useQuery(onramperCurrenciesQueryOptions)
 
   const debouncedAmount = useDebounce(amount, 1000)
 

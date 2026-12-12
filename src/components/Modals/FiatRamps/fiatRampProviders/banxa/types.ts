@@ -1,4 +1,4 @@
-export type BanxaQuoteRequest = {
+export type BanxaRequest = {
   paymentMethodId: string
   crypto: string
   blockchain: string

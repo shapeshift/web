@@ -4,7 +4,7 @@ import axios from 'axios'
 
 import { FiatRampAction } from '../../FiatRampsCommon'
 import type { CreateUrlProps } from '../../types'
-import type { BanxaQuoteRequest } from './types'
+import type { BanxaRequest } from './types'
 
 import { getConfig } from '@/config'
 import type { CommonFiatCurrencies } from '@/lib/fiatCurrencies/fiatCurrencies'
@@ -59,15 +59,16 @@ export const getBanxaRequest = ({
   fiat: string
   direction: 'buy' | 'sell'
   amount: string | undefined
-}): BanxaQuoteRequest | undefined => {
+}): BanxaRequest | undefined => {
+  const fiatCode = fiat.toUpperCase()
   const crypto = adapters.assetIdToBanxaTicker(assetId)
-  const paymentMethodId = getBanxaPaymentMethodId(fiat.toUpperCase(), direction)
+  const paymentMethodId = getBanxaPaymentMethodId(fiatCode, direction)
   if (!crypto || !paymentMethodId) return
 
   return {
     crypto,
     blockchain: adapters.getBanxaBlockchainFromChainId(fromAssetId(assetId).chainId),
-    fiat: fiat.toUpperCase(),
+    fiat: fiatCode,
     paymentMethodId,
     ...(direction === 'sell' ? { cryptoAmount: amount } : { fiatAmount: amount }),
   }

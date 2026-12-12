@@ -300,9 +300,12 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     }
   }, [dispatch, buyFiatCurrency?.code, fiatMarketData])
 
+  const previousDirection = usePrevious(direction)
+
   useEffect(() => {
+    if (previousDirection === undefined || previousDirection === direction) return
     queryClient.invalidateQueries({ queryKey: ['rampQuote'] })
-  }, [direction, queryClient])
+  }, [direction, previousDirection, queryClient])
 
   // Unselect quote when amount changes (but not on refetch)
   useEffect(() => {
@@ -311,7 +314,6 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       direction === FiatRampAction.Buy &&
       previousDebouncedBuyDirectionFiatAmount !== debouncedBuyDirectionFiatAmount
     ) {
-      queryClient.invalidateQueries({ queryKey: ['rampQuote'] })
       clearSelectedQuote()
     }
 
@@ -319,7 +321,6 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
       direction === FiatRampAction.Sell &&
       previousDebouncedSellDirectionCryptoAmount !== debouncedSellDirectionCryptoAmount
     ) {
-      queryClient.invalidateQueries({ queryKey: ['rampQuote'] })
       clearSelectedQuote()
     }
   }, [
@@ -329,7 +330,6 @@ const RampRoutes = memo(({ onChangeTab, direction }: RampRoutesProps) => {
     sellAsset,
     buyFiatCurrency,
     buyAsset,
-    queryClient,
     direction,
     previousDebouncedBuyDirectionFiatAmount,
     previousDebouncedSellDirectionCryptoAmount,

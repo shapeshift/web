@@ -1,12 +1,16 @@
-export type BanxaQuoteRequest = {
-  partner: string
-  paymentMethodId?: string
+export type BanxaRequest = {
+  paymentMethodId: string
   crypto: string
   blockchain: string
   fiat: string
   cryptoAmount?: string
   fiatAmount?: string
-  externalCustomerId?: string
-  ipAddress?: string
-  discountCode?: string
+}
+
+export type BanxaQuoteResponse = {
+  cryptoAmount: string
+  fiatAmount: string
+  processingFee?: string
+  networkFee?: string
+  partnerFee?: string
 }

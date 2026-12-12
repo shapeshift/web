@@ -93,12 +93,9 @@
     "clear": "クリア",
     "copy": "コピー",
     "copied": "クリップボードにコピーされました",
-    "copyFailed": "クリップボードへのコピーに失敗しました",
-    "copyFailedDescription": "コピーしてください",
     "settings": "設定",
     "joinDiscord": "Discordに参加",
     "legalDated": "日付: 2022 年 1 月",
-    "verify": "確認する",
     "skip": "スキップ",
     "generalError": "エラーが発生しました",
     "showDetails": "詳細を表示",
@@ -112,6 +109,8 @@
     "search": "検索",
     "searchAsset": "アセットの検索",
     "searchNameOrAddress": "名前またはアドレスで検索",
+    "assetSearch": "資産検索",
+    "nameSymbolOrAddress": "名前、記号、または住所",
     "enterAmount": "金額を入力",
     "enterAddress": "アドレスを入力",
     "pageNotFound": "お探しのページが見つかりません",
@@ -457,15 +456,6 @@
       "retry": "リトライ"
     }
   },
-  "rampPage": {
-    "buyTitle": "暗号通貨を<span>数秒で</span>購入",
-    "sellTitle": "暗号通貨を<span>数秒で</span>売却",
-    "buyBody": "クレジットカード、デビットカード、または銀行口座をご利用いただけます。ビットコイン、イーサリアム、USDT、USDC、その他の主要暗号通貨をご購入いただけます。KYC不要のプロバイダーもご利用いただけます。",
-    "sellBody": "クレジットカード、デビットカード、または銀行口座をご利用いただけます。ビットコイン、イーサリアム、USDT、USDC、その他の主要暗号通貨を売却できます。KYC不要のプロバイダーもご利用いただけます。",
-    "disclaimer": "*暗号通貨を売却して銀行口座に直接現金化することもできます。",
-    "ctaTitle": "ShapeShift をすべてのトップウォレットで使用して取引し、利回りを獲得し、<span>%{chainCount} チェーンにわたって暗号資産を追跡</span>することもできます。",
-    "availableAssets": "利用可能な資産"
-  },
   "updateToast": {
     "body": "アプリのアップデートが可能です!",
     "cta": "アプリをリロードする",
@@ -492,7 +482,6 @@
       "allocation": "割り当て",
       "marketCap": "時価総額",
       "volume": "ボリューム",
-      "sparkLine": "スパークライン",
       "myCrypto": "自分のクリプト",
       "empty": {
         "title": "すべての旅は最初の一歩から始まる",
@@ -502,36 +491,15 @@
     }
   },
   "fiatRamps": {
-    "title": "暗号通貨の売買",
-    "titleMessage": " %{action}で%{asset} を利用できます",
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "OnRamper",
-    "coinbase": "Coinbase",
     "buy": "買う",
     "sell": "売る",
-    "asset": "アセット",
-    "selectAnAssetToBuy": "購入するアセットを選択してください",
-    "selectBody": "暗号通貨のリストから選択してください",
-    "selectAnAssetToSell": "売却するアセットを選択してください",
-    "fundsTo": "資金は次のアドレスに送金されます",
-    "fundsFrom": "資金は以下から送金されます",
-    "insufficientCryptoAmountToSell": "最低販売額は $%{amount} です",
-    "noKYC": "KYCなし",
-    "nonUS": "米国以外",
-    "buyWith": "支払い通貨",
-    "sellFor": "支払い通貨",
-    "availableProviders": "利用可能なプロバイダー",
-    "noProvidersAvailable": "利用可能なプロバイダーがありません",
-    "noProvidersBody": "そのアセットのプロバイダーはまだありません",
-    "notSupported": "%{asset} は %{wallet} でサポートされていません",
     "previewPurchase": "購入内容の確認\n",
     "previewSale": "売却プレビュー",
-    "onramperWalletVerification": "チェックアウトを承認するには、ウォレットの署名が必要です。トランザクションは送信されません。",
     "onramperWalletChanged": "ウォレットが変更されました。選択したウォレットでチェックアウトを再度開始してください。",
     "onramperWalletUnsupported": "Onramperのチェックアウトでは現在、メッセージ署名に対応したEVMウォレットが必要です。",
     "onramperWalletMismatch": "選択したウォレットで管理できる、チェックアウトの宛先を使用してください。",
-    "onramperCheckoutFailed": "Onramperのチェックアウトを承認できませんでした。ウォレットが接続されていることを確認し、もう一度お試しください。"
+    "onramperCheckoutFailed": "Onramperのチェックアウトを承認できませんでした。ウォレットが接続されていることを確認し、もう一度お試しください。",
+    "priceAndCheckoutOnProvider": "%{provider}で価格とチェックアウト"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",
@@ -1038,8 +1006,8 @@
       "smartContractWalletNotSupported": "スマートコントラクトウォレットはサポートされていません",
       "unsafeQuote": "この量は、このペアの推奨最小値 (%{recommendedMin} %{symbol}) を下回っています。これにより、取引が失敗したり、資金が損失したりする可能性があります。",
       "rateLimitExceeded": "レート制限を超えました。しばらくしてからもう一度お試しください",
-      "maxSlippageExceededWithExpectedSlippage": "シミュレーション中に、この取引の最大許容スリッページを超えました。 予想されるスリッページ: %{expectedSlippage}%。 より高いスリッページ許容値でもう一度お試しください。",
-      "executionRevertedWithExpectedSlippage": "実行中が中断されました。これは、スリップ許容度が不十分なことが原因である可能性があります。予想されるスリップ: %{expectedSlippage}%。より高いスリップ許容度で再試行してください。",
+      "maxSlippageExceededWithExpectedSlippage": "この取引における最大許容スリッページ値を超過しました。予想スリッページ値：%{expectedSlippage}%。より高い許容スリッページ値で再度お試しください。",
+      "executionRevertedWithExpectedSlippage": "実行中に処理が取り消されました。これは、スリッページ許容値が不十分なことが原因である可能性があります。予想スリッページ値：%{expectedSlippage}%。より高いスリッページ許容値で再度お試しください。",
       "slippageToleranceExceeded": "スリッページ許容値を超えました。",
       "underMinimumAmount": "この取引の資産の 1 つ以上が、この取引に必要な最小額を下回ってしまっています。",
       "consumedMoreFees": "この取引で発生した手数料が予想よりも高かったため、取引は元に戻りました。",
@@ -1118,6 +1086,9 @@
     "expiry": "有効期限",
     "noOpenOrders": "未約定の注文はありません",
     "noHistoricalOrders": "注文履歴はまだありません。",
+    "failedToFetchOrders": "指値注文の取得に失敗しました。",
+    "failedToFetchSomeOrders": "お客様の指値注文の一部が読み込まれませんでした。",
+    "failedToRefreshOrders": "指値注文を更新できませんでした。ステータスが古い可能性があります。",
     "limitPriceIsPercentLowerThanMarket": "指値は市場価格より %{percent}% 低いです",
     "highCowFeeImpact": "CoW手数料は売却額（%{cryptoImpact} %{sellAssetSymbol}）の%{percentage}%です。注文は執行されない可能性があります。",
     "awaitingOrderPlacement": "%{swapperName} での注文待ち",
@@ -1125,9 +1096,11 @@
     "awaitingAllowanceReset": "利用許可のリセット待ち",
     "orderPlacement": "%{swapperName} で注文する",
     "explanation": "%{assetSymbol} の価格が %{limitPrice} に達すると、指値注文により自動的に %{sellAmount} が売却され、少なくとも %{receiveAmount} を受け取ることが保証されます。",
-    "sellBuy": "売る → 買う",
-    "limitExecution": "制限/実行",
+    "orderHead": "注文",
+    "priceHead": "価格",
     "statusHead": "状態.",
+    "perAsset": "1%{symbol}あたり",
+    "limitPriceValue": "制限価格: %{price}",
     "expiryOption": {
       "oneHour": "1時間",
       "oneDay": "1日",
@@ -2293,7 +2266,9 @@
           "authInfo": "認証情報",
           "body": "本体",
           "comingSoon": "近日公開",
-          "contract": "コントラクト"
+          "contract": "コントラクト",
+          "domainChainMismatch": "このメッセージは、このdAppが接続されているネットワーク（チェーンID %{chainId}）とは異なるネットワーク宛てであるため、署名できません。",
+          "domainChainMissing": "このメッセージは特定のネットワークに紐づいていません。署名はどのチェーンでも有効です。"
         },
         "sendTransaction": {
           "advancedParameters": {
@@ -2310,6 +2285,14 @@
               "tooltip": "ガス制限とは、ユーザーが取引を行うために消費できるガスの最大量を指します。"
             }
           },
+          "likelyToFail": {
+            "title": "この取引は失敗する可能性が高い",
+            "description": "失敗した場合でも、ネットワーク料金は発生します。",
+            "reason": "理由: %{reason}",
+            "insufficientFunds": "理由：金額とネットワーク手数料を支払うのに十分な残高がありません。"
+          },
+          "gasEstimateUnavailable": "ガスの量を推定できません",
+          "setGasLimit": "詳細設定でガス使用量の上限を設定してください。",
           "recipientAddress": "受取人アドレス",
           "amount": "額",
           "amountSats": "%{amount}サツ",

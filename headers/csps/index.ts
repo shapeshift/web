@@ -63,7 +63,6 @@ import { csp as stonfi } from './defi/swappers/Stonfi'
 import { csp as sunio } from './defi/swappers/Sunio'
 import { csp as thor } from './defi/swappers/Thor'
 import { csp as discord } from './discord'
-import { csp as banxa } from './fiatRamps/banxa'
 import { csp as onRamper } from './fiatRamps/onRamper'
 import { csp as hypelab } from './hypelab'
 import { csp as interFont } from './InterFont'
@@ -154,7 +153,6 @@ export const csps = [
   coingecko,
   exchangeRates,
   onRamper,
-  banxa,
   foxy,
   idle,
   mtpelerin,

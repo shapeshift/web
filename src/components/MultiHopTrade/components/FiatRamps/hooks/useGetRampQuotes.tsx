@@ -50,31 +50,19 @@ export const useGetRampQuotes = ({
       supportedRamps?.map(fiatRamp => ({
         queryKey: [...queryKey, fiatRamp.id],
         queryFn: () => {
-          switch (fiatRamp.id) {
-            case 'OnRamper': {
-              if (!onramperCurrencies) throw new Error('Onramper currencies not found')
-              const crypto = findOnramperTokenIdByAssetId(assetId, onramperCurrencies)
-              if (!crypto) throw new Error('Asset not found')
+          const crypto = (() => {
+            if (fiatRamp.id !== 'OnRamper') return assetId
+            if (!onramperCurrencies) throw new Error('Onramper currencies not found')
+            const onramperCrypto = findOnramperTokenIdByAssetId(assetId, onramperCurrencies)
+            if (!onramperCrypto) throw new Error('Asset not found')
+            return onramperCrypto
+          })()
 
-              return fiatRamp.getQuotes({
-                fiatCurrency,
-                crypto,
-                amount,
-                direction,
-              })
-            }
-            default: {
-              return fiatRamp.getQuotes({
-                fiatCurrency,
-                crypto: assetId,
-                amount,
-                direction,
-              })
-            }
-          }
+          return fiatRamp.getQuotes({ fiatCurrency, crypto, amount: debouncedAmount, direction })
         },
         staleTime: FIAT_RAMP_QUOTE_REFRESH_INTERVAL_MS,
-        enabled: bnOrZero(debouncedAmount).gt(0),
+        enabled: amount === debouncedAmount && bnOrZero(debouncedAmount).gt(0),
+        retry: false,
         gcTime: FIAT_RAMP_QUOTE_REFRESH_INTERVAL_MS,
       })) ?? [],
     [

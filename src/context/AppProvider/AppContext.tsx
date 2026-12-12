@@ -25,7 +25,6 @@ import { useMixpanelPortfolioTracking } from '@/hooks/useMixpanelPortfolioTracki
 import { useModal } from '@/hooks/useModal/useModal'
 import { useRouteAssetId } from '@/hooks/useRouteAssetId/useRouteAssetId'
 import { useTransactionsSubscriber } from '@/hooks/useTransactionsSubscriber'
-import { useUser } from '@/hooks/useUser/useUser'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { walletSupportsChain } from '@/hooks/useWalletSupportsChain/useWalletSupportsChain'
 import { LIMIT_ORDER_ROUTE_ASSET_SPECIFIC, TRADE_ROUTE_ASSET_SPECIFIC } from '@/Routes/RoutesCommon'
@@ -103,9 +102,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   useNativeMultichainAutoOpen()
   // Handle Ledger device connection state and wallet disconnection
   useLedgerConnectionState()
-
-  // Initialize user system
-  useUser()
 
   const { isError: isAssetServiceError } = useAssetService()
 

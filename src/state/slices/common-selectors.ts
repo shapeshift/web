@@ -53,7 +53,7 @@ const UNHELD_RESULT_SLOTS = 5
 export const selectWalletId = portfolio.selectors.selectWalletId
 export const selectWalletName = portfolio.selectors.selectWalletName
 
-export const selectWalletEnabledAccountIds = createDeepEqualOutputSelector(
+const selectWalletEnabledAccountIds = createDeepEqualOutputSelector(
   selectWalletId,
   portfolio.selectors.selectEnabledAccountIds,
   (walletId, enabledAccountIds) => {

@@ -249,6 +249,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
     dispatch(tradeInput.actions.setSellAccountId(undefined))
     dispatch(tradeInput.actions.setBuyAccountId(undefined))
+    dispatch(tradeRampInput.actions.setSellAccountId(undefined))
+    dispatch(tradeRampInput.actions.setBuyAccountId(undefined))
   }, [dispatch, prevWalletId, walletId])
 
   const findByAssetIdPayload = useMemo(() => {

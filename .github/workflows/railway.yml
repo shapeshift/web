@@ -13,7 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
   RAILWAY_CLI_VERSION: 5.78.0
 
 jobs:
@@ -44,10 +43,11 @@ jobs:
       - name: Install Railway CLI and SDK
         run: |
           npm i -g @railway/cli@${{ env.RAILWAY_CLI_VERSION }}
-          npm i --prefix .railway --no-save --no-package-lock --no-audit --no-fund "railway@$(node -p "require('./package.json').devDependencies.railway")"
+          npm i --prefix .railway --no-save --no-package-lock --no-audit --no-fund --ignore-scripts "railway@$(node -p "require('./package.json').devDependencies.railway")"
 
       - name: Apply Railway Config
         env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
           RAILWAY_PROJECT_ID: ${{ matrix.project-id }}
         run: |
           case "${{ github.ref_name }}" in

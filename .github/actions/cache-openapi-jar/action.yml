@@ -1,0 +1,40 @@
+name: Cache OpenAPI generator jar
+description: Restore or download the openapi-generator-cli jar and verify it before it runs
+
+runs:
+  using: composite
+  steps:
+    # sha256 of openapi-generator-cli-<version>.jar; update both when bumping generator-cli.version in openapitools.json
+    - name: Pin OpenAPI generator jar
+      id: pin
+      shell: bash
+      run: |
+        version=6.1.0
+        sha256=3bcbff776072e4e5161307f837d34ab4713a13ed9edc20e4983c2321791ea037
+        configured=$(jq -r '."generator-cli".version' packages/unchained-client/openapitools.json)
+        if [ "$configured" != "$version" ]; then
+          echo "::error::openapitools.json uses generator-cli $configured but .github/actions/cache-openapi-jar pins $version; update the pinned version and sha256"
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+        echo "jar=$HOME/.openapitools/$version.jar" >> "$GITHUB_OUTPUT"
+
+    - name: Cache OpenAPI generator jar
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.openapitools
+        key: ${{ runner.os }}-openapitools-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.sha256 }}
+
+    - name: Download OpenAPI generator jar
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$(dirname '${{ steps.pin.outputs.jar }}')"
+        curl -fsSL --retry 5 --retry-all-errors -o '${{ steps.pin.outputs.jar }}' \
+          'https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/${{ steps.pin.outputs.version }}/openapi-generator-cli-${{ steps.pin.outputs.version }}.jar'
+
+    - name: Verify OpenAPI generator jar
+      shell: bash
+      run: echo '${{ steps.pin.outputs.sha256 }}  ${{ steps.pin.outputs.jar }}' | sha256sum --check --strict

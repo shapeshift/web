@@ -152,8 +152,8 @@ The public API, swap widget demo and affiliate dashboard run on [Railway](https:
 Preview changes locally before merging:
 
 ```bash
-railway config plan --project public-api --file .railway/public-api.ts --environment develop
-railway config plan --project swap-widget --file .railway/swap-widget.ts --environment develop
+RAILWAY_PROJECT_ID=7f67671e-c00d-4b8c-a29e-bfc3ccca8572 railway config plan --file .railway/public-api.ts --environment develop
+RAILWAY_PROJECT_ID=cfab7115-cc45-4e9f-9201-c9f8acb7f200 railway config plan --file .railway/swap-widget.ts --environment develop
 ```
 
 ## MixPanel

@@ -6,7 +6,6 @@ interface ImportMetaEnv {
   readonly VITE_FEATURE_CHATWOOT: string
   readonly VITE_FEATURE_MIXPANEL: string
   readonly VITE_PUBLIC_API_URL: string
-  readonly VITE_USER_SERVER_URL: string
 
   // Only present in *some* envs
   readonly VITE_MIXPANEL_TOKEN?: string

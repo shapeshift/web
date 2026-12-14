@@ -93,12 +93,9 @@
     "clear": "清除",
     "copy": "复制",
     "copied": "复制到剪贴板。",
-    "copyFailed": "无法复制到剪贴板",
-    "copyFailedDescription": "请手动复制",
     "settings": "设置",
     "joinDiscord": "加入 Discord",
     "legalDated": "日期：2022 年 1 月",
-    "verify": "验证",
     "skip": "跳过",
     "generalError": "发生了错误",
     "showDetails": "显示详情",
@@ -112,6 +109,8 @@
     "search": "搜索",
     "searchAsset": "搜索资产",
     "searchNameOrAddress": "按名称或地址搜索",
+    "assetSearch": "资产搜索",
+    "nameSymbolOrAddress": "名称、符号或地址",
     "enterAmount": "输入数量",
     "enterAddress": "输入地址",
     "pageNotFound": "找不到你要查找的页面",
@@ -457,15 +456,6 @@
       "retry": "重试"
     }
   },
-  "rampPage": {
-    "buyTitle": "<span>在几秒钟内</span>购买加密货币",
-    "sellTitle": "<span>在几秒钟内</span>出售加密货币",
-    "buyBody": "使用信用卡、借记卡或银行账户购买比特币、以太币、USDT、USDC 或其他热门加密货币，无需 KYC。",
-    "sellBody": "使用信用卡、借记卡或银行账户出售比特币、以太币、USDT、USDC 或其他热门加密货币，无需 KYC。",
-    "disclaimer": "*您可以直接使用加密货币换取现金并存入银行账户。",
-    "ctaTitle": "您还可以使用各种主流钱包，通过 ShapeShift 进行交易，赚取收益并<span>在 %{chainCount} 条链上追踪您的加密货币资产</span>",
-    "availableAssets": "可用资产"
-  },
   "updateToast": {
     "body": "App 有可用的更新！",
     "cta": "重新加载应用程序",
@@ -492,7 +482,6 @@
       "allocation": "分配",
       "marketCap": "市值",
       "volume": "交易量",
-      "sparkLine": "迷你图",
       "myCrypto": "我的加密货币",
       "empty": {
         "title": "每段旅程都始于第一步",
@@ -502,36 +491,15 @@
     }
   },
   "fiatRamps": {
-    "title": "购买或出售加密货币",
-    "titleMessage": "你可以使用以下方法%{action} %{asset}：",
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "OnRamper",
-    "coinbase": "Coinbase",
     "buy": "购买",
     "sell": "出售",
-    "asset": "资产",
-    "selectAnAssetToBuy": "选择一种要购买的资产",
-    "selectBody": "从不断增长的加密货币列表中进行选择。",
-    "selectAnAssetToSell": "选择一种要出售的资产",
-    "fundsTo": "资金将发送至",
-    "fundsFrom": "资金将从以下帐户发送",
-    "insufficientCryptoAmountToSell": "最低售卖的数量为 $%{amount}",
-    "noKYC": "无需 KYC 认证",
-    "nonUS": "禁止美国",
-    "buyWith": "购买使用",
-    "sellFor": "卖出变成",
-    "availableProviders": "可用的提供商",
-    "noProvidersAvailable": "没有可用的提供商",
-    "noProvidersBody": "看起来我们还没有该资产的任何提供商。",
-    "notSupported": "%{asset} 不被 %{wallet}  支持 ",
     "previewPurchase": "预览购买",
     "previewSale": "预览出售",
-    "onramperWalletVerification": "需要通过钱包签名授权结账。此操作不会发送任何交易。",
     "onramperWalletChanged": "您的钱包已切换，请使用当前选中的钱包重新开始结账。",
     "onramperWalletUnsupported": "Onramper 结账目前需要使用支持消息签名的 EVM 钱包。",
     "onramperWalletMismatch": "请使用由当前选定的钱包控制的目标地址。",
-    "onramperCheckoutFailed": "Onramper 结账授权失败。请检查钱包是否已连接，然后重试。"
+    "onramperCheckoutFailed": "Onramper 结账授权失败。请检查钱包是否已连接，然后重试。",
+    "priceAndCheckoutOnProvider": "%{provider} 的价格和结账信息"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",
@@ -1038,8 +1006,8 @@
       "smartContractWalletNotSupported": "不支持智能合约钱包",
       "unsafeQuote": "此金额低于该交易对的建议最小值 (%{recommendedMin} %{symbol})。这可能会导致你的交易失败或资金损失。",
       "rateLimitExceeded": "超出费率限制，请稍后重试",
-      "maxSlippageExceededWithExpectedSlippage": "此交易在模拟过程中超出了滑点容差。预计滑点：%{expectedSlippage}%。请使用更高的滑点容差重试。",
-      "executionRevertedWithExpectedSlippage": "在执行时发生回滚。这可能是由于滑点容差不足。预计滑点：%{expectedSlippage}%。请使用更高的滑点容差重试。",
+      "maxSlippageExceededWithExpectedSlippage": "此交易超出了允许的最大滑点容差。预计滑点：%{expectedSlippage}%。请提高滑点容差后重试。",
+      "executionRevertedWithExpectedSlippage": "交易执行过程中发生回滚。这可能是由于滑点容差不足导致的。预计滑点：%{expectedSlippage}%。请提高滑点容差后重试。",
       "slippageToleranceExceeded": "超出滑点容差",
       "underMinimumAmount": "此交易中的一种或多种资产低于最低要求数量。",
       "consumedMoreFees": "由于费用消耗高于预期，此交易已回滚。",
@@ -1118,6 +1086,9 @@
     "expiry": "到期",
     "noOpenOrders": "尚无未结订单。",
     "noHistoricalOrders": "尚无历史订单。",
+    "failedToFetchOrders": "无法获取您的限价订单。",
+    "failedToFetchSomeOrders": "您的某些限价订单无法加载。",
+    "failedToRefreshOrders": "无法刷新您的限价订单，订单状态可能过时。",
     "limitPriceIsPercentLowerThanMarket": "限价低于市价 %{percent}%",
     "highCowFeeImpact": "CoW 费用为您出售数量 (%{cryptoImpact} %{sellAssetSymbol}) 的 %{percentage}% 。您的订单可能无法执行。",
     "awaitingOrderPlacement": "在 %{swapperName} 上提交订单中",
@@ -1125,9 +1096,11 @@
     "awaitingAllowanceReset": "额度重置中",
     "orderPlacement": "在 %{swapperName} 上下订单",
     "explanation": "当 %{assetSymbol} 的价格达到 %{limitPrice}，您的限价订单将自动出售 %{sellAmount}，确保您至少收到 %{receiveAmount}。",
-    "sellBuy": "出售 → 购买",
-    "limitExecution": "限价/执行",
+    "orderHead": "订单",
+    "priceHead": "价格",
     "statusHead": "状态",
+    "perAsset": "每 %{symbol}",
+    "limitPriceValue": "限价：%{price}",
     "expiryOption": {
       "oneHour": "1小时",
       "oneDay": "1天",
@@ -2293,7 +2266,9 @@
           "authInfo": "授权信息",
           "body": "主体",
           "comingSoon": "即将推出",
-          "contract": "合约"
+          "contract": "合约",
+          "domainChainMismatch": "此消息所属的网络（链 ID %{chainId}）与当前 dApp 连接的网络不同，因此无法进行签名。",
+          "domainChainMissing": "此消息未绑定特定网络，该签名可能在任何区块链上有效。"
         },
         "sendTransaction": {
           "advancedParameters": {
@@ -2310,6 +2285,14 @@
               "tooltip": "gas 上限是指用户进行交易时最多可以花费的 gas。"
             }
           },
+          "likelyToFail": {
+            "title": "此交易可能会失败",
+            "description": "如果失败，您仍需支付网络费用。",
+            "reason": "原因：%{reason}",
+            "insufficientFunds": "原因：余额不足以支付交易数量和网络费用。"
+          },
+          "gasEstimateUnavailable": "无法预计 gas",
+          "setGasLimit": "请在高级参数中设置 gas 限制",
           "recipientAddress": "接收者地址",
           "amount": "数量",
           "amountSats": "%{amount} 聪",

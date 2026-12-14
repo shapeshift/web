@@ -197,13 +197,6 @@ body,
   line-height: 1.5;
 }
 
-.demo-partner-code-help {
-  margin-top: 8px;
-  color: var(--demo-text-secondary);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 .demo-partner-code-link {
   display: inline-block;
   margin-top: 8px;
@@ -406,6 +399,11 @@ body,
   color: var(--demo-text);
   font-size: 13px;
   font-family: monospace;
+}
+
+.demo-color-text--empty {
+  border-color: color-mix(in srgb, var(--demo-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--demo-accent) 8%, var(--demo-bg));
 }
 
 .demo-color-text:focus {

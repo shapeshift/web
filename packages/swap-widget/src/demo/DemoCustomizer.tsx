@@ -261,17 +261,12 @@ ${formatColors(lightColors, 'light')}
         <input
           type='text'
           id='demo-partner-code'
-          aria-describedby='demo-partner-code-help'
-          spellCheck={false}
           value={partnerCode}
           onChange={e => setPartnerCode(e.target.value)}
           placeholder='e.g. mypartnercode'
-          className='demo-color-text'
+          className={`demo-color-text${partnerCode.trim() ? '' : ' demo-color-text--empty'}`}
           style={{ width: '100%' }}
         />
-        <p id='demo-partner-code-help' className='demo-partner-code-help'>
-          Use the code from your affiliate dashboard to track fees on swaps through this widget.
-        </p>
         <a
           className='demo-partner-code-link'
           href={AFFILIATE_DASHBOARD_URL}

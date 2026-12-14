@@ -55,11 +55,5 @@ export const ConfigBar = ({ config }: ConfigBarProps): React.JSX.Element => (
         {config.isActive ? 'Active' : 'Inactive'}
       </Value>
     </HStack>
-    {config.partnerCode && (
-      <Text w='full' fontSize='sm' color='fg.default'>
-        On desktop, enter this code under Customize in the widget demo to track affiliate fees. When
-        embedding the widget, pass it as the <Text as='code'>partnerCode</Text> prop.
-      </Text>
-    )}
   </Flex>
 )

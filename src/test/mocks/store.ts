@@ -184,7 +184,6 @@ export const mockStore: ReduxState = {
       PanoraSwap: false,
       QuickBuy: false,
       LedgerReadOnly: false,
-      WebServices: false,
       AddressBook: false,
       AppRating: false,
       YieldXyz: false,

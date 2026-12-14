@@ -93,12 +93,9 @@
     "clear": "Vider",
     "copy": "Copier",
     "copied": "Copié dans le presse-papiers.",
-    "copyFailed": "Échec de la copie vers le presse-papiers",
-    "copyFailedDescription": "Veuillez copier manuellement",
     "settings": "Paramètres",
     "joinDiscord": "Rejoindre Discord",
     "legalDated": "Daté : Janvier 2022",
-    "verify": "Vérifier",
     "skip": "Passer",
     "generalError": "Une erreur s'est produite",
     "showDetails": "Afficher les détails",
@@ -112,6 +109,8 @@
     "search": "Rehercher",
     "searchAsset": "Rechercher un actif",
     "searchNameOrAddress": "Rechercher par nom ou adresse",
+    "assetSearch": "Recherche d'actifs",
+    "nameSymbolOrAddress": "Nom, symbole ou adresse",
     "enterAmount": "Entrez le montant",
     "enterAddress": "Entrez une adresse",
     "pageNotFound": "La page que vous recherchez est introuvable",
@@ -123,8 +122,8 @@
     "buySell": "Acheter/Vendre",
     "all": "Tout",
     "seeMore": "Voir plus",
-    "slippage": "Glissement/Slippage",
-    "feesPlusSlippage": "Frais + Glissement/Slippage",
+    "slippage": "Slippage",
+    "feesPlusSlippage": "Frais + Slippage",
     "gasFee": "Frais de carburant",
     "approvalFee": "Frais d'autorisation",
     "allowanceResetFee": "Frais de réinitialisation d'allocation",
@@ -457,15 +456,6 @@
       "retry": "Réessayer"
     }
   },
-  "rampPage": {
-    "buyTitle": "Achetez des cryptos <span>en quelques secondes</span>",
-    "sellTitle": "Vendez des cryptos <span>en quelques secondes</span>",
-    "buyBody": "Utilisez une carte de crédit, une carte de débit ou un compte bancaire. Achetez du Bitcoin, de l'Ethereum, de l'USDT, de l'USDC ou d'autres cryptomonnaies populaires. Prestataires sans KYC disponibles.",
-    "sellBody": "Utilisez une carte de crédit, une carte de débit ou un compte bancaire. Vendez du Bitcoin, de l'Ethereum, de l'USDT, de l'USDC ou d'autres cryptomonnaies populaires. Prestataires sans KYC disponibles.",
-    "disclaimer": "*Vous pouvez également vendre des cryptos directement contre de l'argent sur votre compte bancaire.",
-    "ctaTitle": "Vous pouvez également utiliser ShapeShift avec tous les principaux porte-monnaie pour échanger, gagner des rendements et <span>suivre vos cryptos sur %{chainCount} chaînes</span>",
-    "availableAssets": "Actifs disponibles"
-  },
   "updateToast": {
     "body": "Une mise à jour de l'app est disponible !",
     "cta": "Rafraîchir l'app",
@@ -492,7 +482,6 @@
       "allocation": "Répartition",
       "marketCap": "Capitalisation du marché",
       "volume": "Volume",
-      "sparkLine": "Sparkline",
       "myCrypto": "Mes Cryptos",
       "empty": {
         "title": "Chaque voyage commence par un premier pas",
@@ -502,36 +491,15 @@
     }
   },
   "fiatRamps": {
-    "title": "Acheter ou Vendre des cryptos",
-    "titleMessage": "Vous pouvez %{action} des %{asset} en utilisant :",
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "OnRamper",
-    "coinbase": "Coinbase",
     "buy": "Acheter",
     "sell": "Vendre",
-    "asset": "Actif",
-    "selectAnAssetToBuy": "Sélectionner un actif à acheter",
-    "selectBody": "Choisissez parmi une liste croissante de cryptomonnaies.",
-    "selectAnAssetToSell": "Sélectionner un actif à vendre",
-    "fundsTo": "Les fonds seront envoyés à",
-    "fundsFrom": "Les fonds seront envoyés depuis",
-    "insufficientCryptoAmountToSell": "Le montant minimum à vendre est de $%{amount}",
-    "noKYC": "Sans KYC",
-    "nonUS": "Hors USA",
-    "buyWith": "Acheter avec des",
-    "sellFor": "Vendre contre des",
-    "availableProviders": "Fournisseurs disponibles",
-    "noProvidersAvailable": "Aucun fournisseur disponible",
-    "noProvidersBody": "Il semble que nous n'ayons pas encore de fournisseur pour cet actif.",
-    "notSupported": "%{asset} n'est pas pris en charge par %{wallet}",
     "previewPurchase": "Prévisualiser l'achat",
     "previewSale": "Prévisualiser la vente",
-    "onramperWalletVerification": "Une signature du porte-monnaie est requise pour autoriser le paiement. Elle n'entraîne pas l'envoi d'une transaction.",
     "onramperWalletChanged": "Votre porte-monnaie a changé. Veuillez recommencer la procédure de paiement avec le porte-monnaie sélectionné.",
     "onramperWalletUnsupported": "La procédure de paiement Onramper nécessite actuellement un porte-monnaie EVM prenant en charge la signature de messages.",
     "onramperWalletMismatch": "Utilisez une destination de paiement contrôlée par votre porte-monnaie sélectionné.",
-    "onramperCheckoutFailed": "Le paiement de Onramper n'a pas pu être autorisé. Veuillez vérifier que votre porte-monnaie est connecté et réessayer."
+    "onramperCheckoutFailed": "Le paiement de Onramper n'a pas pu être autorisé. Veuillez vérifier que votre porte-monnaie est connecté et réessayer.",
+    "priceAndCheckoutOnProvider": "Prix ​​et paiement sur %{provider}"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",
@@ -914,11 +882,11 @@
     "priceImpact": "Incidence sur le prix",
     "tradeSettings": "Paramètres d'échange",
     "slippage": {
-      "maxSlippage": "Glissement/Slippage max.",
+      "maxSlippage": "Slippage max.",
       "auto": "Auto",
       "custom": "Personnalisé",
-      "warning": "Des tolérances de glissement/slippage élevées peuvent entraîner des transactions défavorables.",
-      "lowSlippage": "Un glissement/slippage inférieur à 0,05 % peut faire échouer la transaction."
+      "warning": "Des tolérances de slippage élevées peuvent entraîner des transactions défavorables.",
+      "lowSlippage": "Un slippage inférieur à 0,05 % peut faire échouer la transaction."
     },
     "quoteDisplay": {
       "title": "Affichage des devis",
@@ -1038,9 +1006,9 @@
       "smartContractWalletNotSupported": "Porte-monnaie pour contrats intelligents non pris en charge",
       "unsafeQuote": "Ce montant est inférieur au minimum recommandé pour cette paire (%{recommendedMin} %{symbol}). Cela pourrait entraîner l'échec de votre transaction ou une perte de fonds.",
       "rateLimitExceeded": "Limite de tentatives dépassée, réessayer plus tard",
-      "maxSlippageExceededWithExpectedSlippage": "La tolérance de glissement/slippage maximale autorisée pour cette transaction a été dépassée durant la simulation. Glissement attendu : %{expectedSlippage}%. Réessayez avec une tolérance de glissement plus élevée.",
-      "executionRevertedWithExpectedSlippage": "L'exécution a été annulée durant l'exécution. Cela peut être dû à une tolérance de glissement/slippage insuffisante. Glissement attendu : %{expectedSlippage}%. Réessayez avec une tolérance de glissement plus élevée.",
-      "slippageToleranceExceeded": "Tolérance de glissement/slippage dépassée.",
+      "maxSlippageExceededWithExpectedSlippage": "Le tolérance maximale de slippage autorisée pour cette transaction a été dépassé. Slippage attendu : %{expectedSlippage}%. Veuillez réessayer avec un seuil de tolérance au slippage plus élevé.",
+      "executionRevertedWithExpectedSlippage": "L'exécution a été annulée. Cela peut être dû à une tolérance au slippage insuffisante. Slippage attendu : %{expectedSlippage}%. Veuillez réessayer avec une tolérance au slippage plus élevée.",
+      "slippageToleranceExceeded": "Tolérance de slippage dépassée.",
       "underMinimumAmount": "Un ou plusieurs des actifs de cet échange sont inférieurs au montant minimum requis pour cet échange.",
       "consumedMoreFees": "La transaction a été annulée car les frais consommés par cette transaction étaient plus élevés que prévu.",
       "swapperTimeout": "La requête a expiré."
@@ -1073,9 +1041,9 @@
     "resetTitle": "Réinitialisation d'allocation de jetons",
     "fiatAmountOnChain": "%{amountFiatFormatted} sur %{chainName}",
     "quote": {
-      "cantSetSlippage": "Nous ne parvenons pas à définir un glissement/slippage personnalisé (%{userSlippageFormatted}) pour %{swapperName}",
+      "cantSetSlippage": "Nous ne parvenons pas à définir un slippage personnalisé (%{userSlippageFormatted}) pour %{swapperName}",
       "gas": "Le carburant pour compléter la transaction avec cet échange.",
-      "slippage": "C'est le glissement/slippage de ce devis.",
+      "slippage": "C'est le slippage de ce devis.",
       "timeEstimate": "Il s'agit du temps estimé nécessaire pour que cet échange se termine."
     },
     "awaitingPermit2Approval": "En attente de transfert de jetons",
@@ -1104,7 +1072,7 @@
       "cancelOrder": "Annuler l'ordre à cours limité",
       "requestCancellation": "Oui, demander l'annulation",
       "areYouSureYouWantToCancelOrder": "Êtes-vous sûr de vouloir annuler cet ordre ?",
-      "cancellationFailed": "Impossible d'annuler l'ordre"
+      "cancellationFailed": "Échec lors de l'annulation de l'ordre"
     },
     "viewOrder": "Voir l'ordre",
     "viewOnChain": "Voir la transaction sur la chaîne",
@@ -1118,6 +1086,9 @@
     "expiry": "Expiration",
     "noOpenOrders": "Aucun ordre ouvert pour le moment.",
     "noHistoricalOrders": "Aucun ordre dans l'historique pour le moment.",
+    "failedToFetchOrders": "Échec lors de la récupération de vos ordres à cours limité.",
+    "failedToFetchSomeOrders": "Certains de vos ordres à cours limité n'ont pas pu être chargés.",
+    "failedToRefreshOrders": "Impossible de mettre à jour vos ordres à cours limité. Les statuts sont peut-être obsolètes.",
     "limitPriceIsPercentLowerThanMarket": "Le prix limite est %{percent}% inférieur au prix du marché",
     "highCowFeeImpact": "Les frais CoW s'élèvent à %{percentage}% du montant de votre vente (%{cryptoImpact} %{sellAssetSymbol}). Votre ordre pourrait ne pas être exécuté.",
     "awaitingOrderPlacement": "En attente du placement de l'ordre sur %{swapperName}",
@@ -1125,9 +1096,11 @@
     "awaitingAllowanceReset": "En attente de réinitialisation de l'allocation",
     "orderPlacement": "Placer l'ordre sur %{swapperName}",
     "explanation": "Lorsque le prix en %{assetSymbol} atteint %{limitPrice}, votre ordre limite vendra %{sellAmount}, vous assurant ainsi de recevoir au moins %{receiveAmount}.",
-    "sellBuy": "Vendre → Acheter",
-    "limitExecution": "Limite/Exécution",
+    "orderHead": "Ordres",
+    "priceHead": "Prix",
     "statusHead": "Statut",
+    "perAsset": "par %{symbol}",
+    "limitPriceValue": "Prix ​​limite : %{price}",
     "expiryOption": {
       "oneHour": "1 heure",
       "oneDay": "1 jour",
@@ -1447,7 +1420,7 @@
       "amountToWithdraw": "Montant à retirer",
       "withdrawFrom": "Retirer de %{opportunity}",
       "unstakeYour": "Retirer vos %{opportunity}",
-      "slippageSettings": "Paramètres de glissement (slippage)",
+      "slippageSettings": "Paramètres de slippage",
       "withdrawType": "Type de retrait",
       "instant": "Instantané",
       "delayed": "7 à 14 jours",
@@ -2293,7 +2266,9 @@
           "authInfo": "Info auth",
           "body": "Corps",
           "comingSoon": "Bientôt disponible",
-          "contract": "Contrat"
+          "contract": "Contrat",
+          "domainChainMismatch": "Ce message est destiné à un réseau différent (ID de chaîne : %{chainId}) de celui auquel cette dApp est connectée, il ne peut donc pas être signé.",
+          "domainChainMissing": "Ce message n'est pas lié à un réseau. La signature peut être valide sur n'importe quelle chaîne."
         },
         "sendTransaction": {
           "advancedParameters": {
@@ -2310,6 +2285,14 @@
               "tooltip": "La limite de carburant fait référence au montant maximal de carburant qu'un utilisateur peut consommer pour effectuer une transaction."
             }
           },
+          "likelyToFail": {
+            "title": "Cette transaction risque d'échouer",
+            "description": "En cas d'échec, vous devrez quand même payer les frais de réseau.",
+            "reason": "Raison : %{reason}",
+            "insufficientFunds": "Raison : solde insuffisant pour couvrir le montant et les frais de réseau."
+          },
+          "gasEstimateUnavailable": "Impossible d'estimer le carburant",
+          "setGasLimit": "Définissez une limite de carburant dans les Paramètres Avancés.",
           "recipientAddress": "Adresse de destinataire",
           "amount": "Montant",
           "amountSats": "%{amount} sats",
@@ -2883,8 +2866,8 @@
   "warningAcknowledgement": {
     "understand": "Je comprends",
     "attention": "Attention !",
-    "highSlippageDeposit": "Ce dépôt présente un glissement/slippage élevé (%{slippagePercentage}%). Procédez avec prudence.",
-    "highSlippageBorrow": "Cet emprunt présente un glissement/slippage élevé (%{slippagePercentage}%). Procédez avec prudence.",
+    "highSlippageDeposit": "Ce dépôt présente un slippage élevé (%{slippagePercentage}%). Procédez avec prudence.",
+    "highSlippageBorrow": "Cet emprunt présente un slippage élevé (%{slippagePercentage}%). Procédez avec prudence.",
     "highSlippageTrade": "Cet échange est influencé par les mouvements de cours (%{slippagePercentage}%). Procédez avec prudence.",
     "unsafeTrade": "Cet échange peut être risqué ou inférieur à la taille minimale recommandée, procédez avec prudence.",
     "customToken": "N'importe qui peut créer des jetons, y compris des imposteurs, il faut donc faire preuve de prudence. Certains jetons peuvent ne pas fonctionner avec ShapeShift. En important ce jeton, vous en acceptez les risques. Ce jeton n'est pas échangé sur les principales bourses américaines ni fréquemment échangé sur ShapeShift. Faites toujours des recherches avant de faire des échanges."

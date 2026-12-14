@@ -147,7 +147,7 @@ See [RELEASE.md](RELEASE.md) for the full flow, including which merge method to 
 
 ## Railway Deployment
 
-The public API, swap widget demo and affiliate dashboard run on [Railway](https://railway.com/) in two projects: `public-api` (the `public-api` service) and `swap-widget` (the `swap-widget` and `affiliate-dashboard` services). In both, `develop` deploys to the `develop` environment, `release` to `release` and `main` to `production`. Each project is declared in its own file under [`.railway/`](.railway), and the `Railway Config` workflow runs `railway config apply` for both on every push to those branches. Service variables, custom domains and private networking are managed in the Railway dashboard, not in `.railway/`.
+The public API, swap widget demo and affiliate dashboard run on [Railway](https://railway.com/) in two projects: `public-api` (the `public-api` service) and `swap-widget` (the `swap-widget` and `affiliate-dashboard` services). In both, `develop` deploys to the `develop` environment, `release` to `release` and `main` to `production`. Each project is declared in its own file under [`.railway/`](.railway), and the `Railway Config` workflow runs `railway config apply` for both on every push to those branches. Service variables, custom domains and private networking are managed in the Railway dashboard, not in `.railway/`. Railpack serves `swap-widget` and `affiliate-dashboard` as static SPAs, so each needs `RAILPACK_SPA_OUTPUT_DIR` set to its `packages/<name>/dist` in every environment.
 
 Preview changes locally before merging:
 

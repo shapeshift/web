@@ -29,7 +29,7 @@ export default defineRailway(ctx => {
       ],
     },
     deploy: {
-      startCommand: 'pnpm --filter @shapeshiftoss/swap-widget preview',
+      healthcheckPath: '/',
       restartPolicyType: 'ALWAYS',
     },
     replicas,
@@ -52,7 +52,7 @@ export default defineRailway(ctx => {
       ],
     },
     deploy: {
-      startCommand: 'pnpm --filter @shapeshiftoss/affiliate-dashboard start',
+      healthcheckPath: '/',
       restartPolicyType: 'ALWAYS',
     },
     replicas,

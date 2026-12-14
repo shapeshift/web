@@ -28,11 +28,16 @@ export default defineRailway(ctx => {
         'packages/unchained-client/**',
         'packages/chain-adapters/**',
         'packages/contracts/**',
-        'packages/errors/**',
         'packages/hdwallet-core/**',
         'packages/hdwallet-ledger/**',
         'public/generated/generatedAssetData.json',
-        'pnpm-lock.yaml',
+        // root files need a leading slash: gitignore-style patterns without one match at any depth
+        '/package.json',
+        '/pnpm-lock.yaml',
+        '/pnpm-workspace.yaml',
+        '/patches/**',
+        '/tsconfig.json',
+        '/tsconfig.packages.json',
       ],
     },
     deploy: {

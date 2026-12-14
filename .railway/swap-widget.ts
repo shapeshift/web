@@ -1,5 +1,16 @@
 import { defineRailway, github, project, service } from 'railway/iac'
 
+// root files need a leading slash: gitignore-style patterns without one match at any depth
+const workspaceBuildFiles = [
+  '/package.json',
+  '/pnpm-lock.yaml',
+  '/pnpm-workspace.yaml',
+  '/patches/**',
+  '/tsconfig.json',
+  '/tsconfig.packages.json',
+  '/.nvmrc',
+]
+
 const branchByEnvironment: Record<string, string> = {
   production: 'main',
   release: 'release',
@@ -33,7 +44,7 @@ export default defineRailway(ctx => {
         'packages/caip/**',
         'packages/types/**',
         'packages/utils/**',
-        'pnpm-lock.yaml',
+        ...workspaceBuildFiles,
       ],
     },
     deploy: {
@@ -54,8 +65,9 @@ export default defineRailway(ctx => {
       watchPatterns: [
         'packages/affiliate-dashboard/**',
         'packages/address-validation/**',
+        'packages/caip/**',
         'packages/types/**',
-        'pnpm-lock.yaml',
+        ...workspaceBuildFiles,
       ],
     },
     deploy: {

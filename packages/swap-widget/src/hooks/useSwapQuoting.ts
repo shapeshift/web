@@ -5,6 +5,7 @@ import { useSwapWallet } from '../contexts/SwapWalletContext'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { TradeRate } from '../types'
 import { getActiveRate, pickDepositRate } from '../utils/depositFlow'
+import { toSlippageDecimal } from '../utils/slippage'
 
 type BalanceData =
   | {
@@ -57,13 +58,11 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
           }
         }
 
-        const parsedSlippage = parseFloat(context.slippage)
-        if (isNaN(parsedSlippage) || parsedSlippage < 0) {
+        const slippageDecimal = toSlippageDecimal(context.slippage)
+        if (slippageDecimal === undefined) {
           actorRef.send({ type: 'QUOTE_ERROR', error: 'Check your slippage setting' })
           return
         }
-
-        const slippageDecimal = (parsedSlippage / 100).toString()
 
         const amountBaseUnit = isExactOutput
           ? context.buyAmountBaseUnit

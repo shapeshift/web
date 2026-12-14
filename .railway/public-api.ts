@@ -1,20 +1,10 @@
-import { defineRailway, github, project, service } from 'railway/iac'
+import { defineRailway, project, service } from 'railway/iac'
 
-const branchByEnvironment: Record<string, string> = {
-  production: 'main',
-  release: 'release',
-  develop: 'develop',
-}
+import { webSource, workspaceBuildFiles } from './web.ts'
 
 export default defineRailway(ctx => {
-  const environment = ctx.environment ?? ''
-
-  const branch = branchByEnvironment[environment]
-  if (!branch)
-    throw new Error(`No public-api deploy branch for Railway environment "${environment}"`)
-
   const publicApi = service('public-api', {
-    source: github('shapeshift/web', { branch, checkSuites: true }),
+    source: webSource(ctx, 'public-api'),
     build: {
       builder: 'DOCKERFILE',
       dockerfilePath: 'packages/public-api/Dockerfile',
@@ -31,13 +21,7 @@ export default defineRailway(ctx => {
         'packages/hdwallet-core/**',
         'packages/hdwallet-ledger/**',
         'public/generated/generatedAssetData.json',
-        // root files need a leading slash: gitignore-style patterns without one match at any depth
-        '/package.json',
-        '/pnpm-lock.yaml',
-        '/pnpm-workspace.yaml',
-        '/patches/**',
-        '/tsconfig.json',
-        '/tsconfig.packages.json',
+        ...workspaceBuildFiles,
       ],
     },
     deploy: {

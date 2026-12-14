@@ -1,30 +1,11 @@
-import { defineRailway, github, project, service } from 'railway/iac'
+import { defineRailway, project, service } from 'railway/iac'
 
-// root files need a leading slash: gitignore-style patterns without one match at any depth
-const workspaceBuildFiles = [
-  '/package.json',
-  '/pnpm-lock.yaml',
-  '/pnpm-workspace.yaml',
-  '/patches/**',
-  '/tsconfig.json',
-  '/tsconfig.packages.json',
-  '/.nvmrc',
-]
+import { webSource, workspaceBuildFiles } from './web.ts'
 
-const branchByEnvironment: Record<string, string> = {
-  production: 'main',
-  release: 'release',
-  develop: 'develop',
-}
+const railpackBuildFiles = [...workspaceBuildFiles, '/.nvmrc']
 
 export default defineRailway(ctx => {
-  const environment = ctx.environment ?? ''
-
-  const branch = branchByEnvironment[environment]
-  if (!branch)
-    throw new Error(`No swap-widget deploy branch for Railway environment "${environment}"`)
-
-  const source = github('shapeshift/web', { branch, checkSuites: true })
+  const source = webSource(ctx, 'swap-widget')
   const replicas = { 'us-west2': 1 }
 
   const swapWidget = service('swap-widget', {
@@ -44,7 +25,7 @@ export default defineRailway(ctx => {
         'packages/caip/**',
         'packages/types/**',
         'packages/utils/**',
-        ...workspaceBuildFiles,
+        ...railpackBuildFiles,
       ],
     },
     deploy: {
@@ -67,7 +48,7 @@ export default defineRailway(ctx => {
         'packages/address-validation/**',
         'packages/caip/**',
         'packages/types/**',
-        ...workspaceBuildFiles,
+        ...railpackBuildFiles,
       ],
     },
     deploy: {

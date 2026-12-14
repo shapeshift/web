@@ -77,6 +77,9 @@ jobs:
           restore-keys: ${{ runner.os }}-node-modules-
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+      - name: Cache OpenAPI generator jar
+        uses: ./.github/actions/cache-openapi-jar
+
       - name: Build Web
         run: MODE=${{ env.BUILD_MODE }} DEPLOY=true VITE_VERSION=${{ env.version }} VITE_COMMIT_HASH=${{ env.COMMIT_SHORT_HASH }} pnpm run build:web
       # a poor mans extension of cloudflare/pages-action@1 https://github.com/cloudflare/pages-action/blob/main/src/index.ts

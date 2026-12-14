@@ -495,10 +495,7 @@
     "sell": "Sell",
     "previewPurchase": "Preview Purchase",
     "previewSale": "Preview Sale",
-    "onramperWalletChanged": "Your wallet changed. Start checkout again with the selected wallet.",
-    "onramperWalletUnsupported": "Onramper checkout currently requires an EVM wallet that supports message signing.",
-    "onramperWalletMismatch": "Use a checkout destination controlled by your selected wallet.",
-    "onramperCheckoutFailed": "Onramper checkout could not be authorized. Check that your wallet is connected and try again.",
+    "onramperCheckoutFailed": "Couldn't open Onramper checkout. Please try again.",
     "priceAndCheckoutOnProvider": "Price and checkout on %{provider}"
   },
   "connectWalletPage": {

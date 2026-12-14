@@ -93,12 +93,9 @@
     "clear": "Borrar",
     "copy": "Copiar",
     "copied": "Copiado al portapapeles.",
-    "copyFailed": "Error al copiar al portapapeles",
-    "copyFailedDescription": "Por Favor copiar manualmente",
     "settings": "Ajustes",
     "joinDiscord": "Únete a Discord",
     "legalDated": "Fecha: enero de 2022",
-    "verify": "Verificar",
     "skip": "Saltar",
     "generalError": "Se ha producido un error",
     "showDetails": "Mostrar detalles",
@@ -112,6 +109,8 @@
     "search": "Búsqueda",
     "searchAsset": "Buscar activo",
     "searchNameOrAddress": "Buscar por nombre o dirección",
+    "assetSearch": "Búsqueda de activos",
+    "nameSymbolOrAddress": "Nombre, símbolo o dirección",
     "enterAmount": "Ingrese la cantidad",
     "enterAddress": "Ingrese Dirección",
     "pageNotFound": "La página que buscas no se encuentra",
@@ -457,15 +456,6 @@
       "retry": "Volver a Intentar"
     }
   },
-  "rampPage": {
-    "buyTitle": "Compra Cripto <span>en Segundos</span>",
-    "sellTitle": "Vende Cripto <span>en Segundos</span>",
-    "buyBody": "Usa una tarjeta de crédito, débito o cuenta bancaria. Compra Bitcoin, Ethereum, USDT, USDC u otras cripto importantes. Ofrecemos proveedores sin KYC.",
-    "sellBody": "Usa una tarjeta de crédito, débito o cuenta bancaria. Vende Bitcoin, Ethereum, USDT, USDC u otras cripto importantes. Ofrecemos proveedores sin KYC.",
-    "disclaimer": "*También puedes vender cripto directamente por efectivo en tu cuenta bancaria.",
-    "ctaTitle": "También puedes usar ShapeShift con todas las billeteras principales para intercambiar, obtener rendimiento y <span>rastrear tu cripto entre %{chainCount} cadenas</span>",
-    "availableAssets": "Activos Disponibles"
-  },
   "updateToast": {
     "body": "¡Hay una actualización de la app disponible!",
     "cta": "Recargar App",
@@ -492,7 +482,6 @@
       "allocation": "Asignación",
       "marketCap": "Capitalizacion de Mercado",
       "volume": "Volumen",
-      "sparkLine": "Minigráfico",
       "myCrypto": "Mi Cripto",
       "empty": {
         "title": "Todo viaje comienza con un primer paso.",
@@ -502,36 +491,15 @@
     }
   },
   "fiatRamps": {
-    "title": "Compra o Vende criptomonedas",
-    "titleMessage": "Puede %{action} %{asset} usando:",
-    "banxa": "Banxa",
-    "mtPelerin": "Mt Pelerin",
-    "onRamper": "Rampa de entrada",
-    "coinbase": "Coinbase",
     "buy": "Comprar",
     "sell": "Vender",
-    "asset": "Activo",
-    "selectAnAssetToBuy": "Seleccione un activo para comprar",
-    "selectBody": "Elija de una lista creciente de criptomonedas.",
-    "selectAnAssetToSell": "Seleccione un activo para vender",
-    "fundsTo": "Los fondos se enviarán a",
-    "fundsFrom": "Los fondos se enviarán desde",
-    "insufficientCryptoAmountToSell": "Monto mínimo para vender $%{amount}",
-    "noKYC": "SIN KYC",
-    "nonUS": "NO-USA",
-    "buyWith": "Compra con",
-    "sellFor": "Vender por",
-    "availableProviders": "Proveedores Disponibles",
-    "noProvidersAvailable": "No hay Proveedores Disponibles",
-    "noProvidersBody": "Parece que todavía no tenemos ningún proveedor para ese recurso.",
-    "notSupported": "%{asset} no es compatible con %{wallet}",
     "previewPurchase": "Vista Previa de la Compra",
     "previewSale": "Vista Previa de la Venta",
-    "onramperWalletVerification": "Se requiere una firma digital para autorizar el pago. No se envía ninguna transacción.",
     "onramperWalletChanged": "Su billetera ha cambiado. Vuelve a iniciar el proceso de pago con la billetera seleccionada.",
     "onramperWalletUnsupported": "Actualmente, el pago Onramper requiere una billetera EVM que admita firma de mensajes.",
     "onramperWalletMismatch": "Utilice método de pago controlado por la billetera seleccionada.",
-    "onramperCheckoutFailed": "No se pudo autorizar el pago Onramper. Compruebe que la billetera este conectada e intente de nuevo."
+    "onramperCheckoutFailed": "No se pudo autorizar el pago Onramper. Compruebe que la billetera este conectada e intente de nuevo.",
+    "priceAndCheckoutOnProvider": "Precio y pago en %{provider}"
   },
   "connectWalletPage": {
     "shapeshift": "ShapeShift",
@@ -1038,8 +1006,8 @@
       "smartContractWalletNotSupported": "Billetera no soporta contrato inteligente",
       "unsafeQuote": "Cantidad debajo del mínimo recomendado para este par (%{recommendedMin} %{symbol}). Esto podría provocar fracaso o pérdida de fondos.",
       "rateLimitExceeded": "Se superó el límite de tarifa, intente más tarde",
-      "maxSlippageExceededWithExpectedSlippage": "Durante la simulación se excedió la tolerancia máxima de deslizamiento permitida. Deslizamiento esperado: %{expectedSlippage}%. Inténtelo nuevamente con una tolerancia mayor.",
-      "executionRevertedWithExpectedSlippage": "Ejecución revertida durante ejecución. Puede deberse a una tolerancia de deslizamiento insuficiente. Deslizamiento esperado: %{expectedSlippage}%. Inténtelo nuevamente con tolerancia mayor.",
+      "maxSlippageExceededWithExpectedSlippage": "Límite máximo de deslizamiento permitido superado. Deslizamiento previsto: %{expectedSlippage}%. Intente de nuevo con límite de deslizamiento superior.",
+      "executionRevertedWithExpectedSlippage": "La ejecución se revirtió durante el proceso. Esto puede deberse a una tolerancia de deslizamiento insuficiente. Deslizamiento esperado: %{expectedSlippage}%. Inténtelo de nuevo con una tolerancia de deslizamiento mayor.",
       "slippageToleranceExceeded": "Tolerancia para deslizamiento excedida.",
       "underMinimumAmount": "Uno o más activos en esta operación están por debajo del monto mínimo requerido para la operación.",
       "consumedMoreFees": "Transacción revertida porque las tarifas consumidas fueron más altas de lo esperado.",
@@ -1118,6 +1086,9 @@
     "expiry": "Expiración",
     "noOpenOrders": "No hay órdenes abiertas todavía",
     "noHistoricalOrders": "Aún no hay pedidos históricos.",
+    "failedToFetchOrders": "No se pudieron obtener sus órdenes límite.",
+    "failedToFetchSomeOrders": "No se pudieron cargar algunas de sus órdenes limitadas.",
+    "failedToRefreshOrders": "No se pudieron actualizar sus órdenes limitadas. Es posible que los estados estén desactualizados.",
     "limitPriceIsPercentLowerThanMarket": "Precio límite es %{percent}% más bajo que precio de mercado",
     "highCowFeeImpact": "La comisión de CoW es del %{percentage}% del importe de venta (%{cryptoImpact} %{sellAssetSymbol}). Es posible que su orden no se ejecute.",
     "awaitingOrderPlacement": "Esperando la colocación de la orden en %{swapperName}",
@@ -1125,9 +1096,11 @@
     "awaitingAllowanceReset": "Esperando restablecimiento de la asignación",
     "orderPlacement": "Realizar pedido en %{swapperName}",
     "explanation": "Cuando el precio de %{assetSymbol} alcance %{limitPrice}, su orden limitada venderá automáticamente %{sellAmount}, lo que garantiza que recibirá al menos %{receiveAmount}.",
-    "sellBuy": "Vender → Comprar",
-    "limitExecution": "Límite/Ejecución",
+    "orderHead": "Orden",
+    "priceHead": "Precio",
     "statusHead": "Estado",
+    "perAsset": "por %{symbol}",
+    "limitPriceValue": "Precio límite: %{price}",
     "expiryOption": {
       "oneHour": "1 hora",
       "oneDay": "1 día",
@@ -2293,7 +2266,9 @@
           "authInfo": "Info Aut",
           "body": "Cuerpo",
           "comingSoon": "Muy pronto",
-          "contract": "Contrato"
+          "contract": "Contrato",
+          "domainChainMismatch": "Este mensaje pertenece a una red diferente (chain ID %{chainId}) a la que está conectada esta dApp, por lo que no se puede firmar.",
+          "domainChainMissing": "Este mensaje no está vinculado a ninguna red. La firma puede ser válida en cualquier cadena."
         },
         "sendTransaction": {
           "advancedParameters": {
@@ -2310,6 +2285,14 @@
               "tooltip": "El límite de gas se refiere a la cantidad máxima de gas que un usuario puede consumir para realizar una transacción."
             }
           },
+          "likelyToFail": {
+            "title": "Es probable que esta transacción falle.",
+            "description": "Si falla, aun tendrás que pagar la tarifa de red.",
+            "reason": "Motivo: %{reason}",
+            "insufficientFunds": "Motivo: saldo insuficiente para cubrir el importe y comisión de red."
+          },
+          "gasEstimateUnavailable": "No se puede estimar el gas",
+          "setGasLimit": "Establezca un límite de gas en los parámetros avanzados.",
           "recipientAddress": "Dirección de Destinatario",
           "amount": "Cantidad",
           "amountSats": "%{amount} sats",

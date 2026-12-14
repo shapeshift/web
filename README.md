@@ -19,6 +19,7 @@ ShapeShift's OSS 2nd generation Web application. (Under Development)
 - [Commands](#commands)
 - [Developer Onboarding](#developer-onboarding)
 - [Releases](#releases)
+- [Railway Deployment](#railway-deployment)
 - [MixPanel](#mixpanel)
         
 ## Helpful Docs
@@ -143,6 +144,17 @@ MODE=production pnpm run build:web
 The command `pnpm run release` automates the release process. Run it and follow the prompts.
 
 See [RELEASE.md](RELEASE.md) for the full flow, including which merge method to use for each PR type.
+
+## Railway Deployment
+
+The public API, swap widget demo and affiliate dashboard run on [Railway](https://railway.com/) in two projects: `public-api` (the `public-api` service) and `swap-widget` (the `swap-widget` and `affiliate-dashboard` services). In both, `develop` deploys to the `develop` environment, `release` to `release` and `main` to `production`. Each project is declared in its own file under [`.railway/`](.railway), and the `Railway Config` workflow runs `railway config apply` for both on every push to those branches. Service variables, custom domains and private networking are managed in the Railway dashboard, not in `.railway/`. Railpack serves `swap-widget` and `affiliate-dashboard` as static SPAs, so each needs `RAILPACK_SPA_OUTPUT_DIR` set to its `packages/<name>/dist` in every environment.
+
+Preview changes locally before merging:
+
+```bash
+RAILWAY_PROJECT_ID=7f67671e-c00d-4b8c-a29e-bfc3ccca8572 railway config plan --file .railway/public-api.ts --environment develop
+RAILWAY_PROJECT_ID=cfab7115-cc45-4e9f-9201-c9f8acb7f200 railway config plan --file .railway/swap-widget.ts --environment develop
+```
 
 ## MixPanel
 

@@ -6,9 +6,16 @@ import { ActionStatus, isSendAction } from '@/state/slices/actionSlice/types'
 import type { TxHistoryById } from '@/state/slices/txHistorySlice/txHistorySlice'
 import { serializeTxIndex } from '@/state/slices/txHistorySlice/utils'
 
+type RbfAttempt = {
+  txHash: string
+  action: GenericTransactionAction | undefined
+}
+
 type BtcRbfConfirmation = {
-  confirmedAction: GenericTransactionAction
+  confirmedTxHash: string
+  confirmedAction: GenericTransactionAction | undefined
   replacedActions: GenericTransactionAction[]
+  droppedTxHashes: string[]
 }
 
 export const resolveBtcRbfConfirmation = (
@@ -21,41 +28,43 @@ export const resolveBtcRbfConfirmation = (
 
   const candidates = Object.values(actionsById).filter(
     (candidate): candidate is GenericTransactionAction =>
-      isSendAction(candidate) &&
-      candidate.transactionMetadata.accountId === accountId &&
-      candidate.transactionMetadata.chainId === chainId,
+      isSendAction(candidate) && candidate.transactionMetadata.accountId === accountId,
   )
-  const chain: GenericTransactionAction[] = []
-  const visited = new Set<string>()
+  const findAction = (txHash: string) =>
+    candidates.find(candidate => candidate.transactionMetadata.txHash === txHash)
 
-  for (
-    let current: GenericTransactionAction | undefined = action;
-    current && !visited.has(current.id);
-    current = candidates.find(
-      candidate =>
-        candidate.transactionMetadata.txHash === current?.transactionMetadata.replacesTxHash,
-    )
-  ) {
-    visited.add(current.id)
-    chain.push(current)
+  const attempts: RbfAttempt[] = []
+  const visitedTxHashes = new Set<string>()
+  let current: RbfAttempt | undefined = { txHash: action.transactionMetadata.txHash, action }
+
+  while (current && !visitedTxHashes.has(current.txHash)) {
+    visitedTxHashes.add(current.txHash)
+    attempts.push(current)
+    const previousTxHash: string | undefined = current.action?.transactionMetadata.replacesTxHash
+    current = previousTxHash
+      ? { txHash: previousTxHash, action: findAction(previousTxHash) }
+      : undefined
   }
 
   const accountAddress = fromAccountId(accountId).account
-  const confirmedAction = chain.find(candidate => {
-    const index = serializeTxIndex(accountId, candidate.transactionMetadata.txHash, accountAddress)
-    return txs[index]?.status === TxStatus.Confirmed
-  })
-  if (!confirmedAction) return
+  const toTxId = (txHash: string) => serializeTxIndex(accountId, txHash, accountAddress)
+  const confirmed = attempts.find(
+    attempt => txs[toTxId(attempt.txHash)]?.status === TxStatus.Confirmed,
+  )
+  if (!confirmed) return
+
+  const losingAttempts = attempts.filter(attempt => attempt !== confirmed)
+  const isUnsettled = (
+    attemptAction: GenericTransactionAction | undefined,
+  ): attemptAction is GenericTransactionAction =>
+    attemptAction?.status === ActionStatus.Pending ||
+    (attemptAction?.status === ActionStatus.Replaced &&
+      attemptAction.transactionMetadata.replacedByTxHash !== confirmed.txHash)
 
   return {
-    confirmedAction: {
-      ...confirmedAction,
-      transactionMetadata: { ...confirmedAction.transactionMetadata, replacedByTxHash: undefined },
-    },
-    replacedActions: chain.filter(
-      candidate =>
-        candidate.id !== confirmedAction.id &&
-        (candidate.status === ActionStatus.Pending || candidate.status === ActionStatus.Replaced),
-    ),
+    confirmedTxHash: confirmed.txHash,
+    confirmedAction: confirmed.action,
+    replacedActions: losingAttempts.map(attempt => attempt.action).filter(isUnsettled),
+    droppedTxHashes: losingAttempts.map(attempt => attempt.txHash),
   }
 }

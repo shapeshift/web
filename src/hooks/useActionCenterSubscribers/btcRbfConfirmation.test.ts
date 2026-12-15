@@ -12,6 +12,7 @@ import {
 } from '@/state/slices/actionSlice/types'
 import type { TxHistoryById } from '@/state/slices/txHistorySlice/txHistorySlice'
 import { serializeTxIndex } from '@/state/slices/txHistorySlice/utils'
+import { BtcSend } from '@/test/mocks/txs'
 
 const accountId = `${btcChainId}:zpub-test`
 const otherAccountId = `${btcChainId}:other-zpub`
@@ -41,13 +42,15 @@ const makeAction = (
 const txHistory = (
   statusByTxHash: Record<string, TxStatus>,
   txAccountId: string = accountId,
-): TxHistoryById =>
-  Object.fromEntries(
-    Object.entries(statusByTxHash).map(([txHash, status]) => [
-      serializeTxIndex(txAccountId, txHash, fromAccountId(txAccountId).account),
-      { status },
+): TxHistoryById => {
+  const pubkey = fromAccountId(txAccountId).account
+  return Object.fromEntries(
+    Object.entries(statusByTxHash).map(([txid, status]) => [
+      serializeTxIndex(txAccountId, txid, pubkey),
+      { ...BtcSend, txid, pubkey, status },
     ]),
-  ) as unknown as TxHistoryById
+  )
+}
 
 const resolve = (
   pending: GenericTransactionAction,

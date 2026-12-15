@@ -4,6 +4,7 @@ import type { Address } from 'viem'
 
 export const KYBER_CLIENT_ID = 'shapeshift'
 export const KYBER_DEADLINE_SECONDS = 1200
+export const KYBER_GAS_LIMIT_BUFFER = 1.5
 
 export const KYBER_CHAINS = {
   [KnownChainIds.EthereumMainnet]: 'ethereum',

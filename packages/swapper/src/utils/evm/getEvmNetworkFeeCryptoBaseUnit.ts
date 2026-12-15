@@ -13,8 +13,8 @@ import {
 
 export const EVM_GAS_LIMIT_BUFFER = 1.2
 
-export const bufferGasLimit = (gasLimit: string): string =>
-  bnOrZero(gasLimit).times(EVM_GAS_LIMIT_BUFFER).toFixed(0)
+export const bufferGasLimit = (gasLimit: string, buffer = EVM_GAS_LIMIT_BUFFER): string =>
+  bnOrZero(gasLimit).times(buffer).toFixed(0)
 
 export const isPositiveGasLimit = (gasLimit: string | null | undefined): gasLimit is string =>
   bnOrZero(gasLimit).gt(0)
@@ -42,6 +42,7 @@ type FixedGasLimitArgs = { gasLimit: string }
 type SimulatedGasLimitArgs = EvmSimulationArgs & {
   // Used, buffered, only when missing state can't be overridden and the tx can't be simulated
   providerGasLimit?: string | null
+  gasLimitBuffer?: number
 }
 
 type GetEvmNetworkFeeCryptoBaseUnitArgs = EvmFeeArgs & (FixedGasLimitArgs | SimulatedGasLimitArgs)
@@ -62,7 +63,7 @@ export const getEvmNetworkFeeCryptoBaseUnit = async (
 
   if (!('transactionData' in args)) return priceGasLimit(args, args.gasLimit)
 
-  const { transactionData, from, providerGasLimit } = args
+  const { transactionData, from, providerGasLimit, gasLimitBuffer } = args
   const { to, data, value } = transactionData
 
   if (args.stateOverride) {
@@ -85,12 +86,12 @@ export const getEvmNetworkFeeCryptoBaseUnit = async (
     })
 
     if (overriddenGasLimit === null && isPositiveGasLimit(providerGasLimit)) {
-      transactionData.gasLimit = bufferGasLimit(providerGasLimit)
+      transactionData.gasLimit = bufferGasLimit(providerGasLimit, gasLimitBuffer)
       return priceGasLimit(args, transactionData.gasLimit)
     }
 
     if (overriddenGasLimit) {
-      transactionData.gasLimit = bufferGasLimit(overriddenGasLimit)
+      transactionData.gasLimit = bufferGasLimit(overriddenGasLimit, gasLimitBuffer)
       return priceGasLimit(args, transactionData.gasLimit)
     }
   }
@@ -99,7 +100,7 @@ export const getEvmNetworkFeeCryptoBaseUnit = async (
     average: { chainSpecific: feeData },
   } = await adapter.getFeeData({ to, value, chainSpecific: { from, data } })
 
-  transactionData.gasLimit = bufferGasLimit(feeData.gasLimit)
+  transactionData.gasLimit = bufferGasLimit(feeData.gasLimit, gasLimitBuffer)
 
   return evm.calcNetworkFeeCryptoBaseUnit({
     ...feeData,

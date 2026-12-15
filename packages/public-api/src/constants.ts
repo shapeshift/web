@@ -66,6 +66,7 @@ export const isExecutableSellChainId = (chainId: string): boolean =>
   EXECUTABLE_SELL_CHAIN_IDS_SET.has(chainId)
 
 export const ENABLED_SWAPPER_NAMES: readonly SwapperName[] = [
+  SwapperName.Across,
   SwapperName.Bebop,
   SwapperName.BobGateway,
   SwapperName.ButterSwap,

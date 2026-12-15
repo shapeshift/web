@@ -200,4 +200,59 @@ describe('txHistorySlice', () => {
       ).toStrictEqual([serializeTxIndex(segwitAccountId, BtcSendSegwit.txid, BtcSendSegwit.pubkey)])
     })
   })
+
+  describe('removeTxs', () => {
+    it('removes a tx from every account that indexed it and keeps the rest', () => {
+      store.dispatch(txHistory.actions.clear())
+
+      const senderAccountId = `${BtcSend.chainId}:zpub`
+      const receiverAccountId = `${BtcSend.chainId}:xpub`
+      const otherTx = { ...BtcSend, txid: 'other' }
+      store.dispatch(
+        txHistory.actions.upsertTxsByAccountId({
+          [senderAccountId]: [BtcSend, otherTx],
+          [receiverAccountId]: [BtcSend],
+        }),
+      )
+
+      store.dispatch(
+        txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: [BtcSend.txid] }),
+      )
+
+      const { txs } = store.getState().txHistory
+      const otherTxId = serializeTxIndex(senderAccountId, otherTx.txid, otherTx.pubkey)
+      expect(txs.ids).toEqual([otherTxId])
+      expect(Object.keys(txs.byId)).toEqual([otherTxId])
+      expect(txs.byAccountIdAssetId).toEqual({
+        [senderAccountId]: { [btcAssetId]: [otherTxId] },
+        [receiverAccountId]: { [btcAssetId]: [] },
+      })
+    })
+
+    it('keeps a tx with the same hash on another chain', () => {
+      store.dispatch(txHistory.actions.clear())
+      const ethAccountId = `${EthSend.chainId}:0xdef1cafe`
+      store.dispatch(txHistory.actions.onMessage({ message: EthSend, accountId: ethAccountId }))
+
+      store.dispatch(
+        txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: [EthSend.txid] }),
+      )
+
+      expect(store.getState().txHistory.txs.ids).toEqual([
+        serializeTxIndex(ethAccountId, EthSend.txid, EthSend.pubkey),
+      ])
+    })
+
+    it('leaves state untouched when no tx matches', () => {
+      store.dispatch(txHistory.actions.clear())
+      store.dispatch(
+        txHistory.actions.onMessage({ message: BtcSend, accountId: `${BtcSend.chainId}:zpub` }),
+      )
+      const before = store.getState().txHistory
+
+      store.dispatch(txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: ['missing'] }))
+
+      expect(store.getState().txHistory).toBe(before)
+    })
+  })
 })

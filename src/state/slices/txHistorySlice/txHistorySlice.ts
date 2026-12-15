@@ -134,6 +134,30 @@ export const txHistory = createSlice({
 
       return txState
     }),
+    removeTxs: create.reducer(
+      (txState, { payload }: { payload: { chainId: ChainId; txids: string[] } }) => {
+        const { txs } = txState
+        const droppedTxids = new Set(payload.txids)
+        const removedTxIndexes = new Set(
+          Object.entries(txs.byId)
+            .filter(([_, tx]) => tx.chainId === payload.chainId && droppedTxids.has(tx.txid))
+            .map(([txIndex]) => txIndex),
+        )
+        if (!removedTxIndexes.size) return
+
+        removedTxIndexes.forEach(txIndex => {
+          const txIdsByAssetId = txs.byAccountIdAssetId[deserializeTxIndex(txIndex).accountId]
+          getRelatedAssetIds(txs.byId[txIndex]).forEach(assetId => {
+            const assetTxIds = txIdsByAssetId?.[assetId]
+            if (!assetTxIds) return
+            txIdsByAssetId[assetId] = assetTxIds.filter(id => id !== txIndex)
+          })
+          delete txs.byId[txIndex]
+        })
+
+        txs.ids = txs.ids.filter(txIndex => !removedTxIndexes.has(txIndex))
+      },
+    ),
     setAccountIdHydrated: create.reducer((txState, { payload }: { payload: AccountId }) => {
       txState.hydrationMeta[payload] = {
         minTxBlockTime: txState.hydrationMeta[payload]?.minTxBlockTime,

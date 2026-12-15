@@ -11,6 +11,7 @@ import {
   hyperEvm,
   katana,
   mainnet,
+  mantle,
   megaeth,
   monad,
   optimism,
@@ -237,6 +238,7 @@ const EVM_NETWORKS: readonly AppKitNetwork[] = [
   elysium,
   robinhood,
   arc,
+  mantle,
 ]
 
 const ALL_NETWORKS: readonly AppKitNetwork[] = [...EVM_NETWORKS, bitcoin, solana]

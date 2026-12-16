@@ -70,7 +70,7 @@ export const useTradeNetworkFeeCryptoBaseUnit = ({
   const swapper = useMemo(() => (swapperName ? swappers[swapperName] : undefined), [swapperName])
 
   const quoteNetworkFeesCryptoBaseUnitQuery = useQuery({
-    queryKey: ['quoteNetworkFeesCryptoBaseUnit', tradeQuote],
+    queryKey: ['quoteNetworkFeesCryptoBaseUnit', tradeQuote, hopIndex],
     staleTime: 15_000,
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,

@@ -17,6 +17,7 @@ import { BigAmount, getChainShortName } from '@shapeshiftoss/utils'
 
 import type { ErrorWithMeta, TradeQuoteError } from '../types'
 import { TradeQuoteValidationError, TradeQuoteWarning } from '../types'
+import { getInsufficientFeeAssetBalanceError } from './getInsufficientFeeAssetBalanceError'
 
 import { isMultiHopTradeQuote, isMultiHopTradeRate } from '@/components/MultiHopTrade/utils'
 import { bn, bnOrZero } from '@/lib/bignumber/bignumber'
@@ -236,10 +237,11 @@ export const validateTradeQuote = (
   const secondHopNetworkFeeCryptoPrecision =
     secondHopNetworkFeeCrypto?.toPrecision() ?? bn(0).toFixed()
 
-  const firstHopTradeDeductionCryptoPrecision =
-    firstHopSellFeeAsset?.assetId === firstHop?.sellAsset.assetId
-      ? bnOrZero(sellAmountCryptoPrecision).toFixed()
-      : bn(0).toFixed()
+  const isFirstHopSellingFeeAsset = firstHopSellFeeAsset?.assetId === firstHop?.sellAsset.assetId
+
+  const firstHopTradeDeductionCryptoPrecision = isFirstHopSellingFeeAsset
+    ? bnOrZero(sellAmountCryptoPrecision).toFixed()
+    : bn(0).toFixed()
 
   const walletSupportsIntermediaryAssetChain =
     !isMultiHopTrade || walletConnectedChainIds.includes(firstHop?.buyAsset.chainId ?? '')
@@ -348,28 +350,17 @@ export const validateTradeQuote = (
           },
         },
       walletId &&
-        !firstHopHasSufficientBalanceForGas && {
-          error:
-            firstHopSellFeeAsset?.assetId === firstHop?.sellAsset.assetId
-              ? TradeQuoteValidationError.InsufficientFirstHopAssetBalance
-              : TradeQuoteValidationError.InsufficientFirstHopFeeAssetBalance,
-          meta: {
-            assetSymbol: firstHopSellFeeAsset?.symbol,
-            chainSymbol: firstHopSellFeeAsset
-              ? getChainShortName(firstHopSellFeeAsset.chainId as KnownChainIds)
-              : '',
-          },
-        },
+        !firstHopHasSufficientBalanceForGas &&
+        firstHopSellFeeAsset &&
+        getInsufficientFeeAssetBalanceError({
+          hopIndex: 0,
+          feeAsset: firstHopSellFeeAsset,
+          isSellingFeeAsset: isFirstHopSellingFeeAsset,
+        }),
       walletId &&
-        !secondHopHasSufficientBalanceForGas && {
-          error: TradeQuoteValidationError.InsufficientSecondHopFeeAssetBalance,
-          meta: {
-            assetSymbol: secondHopSellFeeAsset?.symbol,
-            chainSymbol: secondHopSellFeeAsset
-              ? getChainShortName(secondHopSellFeeAsset.chainId as KnownChainIds)
-              : '',
-          },
-        },
+        !secondHopHasSufficientBalanceForGas &&
+        secondHopSellFeeAsset &&
+        getInsufficientFeeAssetBalanceError({ hopIndex: 1, feeAsset: secondHopSellFeeAsset }),
       feesExceedsSellAmount && { error: TradeQuoteValidationError.SellAmountBelowTradeFee },
       invalidQuoteSellAmount && { error: TradeQuoteValidationError.QuoteSellAmountInvalid },
       isCrossAccountTrade &&

@@ -1,8 +1,9 @@
 import { CHAIN_NAMESPACE, fromAssetId, fromChainId } from '@shapeshiftoss/caip'
 import { evm, tron } from '@shapeshiftoss/chain-adapters'
-import { bn, contractAddressOrUndefined } from '@shapeshiftoss/utils'
+import { contractAddressOrUndefined } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
+import { Keypair } from '@solana/web3.js'
 
 import type { StepDataArgs, SwapErrorRight, TxBuildData } from '../../../types'
 import { TradeQuoteError } from '../../../types'
@@ -11,7 +12,6 @@ import { getEvmNetworkFeeCryptoBaseUnit } from '../../../utils/evm'
 import { isNativeEvmAsset } from '../../../utils/helpers'
 import type { SolanaComputeBudgetOptions } from '../../../utils/solana'
 import {
-  ATA_RENT_LAMPORTS,
   getSolanaNetworkFeeCryptoBaseUnit,
   SOLANA_PLACEHOLDER_ADDRESS,
   withComputeUnitLimit,
@@ -152,29 +152,35 @@ export async function getChainflipStepData(
 
       try {
         if (type === 'rate') {
-          // No deposit channel yet - estimate via a self transfer (placeholder sender when walletless),
-          // plus static ATA rent for token sells since the transfer omits the deposit ATA creation
-          const address = from ?? SOLANA_PLACEHOLDER_ADDRESS
-
-          const instructions = await adapter.buildTransferInstructions({
-            from: address,
-            to: address,
-            tokenId: from ? tokenId : undefined,
-            value: from ? sellAmountCryptoBaseUnit : '1',
-          })
+          // No deposit channel yet - a fresh recipient needs its token account created like a new channel
+          const estimation = from
+            ? {
+                transfer: {
+                  from,
+                  to: tokenId ? Keypair.generate().publicKey.toBase58() : from,
+                  tokenId,
+                  value: sellAmountCryptoBaseUnit,
+                },
+                includeTokenAccountRent: false,
+              }
+            : {
+                transfer: {
+                  from: SOLANA_PLACEHOLDER_ADDRESS,
+                  to: SOLANA_PLACEHOLDER_ADDRESS,
+                  value: '1',
+                },
+                includeTokenAccountRent: Boolean(tokenId),
+              }
 
           const { networkFeeCryptoBaseUnit } = await getSolanaNetworkFeeCryptoBaseUnit({
             adapter,
-            from: address,
-            instructions,
+            from: estimation.transfer.from,
+            instructions: await adapter.buildTransferInstructions(estimation.transfer),
             tokenId,
+            includeTokenAccountRent: estimation.includeTokenAccountRent,
           })
 
-          const stepData: ChainflipRateStepData = {
-            networkFeeCryptoBaseUnit: bn(networkFeeCryptoBaseUnit)
-              .plus(tokenId ? ATA_RENT_LAMPORTS : 0)
-              .toString(),
-          }
+          const stepData: ChainflipRateStepData = { networkFeeCryptoBaseUnit }
 
           return Ok(stepData)
         }

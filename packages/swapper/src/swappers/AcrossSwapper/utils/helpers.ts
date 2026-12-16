@@ -35,11 +35,9 @@ export const getDefaultUserAddress = (chainId: string): string => {
 export const assertValidTrade = ({
   sellAsset,
   buyAsset,
-  isSolanaEnabled,
 }: {
   sellAsset: Asset
   buyAsset: Asset
-  isSolanaEnabled: boolean
 }): Result<{ sellAcrossChainId: number; buyAcrossChainId: number }, SwapErrorRight> => {
   if (sellAsset.chainId === buyAsset.chainId) {
     return Err(
@@ -66,17 +64,6 @@ export const assertValidTrade = ({
     return Err(
       makeSwapErrorRight({
         message: `Buy asset chain '${buyAsset.chainId}' not supported by Across`,
-        code: TradeQuoteError.UnsupportedChain,
-      }),
-    )
-  }
-
-  const isSolanaRoute = sellAsset.chainId === solanaChainId || buyAsset.chainId === solanaChainId
-
-  if (isSolanaRoute && !isSolanaEnabled) {
-    return Err(
-      makeSwapErrorRight({
-        message: 'Across Solana routes are not enabled',
         code: TradeQuoteError.UnsupportedChain,
       }),
     )

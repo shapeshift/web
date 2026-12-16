@@ -81,7 +81,9 @@ export const ENABLED_SWAPPER_NAMES: readonly SwapperName[] = [
 ]
 
 // Bebop settles solana RFQ orders off-chain via its own api - broadcasting the tx never settles it
+// Across solana sells wait on swap-service running a swapper that can track solana deposits
 const EXCLUDED_SWAPPER_NAMESPACES: Partial<Record<SwapperName, ReadonlySet<string>>> = {
+  [SwapperName.Across]: new Set([CHAIN_NAMESPACE.Solana]),
   [SwapperName.Bebop]: new Set([CHAIN_NAMESPACE.Solana]),
 }
 

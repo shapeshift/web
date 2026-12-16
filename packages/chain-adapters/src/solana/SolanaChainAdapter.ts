@@ -17,7 +17,7 @@ import { supportsSolana } from '@shapeshiftoss/hdwallet-core'
 import type { Bip44Params, RootBip44Params } from '@shapeshiftoss/types'
 import { KnownChainIds } from '@shapeshiftoss/types'
 import * as unchained from '@shapeshiftoss/unchained-client'
-import { bn, bnOrZero } from '@shapeshiftoss/utils'
+import { BigNumber, bn, bnOrZero } from '@shapeshiftoss/utils'
 import {
   ACCOUNT_SIZE,
   createAssociatedTokenAccountIdempotentInstruction,
@@ -617,6 +617,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
       const txFee = (priorityFee: string) =>
         bn(isPureSolTransfer ? 0 : microLamportsToLamports(priorityFee))
           .times(computeUnits)
+          .integerValue(BigNumber.ROUND_CEIL)
           .plus(fixedFeeCryptoBaseUnit)
           .toFixed()
 

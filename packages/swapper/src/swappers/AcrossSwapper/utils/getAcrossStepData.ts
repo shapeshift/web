@@ -1,5 +1,6 @@
 import { fromChainId } from '@shapeshiftoss/caip'
-import { contractAddressOrUndefined } from '@shapeshiftoss/utils'
+import { solana } from '@shapeshiftoss/chain-adapters'
+import { bn, contractAddressOrUndefined } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
 
@@ -15,7 +16,11 @@ import {
   omitComputeBudgetInstructions,
   withComputeUnitLimit,
 } from '../../../utils/solana'
-import { convertAcrossSolanaInstruction } from './helpers'
+import {
+  ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS,
+  DEFAULT_ACROSS_SOLANA_USER_ADDRESS,
+} from '../constant'
+import { convertAcrossSolanaInstruction, withDepositAccountRent } from './helpers'
 import type {
   AcrossEvmTransactionAction,
   AcrossSolanaTransactionAction,
@@ -39,6 +44,15 @@ type AcrossQuoteStepData = { transactionData: TxBuildData; networkFeeCryptoBaseU
 
 type AcrossStepDataResult = Result<AcrossRateStepData | AcrossQuoteStepData, SwapErrorRight>
 
+const getStaticTransactionFee = async (adapter: solana.ChainAdapter): Promise<string> => {
+  const { baseFee, fast } = await adapter.getPriorityFees()
+
+  return bn(solana.microLamportsToLamports(fast))
+    .times(ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS)
+    .plus(baseFee)
+    .toFixed(0)
+}
+
 const getAcrossSolanaStepData = async (
   args: GetAcrossStepDataArgs & { transactionAction: AcrossSolanaTransactionAction },
 ): Promise<AcrossStepDataResult> => {
@@ -53,21 +67,38 @@ const getAcrossSolanaStepData = async (
   const tokenId = contractAddressOrUndefined(sellAsset.assetId)
 
   if (type === 'rate') {
-    const networkFeeCryptoBaseUnit = await getSolanaNetworkFeeCryptoBaseUnit({
-      adapter,
-      from,
-      instructions,
-      tokenId,
-    })
-      .then(({ networkFeeCryptoBaseUnit }) => networkFeeCryptoBaseUnit)
-      .catch(() => fallbackNetworkFeeCryptoBaseUnit)
+    // The walletless placeholder depositor holds no SOL, so it can't be simulated
+    const isWalletless = from === DEFAULT_ACROSS_SOLANA_USER_ADDRESS
 
-    return Ok({ networkFeeCryptoBaseUnit })
+    try {
+      const transactionFeeCryptoBaseUnit = isWalletless
+        ? await getStaticTransactionFee(adapter)
+        : await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
+            .then(({ networkFeeCryptoBaseUnit }) => networkFeeCryptoBaseUnit)
+            .catch(() => getStaticTransactionFee(adapter))
+
+      const networkFeeCryptoBaseUnit = await withDepositAccountRent(
+        adapter,
+        transactionFeeCryptoBaseUnit,
+      )
+
+      return Ok({ networkFeeCryptoBaseUnit })
+    } catch {
+      return Ok({ networkFeeCryptoBaseUnit: fallbackNetworkFeeCryptoBaseUnit })
+    }
   }
 
   try {
-    const { networkFeeCryptoBaseUnit, feeData, includeComputeBudget } =
-      await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
+    const {
+      networkFeeCryptoBaseUnit: transactionFeeCryptoBaseUnit,
+      feeData,
+      includeComputeBudget,
+    } = await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
+
+    const networkFeeCryptoBaseUnit = await withDepositAccountRent(
+      adapter,
+      transactionFeeCryptoBaseUnit,
+    )
 
     const transactionData: TxBuildData = {
       type: 'solana_instructions',

@@ -1,4 +1,3 @@
-import { isGatewayError } from '@gobob/bob-sdk'
 import { TxStatus } from '@shapeshiftoss/unchained-client'
 
 import type { SwapperApi } from '../../types'
@@ -9,7 +8,11 @@ import { getUnsignedUtxoTransaction, getUtxoTransactionFees } from '../../utils/
 import { getBobGatewayTradeQuote } from './swapperApi/getTradeQuote'
 import { getBobGatewayTradeRate } from './swapperApi/getTradeRate'
 import type { BobGatewayTradeQuoteInput, BobGatewayTradeRateInput } from './types'
-import { getBobGatewayClient, mapBobGatewayOrderStatusToTxStatus } from './utils/helpers'
+import {
+  getBobGatewayClient,
+  loadBobSdk,
+  mapBobGatewayOrderStatusToTxStatus,
+} from './utils/helpers'
 
 export const bobGatewayApi: SwapperApi = {
   getTradeRate: (input, deps) => getBobGatewayTradeRate(input as BobGatewayTradeRateInput, deps),
@@ -27,8 +30,11 @@ export const bobGatewayApi: SwapperApi = {
 
     let orderInfo
     try {
-      orderInfo = await getBobGatewayClient(config).getOrder(orderId)
+      const client = await getBobGatewayClient(config)
+      orderInfo = await client.getOrder(orderId)
     } catch (err) {
+      const { isGatewayError } = await loadBobSdk()
+
       if (isGatewayError(err)) {
         if (err.code === 'ORDER_NOT_FOUND') {
           return {

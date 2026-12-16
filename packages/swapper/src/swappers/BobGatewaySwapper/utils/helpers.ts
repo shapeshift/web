@@ -1,5 +1,9 @@
-import type { GatewayOrderStatusV3, GatewayQuoteV4, GetQuoteParams } from '@gobob/bob-sdk'
-import { GatewayErrorCode, GatewaySDK, isGatewayError } from '@gobob/bob-sdk'
+import type {
+  GatewayOrderStatusV3,
+  GatewayQuoteV4,
+  GatewaySDK,
+  GetQuoteParams,
+} from '@gobob/bob-sdk'
 import * as bitcoin from '@shapeshiftoss/bitcoinjs-lib'
 import type { AssetId, ChainId } from '@shapeshiftoss/caip'
 import {
@@ -45,7 +49,10 @@ export const dummyAddressForChainId = (chainId: ChainId): string => {
   return DUMMY_EVM_ADDRESS
 }
 
-export const getBobGatewayClient = (config: SwapperConfig): GatewaySDK => {
+export const loadBobSdk = () => import('@gobob/bob-sdk')
+
+export const getBobGatewayClient = async (config: SwapperConfig): Promise<GatewaySDK> => {
+  const { GatewaySDK } = await loadBobSdk()
   return new GatewaySDK({ basePath: BOB_GATEWAY_BASE_URL, apiKey: config.VITE_BOB_GATEWAY_API_KEY })
 }
 
@@ -95,7 +102,8 @@ export const getBobGatewayQuote = async ({
   )
 
   try {
-    const quote = await getBobGatewayClient(config).getQuote({
+    const client = await getBobGatewayClient(config)
+    const quote = await client.getQuote({
       fromChain: sellChainName,
       toChain: buyChainName,
       fromToken: assetIdToBobGatewayToken(sellAsset.assetId),
@@ -110,6 +118,8 @@ export const getBobGatewayQuote = async ({
 
     return Ok(quote)
   } catch (err) {
+    const { GatewayErrorCode, isGatewayError } = await loadBobSdk()
+
     if (isGatewayError(err)) {
       switch (err.code) {
         case GatewayErrorCode.QuoteAmountTooLow:
@@ -160,9 +170,12 @@ export const getBobGatewayQuote = async ({
 
 export const createBobGatewayOrder = async (config: SwapperConfig, quote: GatewayQuoteV4) => {
   try {
-    const order = await getBobGatewayClient(config).api.createOrderV4({ gatewayQuoteV4: quote })
+    const client = await getBobGatewayClient(config)
+    const order = await client.api.createOrderV4({ gatewayQuoteV4: quote })
     return Ok(order)
   } catch (err) {
+    const { GatewayErrorCode, isGatewayError } = await loadBobSdk()
+
     if (isGatewayError(err) && err.code === GatewayErrorCode.InsufficientConfirmedFunds) {
       return Err(
         makeSwapErrorRight({
@@ -192,7 +205,8 @@ export const submitBobGatewayBtcDeposit = async ({
   orderId: string
   bitcoinTxHex: string
 }): Promise<string> => {
-  await getBobGatewayClient(config).api.registerTxV4({
+  const client = await getBobGatewayClient(config)
+  await client.api.registerTxV4({
     registerTxV4: { onramp: { orderId, bitcoinTxHex } },
   })
 

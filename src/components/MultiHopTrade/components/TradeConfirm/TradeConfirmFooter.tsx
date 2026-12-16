@@ -171,12 +171,16 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
     return swapperMetadataDepositAddress ?? transactionDataAddress
   }, [isHardwareWallet, tradeQuoteStep, hopExecutionMetadata?.swap?.inboundAddress])
 
-  const isSwapReadyToSign =
+  const isAwaitingSwap =
     (currentTradeStep === StepperStep.FirstHopSwap ||
       currentTradeStep === StepperStep.LastHopSwap) &&
-    hopExecutionMetadata?.state === HopExecutionState.AwaitingSwap &&
-    (hopExecutionMetadata?.swap?.state === TransactionExecutionState.AwaitingConfirmation ||
-      hopExecutionMetadata?.swap?.state === TransactionExecutionState.Failed)
+    hopExecutionMetadata?.state === HopExecutionState.AwaitingSwap
+  const swapTxState = hopExecutionMetadata?.swap?.state
+  const isAwaitingSwapConfirmation =
+    isAwaitingSwap && swapTxState === TransactionExecutionState.AwaitingConfirmation
+  const isSwapReadyToSign =
+    isAwaitingSwapConfirmation ||
+    (isAwaitingSwap && swapTxState === TransactionExecutionState.Failed)
 
   const {
     isLoading: isNetworkFeeCryptoBaseUnitLoading,
@@ -185,7 +189,7 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
     error: networkFeeError,
   } = useTradeNetworkFeeCryptoBaseUnit({
     hopIndex: currentHopIndex,
-    enabled: isSwapReadyToSign,
+    enabled: isAwaitingSwapConfirmation,
   })
 
   const hopSellAccountIdFilter = useMemo(() => ({ hopIndex: currentHopIndex }), [currentHopIndex])

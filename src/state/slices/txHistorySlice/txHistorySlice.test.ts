@@ -27,6 +27,7 @@ describe('txHistorySlice', () => {
       txs: {
         byId: {},
         byAccountIdAssetId: {},
+        byAccountId: {},
         ids: [],
       },
     })
@@ -285,6 +286,17 @@ describe('txHistorySlice', () => {
       const knownTxIds = getConfirmedTxIdsByAccountId(store.getState().txHistory.txs, accountId)
 
       expect(Array.from(knownTxIds)).toEqual([EthSend.txid])
+    })
+
+    it('includes confirmed txs that have no transfers or fee to index them by asset', () => {
+      store.dispatch(txHistory.actions.clear())
+      const accountId = `${EthSend.chainId}:0xdef1cafe`
+      const zeroValueSpamTx = { ...EthReceive, txid: 'spam', transfers: [], fee: undefined }
+      store.dispatch(txHistory.actions.upsertTxsByAccountId({ [accountId]: [zeroValueSpamTx] }))
+
+      const knownTxIds = getConfirmedTxIdsByAccountId(store.getState().txHistory.txs, accountId)
+
+      expect(Array.from(knownTxIds)).toEqual(['spam'])
     })
 
     it('returns no txids for an account without tx history', () => {

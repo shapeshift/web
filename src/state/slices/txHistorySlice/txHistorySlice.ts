@@ -54,6 +54,8 @@ export type TxIdsByAccountIdAssetId = PartialRecord<AccountId, TxIdsByAssetId>
 export type TxsState = {
   byId: TxHistoryById
   byAccountIdAssetId: TxIdsByAccountIdAssetId
+  // Every tx of an account, including those with no related asset to index them by
+  byAccountId: PartialRecord<AccountId, TxId[]>
   ids: TxId[]
 }
 
@@ -73,6 +75,7 @@ export type TxsMessage = {
 export const initialState: TxHistory = {
   txs: {
     byAccountIdAssetId: {},
+    byAccountId: {},
     byId: {},
     ids: [], // sorted, newest first
   },
@@ -93,7 +96,10 @@ const updateOrInsertTxs = (txHistory: TxHistory, txsByAccountId: TransactionsByA
       const txIndex = serializeTxIndex(accountId, tx.txid, tx.pubkey, tx.data)
 
       // track if new transactions have been added to prompt (re)sort of ids
-      if (!(txIndex in originalTxsById)) newTxAdded = true
+      if (!(txIndex in originalTxsById) && !(txIndex in upsertedTxsById)) {
+        newTxAdded = true
+        ;(txs.byAccountId[accountId] ??= []).push(txIndex)
+      }
 
       upsertedTxsById[txIndex] = tx
 
@@ -128,13 +134,10 @@ const updateOrInsertTxs = (txHistory: TxHistory, txsByAccountId: TransactionsByA
 // Known confirmed txids are skipped by the adapters, while pending txs are reparsed as they gain data once confirmed
 export const getConfirmedTxIdsByAccountId = (txs: TxsState, accountId: AccountId): Set<string> => {
   const knownTxIds = new Set<string>()
-  Object.values(txs.byAccountIdAssetId[accountId] ?? {}).forEach(
-    txIndexes =>
-      txIndexes?.forEach(txIndex => {
-        const tx = txs.byId[txIndex]
-        if (tx?.status === TxStatus.Confirmed) knownTxIds.add(tx.txid)
-      }),
-  )
+  txs.byAccountId[accountId]?.forEach(txIndex => {
+    const tx = txs.byId[txIndex]
+    if (tx?.status === TxStatus.Confirmed) knownTxIds.add(tx.txid)
+  })
   return knownTxIds
 }
 
@@ -165,7 +168,9 @@ export const txHistory = createSlice({
         if (!removedTxIndexes.size) return
 
         removedTxIndexes.forEach(txIndex => {
-          const txIdsByAssetId = txs.byAccountIdAssetId[deserializeTxIndex(txIndex).accountId]
+          const { accountId } = deserializeTxIndex(txIndex)
+          txs.byAccountId[accountId] = txs.byAccountId[accountId]?.filter(id => id !== txIndex)
+          const txIdsByAssetId = txs.byAccountIdAssetId[accountId]
           getRelatedAssetIds(txs.byId[txIndex]).forEach(assetId => {
             const assetTxIds = txIdsByAssetId?.[assetId]
             if (!assetTxIds) return

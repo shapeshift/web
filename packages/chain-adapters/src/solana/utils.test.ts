@@ -1,6 +1,6 @@
 import { createCloseAccountInstruction } from '@solana/spl-token'
-import type { ParsedInstruction, PublicKey, TransactionInstruction } from '@solana/web3.js'
-import { Keypair, SystemProgram } from '@solana/web3.js'
+import type { ParsedInstruction, TransactionInstruction } from '@solana/web3.js'
+import { Keypair, PublicKey, SystemProgram } from '@solana/web3.js'
 import { describe, expect, it } from 'vitest'
 
 import { getPayerFundedAccounts } from './utils'
@@ -88,6 +88,25 @@ describe('getPayerFundedAccounts', () => {
             lamports: 754000,
           }),
           parsedSystem('allocate', { account: tokenAccount.toBase58(), space: 165 }),
+        ],
+      }),
+    ).toEqual([{ lamports: 754000, space: 165 }])
+  })
+
+  it('returns top level seed derived accounts funded by transfer and allocate', async () => {
+    const seededAccount = await PublicKey.createWithSeed(payer, 'deposit', SystemProgram.programId)
+
+    expect(
+      getFundedAccounts({
+        instructions: [
+          SystemProgram.transfer({ fromPubkey: payer, toPubkey: seededAccount, lamports: 754000 }),
+          SystemProgram.allocate({
+            accountPubkey: seededAccount,
+            basePubkey: payer,
+            seed: 'deposit',
+            space: 165,
+            programId: SystemProgram.programId,
+          }),
         ],
       }),
     ).toEqual([{ lamports: 754000, space: 165 }])

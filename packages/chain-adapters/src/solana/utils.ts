@@ -58,8 +58,12 @@ const decodeSystemInstruction = (instruction: TransactionInstruction): AccountIn
         },
       ]
     }
-    case 'Allocate': {
-      const { accountPubkey, space } = SystemInstruction.decodeAllocate(instruction)
+    case 'Allocate':
+    case 'AllocateWithSeed': {
+      const { accountPubkey, space } =
+        type === 'Allocate'
+          ? SystemInstruction.decodeAllocate(instruction)
+          : SystemInstruction.decodeAllocateWithSeed(instruction)
 
       return [{ type: 'allocate', account: accountPubkey.toBase58(), space }]
     }

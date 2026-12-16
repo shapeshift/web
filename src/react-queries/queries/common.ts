@@ -1,6 +1,6 @@
 import { createQueryKeys } from '@lukemorales/query-key-factory'
 import type { AssetId, ChainId } from '@shapeshiftoss/caip'
-import { fromAssetId, tronChainId } from '@shapeshiftoss/caip'
+import { fromAssetId, solanaChainId, tronChainId } from '@shapeshiftoss/caip'
 import { evmChainIds } from '@shapeshiftoss/chain-adapters'
 import type { EvmChainId } from '@shapeshiftoss/types'
 import { getNativeErc20Address } from '@shapeshiftoss/utils'
@@ -13,6 +13,7 @@ import type { PartialFields } from '@/lib/types'
 import { assertGetChainAdapter, assertGetTronChainAdapter } from '@/lib/utils'
 import type { GetFeesWithWalletEip1559SupportArgs } from '@/lib/utils/evm'
 import { getErc20Allowance } from '@/lib/utils/evm'
+import { assertGetSolanaChainAdapter } from '@/lib/utils/solana'
 import { getTrc20Allowance } from '@/lib/utils/tron'
 
 export const common = createQueryKeys('common', {
@@ -106,6 +107,10 @@ export const common = createQueryKeys('common', {
 
       return { networkFeeCryptoBaseUnit: fast.txFee }
     },
+  }),
+  solanaRentExemptionLamports: (dataLength: number) => ({
+    queryKey: ['solanaRentExemptionLamports', dataLength],
+    queryFn: () => assertGetSolanaChainAdapter(solanaChainId).getRentExemptionLamports(dataLength),
   }),
   hdwalletNativeVaultsList: () => ({
     queryKey: ['hdwalletNativeVaultsList'],

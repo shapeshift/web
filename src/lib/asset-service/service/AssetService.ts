@@ -112,7 +112,7 @@ class _AssetService {
 
         // fetch() rather than axios, so builds reuse the responses index.html preloads
         const fetchGeneratedJson = async (url: string) => {
-          const response = await fetch(url)
+          const response = await fetch(url, { signal: AbortSignal.timeout(30_000) })
           if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`)
           return response.json()
         }

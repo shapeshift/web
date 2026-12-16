@@ -45,7 +45,7 @@ const splashScreen = <SplashScreen />
 // Starts loading the assets while the persisted state rehydrates, the gate's query then awaits the same load
 initAssetService().catch(() => {})
 
-// The app reads assets synchronously from the store, so it renders once the asset service has loaded or failed
+// The app reads assets synchronously from the store, so it renders once the asset service has loaded
 const AssetServiceGate = ({ children }: { children: React.ReactNode }) => {
   const { isPending } = useAssetService()
   return isPending ? splashScreen : children

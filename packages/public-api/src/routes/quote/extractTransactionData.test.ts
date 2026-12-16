@@ -1,3 +1,4 @@
+import { solanaChainId } from '@shapeshiftoss/caip'
 import type { TradeQuoteStep } from '@shapeshiftoss/swapper'
 import { describe, expect, it } from 'vitest'
 
@@ -7,6 +8,9 @@ const TRON_CHAIN_ID = 'tron:0x2b6653dc'
 
 const tronStep = (transactionData: TradeQuoteStep['transactionData']) =>
   ({ sellAsset: { chainId: TRON_CHAIN_ID }, transactionData }) as unknown as TradeQuoteStep
+
+const solanaStep = (transactionData: unknown) =>
+  ({ sellAsset: { chainId: solanaChainId }, transactionData }) as unknown as TradeQuoteStep
 
 describe('extractTransactionData', () => {
   describe('tron', () => {
@@ -60,6 +64,53 @@ describe('extractTransactionData', () => {
 
     it('is undefined when the step carries no tron transactionData', () => {
       expect(extractTransactionData(tronStep(undefined))).toBeUndefined()
+    })
+  })
+
+  describe('solana', () => {
+    const publicKey = (address: string) => ({ toBase58: () => address })
+
+    it('serializes instructions with base58 keys and base64 data', () => {
+      const step = solanaStep({
+        type: 'solana_instructions',
+        instructions: [
+          {
+            programId: publicKey('DEPOSIT_PROGRAM'),
+            keys: [
+              { pubkey: publicKey('DEPOSITOR'), isSigner: true, isWritable: true },
+              { pubkey: publicKey('VAULT'), isSigner: false, isWritable: true },
+              { pubkey: publicKey('MINT'), isSigner: false, isWritable: false },
+            ],
+            data: Uint8Array.from([1, 2, 3, 255]),
+          },
+        ],
+        addressLookupTableAddresses: ['LOOKUP_TABLE'],
+      })
+
+      expect(extractTransactionData(step)).toEqual({
+        type: 'solana_instructions',
+        instructions: [
+          {
+            programId: 'DEPOSIT_PROGRAM',
+            keys: [
+              { pubkey: 'DEPOSITOR', isSigner: true, isWritable: true },
+              { pubkey: 'VAULT', isSigner: false, isWritable: true },
+              { pubkey: 'MINT', isSigner: false, isWritable: false },
+            ],
+            data: 'AQID/w==',
+          },
+        ],
+        addressLookupTableAddresses: ['LOOKUP_TABLE'],
+      })
+    })
+
+    it('passes a serialized transaction through', () => {
+      const step = solanaStep({ type: 'solana_serialized_tx', serializedTx: 'c2VyaWFsaXplZA==' })
+
+      expect(extractTransactionData(step)).toEqual({
+        type: 'solana_serialized_tx',
+        serializedTx: 'c2VyaWFsaXplZA==',
+      })
     })
   })
 })

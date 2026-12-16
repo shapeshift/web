@@ -198,52 +198,57 @@ export abstract class SecondClassEvmAdapter<T extends EvmChainId> extends EvmBas
       args: [address],
     })
 
-    const results = (
-      await Promise.all(
-        chunk(knownTokens, BATCH_SIZE).map(batch =>
-          this.requestQueue.add(
-            () =>
-              this.viemClient.readContract({
-                address: multicallAddress,
-                abi: multicall3Abi,
-                functionName: 'aggregate3',
-                args: [
-                  batch.map(token => ({
-                    target: getAddress(token.contractAddress),
-                    allowFailure: true,
-                    callData: balanceOfCallData,
-                  })),
-                ],
-              }),
-            { throwOnTimeout: true },
-          ),
+    const batches = chunk(knownTokens, BATCH_SIZE)
+    const batchResults = await Promise.allSettled(
+      batches.map(batch =>
+        this.requestQueue.add(
+          () =>
+            this.viemClient.readContract({
+              address: multicallAddress,
+              abi: multicall3Abi,
+              functionName: 'aggregate3',
+              args: [
+                batch.map(token => ({
+                  target: getAddress(token.contractAddress),
+                  allowFailure: true,
+                  callData: balanceOfCallData,
+                })),
+              ],
+            }),
+          { throwOnTimeout: true },
         ),
-      )
-    ).flat()
+      ),
+    )
 
-    return knownTokens.flatMap((token, i) => {
-      const { success, returnData } = results[i]
-      if (!success) return []
+    // A failed batch only drops the balances of its own tokens, as viem's multicall did with allowFailure
+    return batches.flatMap((batch, i) => {
+      const batchResult = batchResults[i]
+      if (batchResult.status === 'rejected') return []
 
-      try {
-        const balance = decodeFunctionResult({
-          abi: erc20Abi,
-          functionName: 'balanceOf',
-          data: returnData,
-        })
+      return batch.flatMap((token, j) => {
+        const { success, returnData } = batchResult.value[j]
+        if (!success) return []
 
-        return [
-          {
-            assetId: token.assetId,
-            balance: balance.toString(),
-            symbol: token.symbol,
-            name: token.name,
-            precision: token.precision,
-          },
-        ]
-      } catch {
-        return []
-      }
+        try {
+          const balance = decodeFunctionResult({
+            abi: erc20Abi,
+            functionName: 'balanceOf',
+            data: returnData,
+          })
+
+          return [
+            {
+              assetId: token.assetId,
+              balance: balance.toString(),
+              symbol: token.symbol,
+              name: token.name,
+              precision: token.precision,
+            },
+          ]
+        } catch {
+          return []
+        }
+      })
     })
   }
 

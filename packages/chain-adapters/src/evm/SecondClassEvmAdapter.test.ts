@@ -148,6 +148,16 @@ describe('SecondClassEvmAdapter', () => {
       expect(account.chainSpecific.tokens).toEqual([])
     })
 
+    it('keeps the native balance when the token batch request fails', async () => {
+      vi.spyOn(mockViemClient, 'readContract').mockRejectedValue(new Error('rate limited'))
+      const adapter = makeAdapter(() => [FOO_TOKEN])
+
+      const account = await adapter.getAccount(pubkey)
+
+      expect(account.balance).toBe('42')
+      expect(account.chainSpecific.tokens).toEqual([])
+    })
+
     it('skips a token whose balance call returns no data', async () => {
       vi.spyOn(mockViemClient, 'readContract').mockResolvedValue([
         { success: true, returnData: '0x' },

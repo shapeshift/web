@@ -113,6 +113,8 @@ const updateOrInsertTxs = (txHistory: TxHistory, txsByAccountId: TransactionsByA
     }
   }
 
+  if (Object.keys(upsertedTxsById).length === 0) return
+
   // Writing into the draft would copy a property descriptor per stored tx on every upsert, so plain txs are spread once
   const byId: TxHistoryById = { ...originalTxsById, ...upsertedTxsById }
   txs.byId = byId

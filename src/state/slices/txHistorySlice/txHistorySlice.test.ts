@@ -256,6 +256,19 @@ describe('txHistorySlice', () => {
     })
   })
 
+  describe('upsertTxsByAccountId', () => {
+    it('leaves state untouched when no txs are upserted', () => {
+      store.dispatch(txHistory.actions.clear())
+      const accountId = `${EthSend.chainId}:0xdef1cafe`
+      store.dispatch(txHistory.actions.onMessage({ message: EthSend, accountId }))
+      const before = store.getState().txHistory
+
+      store.dispatch(txHistory.actions.upsertTxsByAccountId({ [accountId]: [] }))
+
+      expect(store.getState().txHistory).toBe(before)
+    })
+  })
+
   describe('getConfirmedTxIdsByAccountId', () => {
     it('returns only the confirmed txids of the given account', () => {
       store.dispatch(txHistory.actions.clear())

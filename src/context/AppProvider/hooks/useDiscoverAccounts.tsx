@@ -5,13 +5,12 @@ import { isLedger } from '@shapeshiftoss/hdwallet-ledger'
 import { isMetaMaskNativeMultichain } from '@shapeshiftoss/hdwallet-metamask-multichain'
 import { isTrezor } from '@shapeshiftoss/hdwallet-trezor'
 import type { AccountMetadataById } from '@shapeshiftoss/types'
-import type { UseQueryResult } from '@tanstack/react-query'
+import type { NotifyOnChangeProps, UseQueryResult } from '@tanstack/react-query'
 import { useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { getAccountIdsWithActivityAndMetadata } from '@/components/Modals/ManageAccounts/helpers'
 import { usePlugins } from '@/context/PluginProvider/PluginProvider'
-import { chainScansKnownTokens, useAssetService } from '@/hooks/useAssetService/useAssetService'
 import { useIsSnapInstalled } from '@/hooks/useIsSnapInstalled/useIsSnapInstalled'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { walletSupportsChain } from '@/hooks/useWalletSupportsChain/useWalletSupportsChain'
@@ -31,14 +30,13 @@ const combineDiscoveryResults = (results: UseQueryResult<DiscoveryResult>[]) => 
   ),
 })
 
-const DISCOVERY_NOTIFY_ON_CHANGE_PROPS = ['data', 'isLoading', 'isFetching'] as const
+const DISCOVERY_NOTIFY_ON_CHANGE_PROPS: NotifyOnChangeProps = ['data', 'isLoading', 'isFetching']
 
 export const useDiscoverAccounts = () => {
   const dispatch = useAppDispatch()
   const { isSnapInstalled } = useIsSnapInstalled()
   const { deviceId, wallet } = useWallet().state
   const { supportedChains } = usePlugins()
-  const { isPending: isAssetServicePending } = useAssetService()
   const connectedRdns = useAppSelector(selectWalletRdns)
 
   const shouldSkipAutoDiscovery = useMemo(() => {
@@ -183,10 +181,8 @@ export const useDiscoverAccounts = () => {
         },
         staleTime: Infinity,
         gcTime: Infinity,
-        notifyOnChangeProps: [...DISCOVERY_NOTIFY_ON_CHANGE_PROPS],
-        // Discovering before the asset service loads pins an empty token list, cached forever
-        enabled:
-          Boolean(wallet && deviceId) && !(isAssetServicePending && chainScansKnownTokens(chainId)),
+        notifyOnChangeProps: DISCOVERY_NOTIFY_ON_CHANGE_PROPS,
+        enabled: Boolean(wallet && deviceId),
       })),
     [
       dispatch,
@@ -196,40 +192,11 @@ export const useDiscoverAccounts = () => {
       supportedChainIds,
       connectedRdns,
       shouldSkipAutoDiscovery,
-      isAssetServicePending,
     ],
   )
 
-  const discovery = useQueries({
+  return useQueries({
     queries,
     combine: combineDiscoveryResults,
   })
-
-  // Gated-off queries are idle, so without this consumers act on chains we haven't discovered yet
-  const { isLoading, isFetching } = useMemo(() => {
-    const isAwaitingAssetService =
-      Boolean(wallet && deviceId) &&
-      !shouldSkipAutoDiscovery &&
-      isAssetServicePending &&
-      supportedChainIds.some(chainScansKnownTokens)
-
-    return {
-      isLoading: isAwaitingAssetService || discovery.isLoading,
-      isFetching: isAwaitingAssetService || discovery.isFetching,
-    }
-  }, [
-    discovery.isLoading,
-    discovery.isFetching,
-    deviceId,
-    isAssetServicePending,
-    shouldSkipAutoDiscovery,
-    supportedChainIds,
-    wallet,
-  ])
-
-  return {
-    isLoading,
-    isFetching,
-    degradedChainIds: discovery.degradedChainIds,
-  }
 }

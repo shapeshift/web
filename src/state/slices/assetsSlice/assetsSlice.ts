@@ -3,6 +3,7 @@ import { createSlice } from '@reduxjs/toolkit'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { AssetId } from '@shapeshiftoss/caip'
 import type { Asset, AssetsByIdPartial, PartialRecord } from '@shapeshiftoss/types'
+import uniq from 'lodash/uniq'
 
 import { getAssetService } from '@/lib/asset-service'
 import { BASE_RTK_CREATE_API_CONFIG } from '@/state/apis/const'
@@ -59,11 +60,10 @@ export const assets = createSlice({
     selectAssetsById: state => state.byId,
     selectAssetIds: state => state.ids,
     selectRelatedAssetIndex: state => state.relatedAssetIndex,
-    selectVersion: state => state.version,
   },
   reducers: create => ({
     clear: create.reducer(() => initialState),
-    // Replaces the assets so removals and the sort order apply, keeping the custom, watched and held runtime assets
+    // Replaces the assets so removals and the sort order apply. Runtime assets are kept until the asset data changes, then only custom, watched and held ones carry over
     setGeneratedAssets: create.reducer(
       (state, action: PayloadAction<SetGeneratedAssetsPayload>) => {
         const { byId, ids, relatedAssetIndex, version, watchedAssetIds, heldAssetIds } =
@@ -79,13 +79,16 @@ export const assets = createSlice({
         const isWatchedRuntimeAsset = state.version ? isTrackedRuntimeAsset : isOnlyInStore
 
         const customAssetIds = state.customAssetIds.filter(isOnlyInStore)
-        const runtimeAssetIds = Array.from(
-          new Set([
-            ...customAssetIds,
-            ...watchedAssetIds.filter(isWatchedRuntimeAsset),
-            ...heldAssetIds.filter(isTrackedRuntimeAsset),
-          ]),
-        )
+        const runtimeAssetIds =
+          state.version === version
+            ? state.runtimeAssetIds.filter(isOnlyInStore)
+            : Array.from(
+                new Set([
+                  ...customAssetIds,
+                  ...watchedAssetIds.filter(isWatchedRuntimeAsset),
+                  ...heldAssetIds.filter(isTrackedRuntimeAsset),
+                ]),
+              )
         const runtimeAssetsById = Object.fromEntries(
           runtimeAssetIds.map(assetId => [assetId, state.byId[assetId]]),
         )
@@ -104,34 +107,35 @@ export const assets = createSlice({
         return
       }
 
-      const ids = action.payload.ids.filter(assetId => action.payload.byId[assetId])
-      const newAssetIds = ids.filter(assetId => !state.byId[assetId])
+      const newAssetIds = uniq(
+        action.payload.ids.filter(assetId => action.payload.byId[assetId] && !state.byId[assetId]),
+      )
 
-      state.byId = Object.assign({}, state.byId, action.payload.byId) // upsert
-      // Note this preserves the original sorting while removing duplicates.
-      state.ids = Array.from(new Set(state.ids.concat(ids)))
+      Object.assign(state.byId, action.payload.byId) // upsert
 
       if (newAssetIds.length === 0) return
+      state.ids.push(...newAssetIds)
       state.runtimeAssetIds = Array.from(new Set(state.runtimeAssetIds.concat(newAssetIds)))
     }),
     // Placeholders are built from a state snapshot that can predate the asset service load, so they must never replace a known asset
     addPlaceholderAssets: create.reducer((state, action: PayloadAction<UpsertAssetsPayload>) => {
-      const ids = action.payload.ids.filter(assetId => !state.byId[assetId])
+      const ids = uniq(action.payload.ids.filter(assetId => !state.byId[assetId]))
       if (ids.length === 0) return
 
       const byId = Object.fromEntries(ids.map(assetId => [assetId, action.payload.byId[assetId]]))
 
-      state.byId = Object.assign({}, state.byId, byId)
-      state.ids = Array.from(new Set(state.ids.concat(ids)))
+      Object.assign(state.byId, byId)
+      state.ids.push(...ids)
       state.runtimeAssetIds = Array.from(new Set(state.runtimeAssetIds.concat(ids)))
     }),
     upsertAsset: create.reducer((state, action: PayloadAction<Asset>) => {
       const { assetId } = action.payload
-      if (!state.byId[assetId]) state.runtimeAssetIds.push(assetId)
+      if (!state.byId[assetId]) {
+        state.ids.push(assetId)
+        state.runtimeAssetIds.push(assetId)
+      }
 
       state.byId[assetId] = Object.assign({}, state.byId[assetId], action.payload)
-      // Note this preserves the original sorting while removing duplicates.
-      state.ids = Array.from(new Set(state.ids.concat(assetId)))
     }),
     // A custom asset is one a user chose to import, as opposed to one the app came across
     addCustomAsset: create.reducer((state, action: PayloadAction<Asset>) => {
@@ -139,9 +143,9 @@ export const assets = createSlice({
 
       const isGeneratedAsset = state.byId[assetId] && !state.runtimeAssetIds.includes(assetId)
       if (isGeneratedAsset) return
+      if (!state.byId[assetId]) state.ids.push(assetId)
 
       state.byId[assetId] = Object.assign({}, state.byId[assetId], action.payload)
-      state.ids = Array.from(new Set(state.ids.concat(assetId)))
       state.runtimeAssetIds = Array.from(new Set(state.runtimeAssetIds.concat(assetId)))
       state.customAssetIds = Array.from(new Set(state.customAssetIds.concat(assetId)))
     }),

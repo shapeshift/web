@@ -262,6 +262,7 @@ export const mockStore: ReduxState = {
     txs: {
       byId: {},
       byAccountIdAssetId: {},
+      byAccountId: {},
       ids: [],
     },
     hydrationMeta: {},

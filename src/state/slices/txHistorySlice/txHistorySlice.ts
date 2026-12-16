@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSlice, original } from '@reduxjs/toolkit'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { AccountId, AssetId, ChainId } from '@shapeshiftoss/caip'
 import { CHAIN_NAMESPACE, fromAccountId, fromChainId, thorchainChainId } from '@shapeshiftoss/caip'
@@ -54,6 +54,8 @@ export type TxIdsByAccountIdAssetId = PartialRecord<AccountId, TxIdsByAssetId>
 export type TxsState = {
   byId: TxHistoryById
   byAccountIdAssetId: TxIdsByAccountIdAssetId
+  // Every tx of an account, including those with no related asset to index them by
+  byAccountId: PartialRecord<AccountId, TxId[]>
   ids: TxId[]
 }
 
@@ -73,48 +75,70 @@ export type TxsMessage = {
 export const initialState: TxHistory = {
   txs: {
     byAccountIdAssetId: {},
+    byAccountId: {},
     byId: {},
     ids: [], // sorted, newest first
   },
   hydrationMeta: {},
 }
 
-const updateOrInsertTxs = (txHistory: TxHistory, incomingTxs: Tx[], accountId: AccountId) => {
+const updateOrInsertTxs = (txHistory: TxHistory, txsByAccountId: TransactionsByAccountId) => {
   const { txs, hydrationMeta } = txHistory
+  const originalTxsById = original(txs.byId) ?? txs.byId
+  const upsertedTxsById: TxHistoryById = {}
 
   let newTxAdded = false
-  let minTxBlockTime = Infinity
-  for (const tx of incomingTxs) {
-    if (tx.blockTime < minTxBlockTime) minTxBlockTime = tx.blockTime
+  for (const [accountId, incomingTxs] of Object.entries(txsByAccountId)) {
+    let minTxBlockTime = Infinity
+    for (const tx of incomingTxs) {
+      if (tx.blockTime < minTxBlockTime) minTxBlockTime = tx.blockTime
 
-    const txIndex = serializeTxIndex(accountId, tx.txid, tx.pubkey, tx.data)
+      const txIndex = serializeTxIndex(accountId, tx.txid, tx.pubkey, tx.data)
 
-    // track if new transactions have been added to prompt (re)sort of ids
-    if (newTxAdded === false && !txs.byId[txIndex]) newTxAdded = true
+      // track if new transactions have been added to prompt (re)sort of ids
+      if (!(txIndex in originalTxsById) && !(txIndex in upsertedTxsById)) {
+        newTxAdded = true
+        ;(txs.byAccountId[accountId] ??= []).push(txIndex)
+      }
 
-    // update or insert tx
-    txs.byId[txIndex] = tx
+      upsertedTxsById[txIndex] = tx
 
-    // find all the related assetIds, and keep an index of txids related to each assetId
-    getRelatedAssetIds(tx).forEach(relatedAssetId =>
-      deepUpsertArray(txs.byAccountIdAssetId, accountId, relatedAssetId, txIndex),
-    )
+      // find all the related assetIds, and keep an index of txids related to each assetId
+      getRelatedAssetIds(tx).forEach(relatedAssetId =>
+        deepUpsertArray(txs.byAccountIdAssetId, accountId, relatedAssetId, txIndex),
+      )
+    }
+
+    // update the min tx block time if required
+    if (minTxBlockTime < (hydrationMeta[accountId]?.minTxBlockTime ?? Infinity)) {
+      hydrationMeta[accountId] = {
+        isHydrated: false,
+        isErrored: false,
+        minTxBlockTime,
+      }
+    }
   }
+
+  if (Object.keys(upsertedTxsById).length === 0) return
+
+  // Writing into the draft would copy a property descriptor per stored tx on every upsert, so plain txs are spread once
+  const byId: TxHistoryById = { ...originalTxsById, ...upsertedTxsById }
+  txs.byId = byId
 
   // (re)sort ids by block timestamp if any new transaction were added
   if (newTxAdded) {
-    const getBlockTime = ([_, tx]: [string, Tx]) => tx.blockTime
-    txs.ids = orderBy(Object.entries(txs.byId), getBlockTime, 'desc').map(([txIndex, _]) => txIndex)
+    txs.ids = orderBy(Object.keys(byId) as TxId[], txIndex => byId[txIndex].blockTime, 'desc')
   }
+}
 
-  // update the min tx block time if required
-  if (minTxBlockTime < (hydrationMeta[accountId]?.minTxBlockTime ?? Infinity)) {
-    hydrationMeta[accountId] = {
-      isHydrated: false,
-      isErrored: false,
-      minTxBlockTime,
-    }
-  }
+// Known confirmed txids are skipped by the adapters, while pending txs are reparsed as they gain data once confirmed
+export const getConfirmedTxIdsByAccountId = (txs: TxsState, accountId: AccountId): Set<string> => {
+  const knownTxIds = new Set<string>()
+  txs.byAccountId[accountId]?.forEach(txIndex => {
+    const tx = txs.byId[txIndex]
+    if (tx?.status === TxStatus.Confirmed) knownTxIds.add(tx.txid)
+  })
+  return knownTxIds
 }
 
 export const txHistory = createSlice({
@@ -125,12 +149,10 @@ export const txHistory = createSlice({
       return initialState
     }),
     onMessage: create.reducer((txState, { payload }: TxMessage) => {
-      updateOrInsertTxs(txState, [payload.message], payload.accountId)
+      updateOrInsertTxs(txState, { [payload.accountId]: [payload.message] })
     }),
     upsertTxsByAccountId: create.reducer((txState, { payload }: TxsMessage) => {
-      for (const [accountId, txs] of Object.entries(payload)) {
-        updateOrInsertTxs(txState, txs, accountId)
-      }
+      updateOrInsertTxs(txState, payload)
 
       return txState
     }),
@@ -146,7 +168,9 @@ export const txHistory = createSlice({
         if (!removedTxIndexes.size) return
 
         removedTxIndexes.forEach(txIndex => {
-          const txIdsByAssetId = txs.byAccountIdAssetId[deserializeTxIndex(txIndex).accountId]
+          const { accountId } = deserializeTxIndex(txIndex)
+          txs.byAccountId[accountId] = txs.byAccountId[accountId]?.filter(id => id !== txIndex)
+          const txIdsByAssetId = txs.byAccountIdAssetId[accountId]
           getRelatedAssetIds(txs.byId[txIndex]).forEach(assetId => {
             const assetTxIds = txIdsByAssetId?.[assetId]
             if (!assetTxIds) return
@@ -200,10 +224,8 @@ export const txHistoryApi = createApi({
           return { error: { data, status: 400 } }
         }
 
-        const txsByAccountId = (getState() as State).txHistory.txs.byAccountIdAssetId
-
-        const hasExistingTxHistory = Object.values(txsByAccountId[accountId] ?? {}).some(
-          txIds => txIds && txIds.length > 0,
+        const hasExistingTxHistory = Boolean(
+          (getState() as State).txHistory.txs.byAccountId[accountId]?.length,
         )
 
         const pageSize =
@@ -219,21 +241,10 @@ export const txHistoryApi = createApi({
               do {
                 const requestCursor = currentCursor
 
-                const txsById = (getState() as State).txHistory.txs.byId
-
-                // Passes the list of known (confirmed) Txids for the account to the adapter getHistory() fn, so we don't spam parseTx()
-                // which can be heavy in terms of parsing and of XHRs. If we already have a known confirmed Tx in the store, no need to re-parse it.
-                const knownTxIds = new Set<string>()
-                Object.entries(txsById).forEach(([txIndex, tx]) => {
-                  // Only include transactions for this specific account that are confirmed
-                  // Non-confirmed Txs may have more data at confirmed time e.g transfers, and we'll absolutely want to parse those
-                  if (
-                    deserializeTxIndex(txIndex).accountId === accountId &&
-                    tx.status === TxStatus.Confirmed
-                  ) {
-                    knownTxIds.add(tx.txid)
-                  }
-                })
+                const knownTxIds = getConfirmedTxIdsByAccountId(
+                  (getState() as State).txHistory.txs,
+                  accountId,
+                )
 
                 const { cursor, transactions, txIds } = await getTxHistory({
                   cursor: requestCursor,

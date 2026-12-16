@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 
-import { useAssetService } from '@/hooks/useAssetService/useAssetService'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { portfolioApi } from '@/state/slices/portfolioSlice/portfolioSlice'
 import { selectEnabledWalletAccountIds } from '@/state/slices/selectors'
@@ -11,7 +10,6 @@ export const usePortfolioFetch = () => {
   const dispatch = useAppDispatch()
   const { isLoadingLocalWallet, modal, wallet } = useWallet().state
   const enabledWalletAccountIds = useAppSelector(selectEnabledWalletAccountIds)
-  const { isPending: isAssetServicePending } = useAssetService()
 
   useEffect(() => {
     if (!wallet) return
@@ -28,15 +26,12 @@ export const usePortfolioFetch = () => {
 
     const { getAllTxHistory } = txHistoryApi.endpoints
 
-    // Placeholders and known-token scans need the current assets, so accounts wait for the asset service
-    if (!isAssetServicePending) {
-      enabledWalletAccountIds.forEach(accountId => {
-        dispatch(portfolioApi.endpoints.getAccount.initiate({ accountId, upsertOnFetch: true }))
-      })
-    }
+    enabledWalletAccountIds.forEach(accountId => {
+      dispatch(portfolioApi.endpoints.getAccount.initiate({ accountId, upsertOnFetch: true }))
+    })
 
     enabledWalletAccountIds.forEach(requestedAccountId => {
       dispatch(getAllTxHistory.initiate(requestedAccountId))
     })
-  }, [dispatch, enabledWalletAccountIds, isAssetServicePending, isLoadingLocalWallet, modal])
+  }, [dispatch, enabledWalletAccountIds, isLoadingLocalWallet, modal])
 }

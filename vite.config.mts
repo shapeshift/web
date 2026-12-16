@@ -129,6 +129,41 @@ const defineGlobalThis: PluginOption = {
   },
 }
 
+const readGeneratedAssetManifest = (): { assetData: string; relatedAssetIndex: string } =>
+  JSON.parse(fs.readFileSync(path.join(publicPath, 'generated/asset-manifest.json'), 'utf8'))
+
+// Builds start downloading the asset data from index.html, alongside the app bundle rather than after it has run
+const preloadGeneratedAssetData = (): PluginOption => {
+  let manifest: ReturnType<typeof readGeneratedAssetManifest>
+
+  return {
+    name: 'preload-generated-asset-data',
+    apply: 'build',
+    config() {
+      manifest = readGeneratedAssetManifest()
+
+      return {
+        define: {
+          'import.meta.env.VITE_ASSET_DATA_HASH': JSON.stringify(manifest.assetData),
+          'import.meta.env.VITE_RELATED_ASSET_INDEX_HASH': JSON.stringify(
+            manifest.relatedAssetIndex,
+          ),
+        },
+      }
+    },
+    transformIndexHtml() {
+      return [
+        `/generated/generatedAssetData.json?v=${manifest.assetData}`,
+        `/generated/relatedAssetIndex.json?v=${manifest.relatedAssetIndex}`,
+      ].map(href => ({
+        tag: 'link',
+        attrs: { rel: 'preload', as: 'fetch', crossorigin: 'anonymous', href },
+        injectTo: 'head' as const,
+      }))
+    },
+  }
+}
+
 const serveCompressedAssets: PluginOption = {
   name: 'serve-compressed-assets',
   configureServer(server) {
@@ -214,6 +249,7 @@ export default defineConfig(({ mode }) => {
           openAnalyzer: true,
         }),
       serveCompressedAssets,
+      preloadGeneratedAssetData(),
     ],
     define: {
       ...Object.fromEntries(

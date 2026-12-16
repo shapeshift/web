@@ -81,6 +81,20 @@ const resolveBech32V1ForHdwallet: PluginOption = {
   },
 }
 
+// @arbitrum/sdk nests a second ethers@5.7.2 since root ethers is v6; share ethers5 so v5 is bundled once
+const ethers5Importer = resolve(__dirname, 'node_modules/ethers5/lib/index.js')
+const resolveEthersV5ForArbitrumSdk: PluginOption = {
+  name: 'resolve-ethers-v5-arbitrum-sdk',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (!importer || !/\/node_modules\/@arbitrum\/sdk\/(?!node_modules\/)/.test(importer)) return
+    if (source === 'ethers') return this.resolve('ethers5', importer, { skipSelf: true })
+    if (source.startsWith('@ethersproject/')) {
+      return this.resolve(source, ethers5Importer, { skipSelf: true })
+    }
+  },
+}
+
 const defineGlobalThis: PluginOption = {
   name: 'define-global-this',
   enforce: 'pre',
@@ -149,6 +163,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       resolveEthersV5ForHdwallet,
       resolveBech32V1ForHdwallet,
+      resolveEthersV5ForArbitrumSdk,
       mode === 'development' && !process.env.DEPLOY && defineGlobalThis,
       nodePolyfills({
         globals: {

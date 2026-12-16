@@ -251,7 +251,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, [dispatch, prevWalletId, walletId])
 
   const findByAssetIdPayload = useMemo(() => {
-    // same condition as the `enabled` below, we would skip anyway
     if (!(isConnected || (portfolioLoadingStatus !== 'loading' && !modal && !isLoadingLocalWallet)))
       return []
     // skip granular fetching until we've fetched the top assets

@@ -74,12 +74,11 @@ export const marketData = createSlice({
           original(state.crypto.byId),
           payload,
         )
-        const marketCapByAssetId = new Map(
+        const marketCapByAssetId: Record<string, number> = Object.fromEntries(
           Object.entries(byId).map(([assetId, data]) => [assetId, Number(data?.marketCap) || 0]),
         )
         const ids = Object.keys(byId).sort(
-          (assetIdA, assetIdB) =>
-            (marketCapByAssetId.get(assetIdB) ?? 0) - (marketCapByAssetId.get(assetIdA) ?? 0),
+          (assetIdA, assetIdB) => marketCapByAssetId[assetIdB] - marketCapByAssetId[assetIdA],
         )
 
         state.crypto.ids = ids

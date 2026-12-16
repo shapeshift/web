@@ -1,8 +1,9 @@
 import type { PayloadAction } from '@reduxjs/toolkit'
-import { createSlice, original } from '@reduxjs/toolkit'
+import { createSlice } from '@reduxjs/toolkit'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { AssetId } from '@shapeshiftoss/caip'
 import type { Asset, AssetsByIdPartial, PartialRecord } from '@shapeshiftoss/types'
+import uniq from 'lodash/uniq'
 
 import { getAssetService } from '@/lib/asset-service'
 import { BASE_RTK_CREATE_API_CONFIG } from '@/state/apis/const'
@@ -51,10 +52,6 @@ type SetGeneratedAssetsPayload = Pick<
   watchedAssetIds: AssetId[]
   heldAssetIds: AssetId[]
 }
-
-// Appends while keeping the order and dropping duplicates, reading the original ids as a draft would visit every asset id
-const appendAssetIds = (state: AssetsState, assetIds: AssetId[]): AssetId[] =>
-  Array.from(new Set((original(state.ids) ?? state.ids).concat(assetIds)))
 
 export const assets = createSlice({
   name: 'assets',
@@ -107,32 +104,35 @@ export const assets = createSlice({
         return
       }
 
-      const ids = action.payload.ids.filter(assetId => action.payload.byId[assetId])
-      const newAssetIds = ids.filter(assetId => !state.byId[assetId])
+      const newAssetIds = uniq(
+        action.payload.ids.filter(assetId => action.payload.byId[assetId] && !state.byId[assetId]),
+      )
 
       Object.assign(state.byId, action.payload.byId) // upsert
-      state.ids = appendAssetIds(state, ids)
 
       if (newAssetIds.length === 0) return
+      state.ids.push(...newAssetIds)
       state.runtimeAssetIds = Array.from(new Set(state.runtimeAssetIds.concat(newAssetIds)))
     }),
     // Placeholders are built from a state snapshot that can predate the asset service load, so they must never replace a known asset
     addPlaceholderAssets: create.reducer((state, action: PayloadAction<UpsertAssetsPayload>) => {
-      const ids = action.payload.ids.filter(assetId => !state.byId[assetId])
+      const ids = uniq(action.payload.ids.filter(assetId => !state.byId[assetId]))
       if (ids.length === 0) return
 
       const byId = Object.fromEntries(ids.map(assetId => [assetId, action.payload.byId[assetId]]))
 
       Object.assign(state.byId, byId)
-      state.ids = appendAssetIds(state, ids)
+      state.ids.push(...ids)
       state.runtimeAssetIds = Array.from(new Set(state.runtimeAssetIds.concat(ids)))
     }),
     upsertAsset: create.reducer((state, action: PayloadAction<Asset>) => {
       const { assetId } = action.payload
-      if (!state.byId[assetId]) state.runtimeAssetIds.push(assetId)
+      if (!state.byId[assetId]) {
+        state.ids.push(assetId)
+        state.runtimeAssetIds.push(assetId)
+      }
 
       state.byId[assetId] = Object.assign({}, state.byId[assetId], action.payload)
-      state.ids = appendAssetIds(state, [assetId])
     }),
     // A custom asset is one a user chose to import, as opposed to one the app came across
     addCustomAsset: create.reducer((state, action: PayloadAction<Asset>) => {
@@ -140,9 +140,9 @@ export const assets = createSlice({
 
       const isGeneratedAsset = state.byId[assetId] && !state.runtimeAssetIds.includes(assetId)
       if (isGeneratedAsset) return
+      if (!state.byId[assetId]) state.ids.push(assetId)
 
       state.byId[assetId] = Object.assign({}, state.byId[assetId], action.payload)
-      state.ids = appendAssetIds(state, [assetId])
       state.runtimeAssetIds = Array.from(new Set(state.runtimeAssetIds.concat(assetId)))
       state.customAssetIds = Array.from(new Set(state.customAssetIds.concat(assetId)))
     }),

@@ -6,6 +6,9 @@ import { getConfig } from '@/config'
 import { createGetKnownTokens } from '@/lib/asset-service'
 import type { Plugins } from '@/plugins/types'
 
+const padStarknetAddress = (assetReference: string) =>
+  `0x${assetReference.replace(/^0x/, '').padStart(64, '0')}`
+
 // eslint-disable-next-line import/no-default-export
 export default function register(): Plugins {
   return [
@@ -19,14 +22,10 @@ export default function register(): Plugins {
             [
               KnownChainIds.StarknetMainnet,
               () => {
-                // Normalize contract addresses to ensure consistent padding
                 const getKnownTokens = createGetKnownTokens(
                   starknetChainId,
                   'token',
-                  assetReference =>
-                    assetReference.startsWith('0x')
-                      ? '0x' + assetReference.slice(2).padStart(64, '0')
-                      : '0x' + assetReference.padStart(64, '0'),
+                  padStarknetAddress,
                 )
 
                 return new starknet.ChainAdapter({

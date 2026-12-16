@@ -1,16 +1,9 @@
-import type { AssetId, AssetNamespace, ChainId } from '@shapeshiftoss/caip'
+import type { AssetNamespace, ChainId } from '@shapeshiftoss/caip'
 import { fromAssetId } from '@shapeshiftoss/caip'
+import type { TokenInfo } from '@shapeshiftoss/chain-adapters'
 import type { Asset } from '@shapeshiftoss/types'
 
 import { getAssetService } from './service/AssetService'
-
-type KnownToken = {
-  assetId: AssetId
-  contractAddress: string
-  symbol: string
-  name: string
-  precision: number
-}
 
 // Adapters read their known tokens on every account fetch, so the scan of all assets only reruns when the assets change
 export const createGetKnownTokens = (
@@ -19,9 +12,9 @@ export const createGetKnownTokens = (
   toContractAddress: (assetReference: string) => string = assetReference => assetReference,
 ) => {
   let scannedAssets: Asset[] | undefined
-  let knownTokens: KnownToken[] = []
+  let knownTokens: TokenInfo[] = []
 
-  return (): KnownToken[] => {
+  return (): TokenInfo[] => {
     const { assets } = getAssetService()
     if (assets === scannedAssets) return knownTokens
 

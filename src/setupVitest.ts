@@ -72,6 +72,19 @@ vi.mock('@shapeshiftoss/hdwallet-ledger', () => ({
   isLedger: vi.fn().mockReturnValue(false),
 }))
 
+// AssetService fetches the generated asset data with fetch(), so it is answered with the same mock data as axios
+const unmockedFetch = globalThis.fetch
+vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = input instanceof Request ? input.url : String(input)
+  if (url.includes('generatedAssetData.json')) {
+    return Promise.resolve(new Response(JSON.stringify(hoistedMockData.assetData)))
+  }
+  if (url.includes('relatedAssetIndex.json')) {
+    return Promise.resolve(new Response(JSON.stringify(hoistedMockData.relatedAssetIndex)))
+  }
+  return unmockedFetch(input, init)
+})
+
 // Global axios mock for AssetService - can be overridden by individual test files
 vi.mock('axios', async importOriginal => {
   const actual = (await importOriginal()) as { default: typeof axios }

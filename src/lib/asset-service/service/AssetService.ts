@@ -41,6 +41,8 @@ import { descriptions } from './descriptions'
 
 import { getConfig } from '@/config'
 
+const ASSET_DATA_REQUEST_TIMEOUT_MS = 30_000
+
 type DescriptionData = Readonly<{ description: string; isTrusted?: boolean }>
 
 // Don't export me, access me through the getter because instantiation is extremely expensive
@@ -96,6 +98,7 @@ class _AssetService {
           try {
             const { data } = await axios.get<{ assetData: string; relatedAssetIndex: string }>(
               '/generated/asset-manifest.json',
+              { timeout: ASSET_DATA_REQUEST_TIMEOUT_MS },
             )
             return data
           } catch {
@@ -112,9 +115,16 @@ class _AssetService {
 
         // fetch() rather than axios, so builds reuse the responses index.html preloads
         const fetchGeneratedJson = async (url: string) => {
-          const response = await fetch(url, { signal: AbortSignal.timeout(30_000) })
-          if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`)
-          return response.json()
+          // AbortSignal.timeout is missing before Safari 16
+          const controller = new AbortController()
+          const timeoutId = setTimeout(() => controller.abort(), ASSET_DATA_REQUEST_TIMEOUT_MS)
+          try {
+            const response = await fetch(url, { signal: controller.signal })
+            if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`)
+            return await response.json()
+          } finally {
+            clearTimeout(timeoutId)
+          }
         }
 
         return Promise.all([

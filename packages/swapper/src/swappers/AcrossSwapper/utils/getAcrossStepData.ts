@@ -26,7 +26,7 @@ import {
   ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
   DEFAULT_ACROSS_SOLANA_USER_ADDRESS,
 } from '../constant'
-import { convertAcrossSolanaInstruction, withDepositAccountRent } from './helpers'
+import { convertAcrossSolanaInstruction } from './helpers'
 import type {
   AcrossEvmTransactionAction,
   AcrossSolanaTransactionAction,
@@ -51,12 +51,17 @@ type AcrossQuoteStepData = { transactionData: TxBuildData; networkFeeCryptoBaseU
 
 type AcrossStepDataResult = Result<AcrossRateStepData | AcrossQuoteStepData, SwapErrorRight>
 
-const getStaticTransactionFee = async (adapter: solana.ChainAdapter): Promise<string> => {
-  const { baseFee, fast } = await adapter.getPriorityFees()
+const getStaticNetworkFee = async (adapter: solana.ChainAdapter): Promise<string> => {
+  const [{ baseFee, fast }, depositAccountRent] = await Promise.all([
+    adapter.getPriorityFees(),
+    // Deposits open a token account the depositor funds, its rent goes to Across when it closes
+    adapter.getTokenAccountRentLamports(),
+  ])
 
   return bn(solana.microLamportsToLamports(fast))
     .times(ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS)
     .plus(baseFee)
+    .plus(depositAccountRent)
     .toFixed(0)
 }
 
@@ -78,16 +83,11 @@ const getAcrossSolanaStepData = async (
     const isWalletless = from === DEFAULT_ACROSS_SOLANA_USER_ADDRESS
 
     try {
-      const transactionFeeCryptoBaseUnit = isWalletless
-        ? await getStaticTransactionFee(adapter)
+      const networkFeeCryptoBaseUnit = isWalletless
+        ? await getStaticNetworkFee(adapter)
         : await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
             .then(({ networkFeeCryptoBaseUnit }) => networkFeeCryptoBaseUnit)
-            .catch(() => getStaticTransactionFee(adapter))
-
-      const networkFeeCryptoBaseUnit = await withDepositAccountRent(
-        adapter,
-        transactionFeeCryptoBaseUnit,
-      )
+            .catch(() => getStaticNetworkFee(adapter))
 
       return Ok({ networkFeeCryptoBaseUnit })
     } catch {
@@ -96,16 +96,8 @@ const getAcrossSolanaStepData = async (
   }
 
   try {
-    const {
-      networkFeeCryptoBaseUnit: transactionFeeCryptoBaseUnit,
-      feeData,
-      includeComputeBudget,
-    } = await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
-
-    const networkFeeCryptoBaseUnit = await withDepositAccountRent(
-      adapter,
-      transactionFeeCryptoBaseUnit,
-    )
+    const { networkFeeCryptoBaseUnit, feeData, includeComputeBudget } =
+      await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
 
     const transactionData: TxBuildData = {
       type: 'solana_instructions',

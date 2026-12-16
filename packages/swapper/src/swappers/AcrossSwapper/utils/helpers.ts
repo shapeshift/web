@@ -1,7 +1,5 @@
 import { fromAssetId, isAssetReference, solanaChainId, tronChainId } from '@shapeshiftoss/caip'
-import type { solana } from '@shapeshiftoss/chain-adapters'
 import type { Asset } from '@shapeshiftoss/types'
-import { bn } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
 import { PublicKey, TransactionInstruction } from '@solana/web3.js'
@@ -12,7 +10,6 @@ import { TradeQuoteError } from '../../../types'
 import { makeSwapErrorRight } from '../../../utils'
 import { TRON_PLACEHOLDER_ADDRESS } from '../../../utils/tron'
 import {
-  ACROSS_SOLANA_DEPOSIT_ACCOUNT_SIZE,
   ACROSS_SOLANA_NATIVE_TOKEN_ADDRESS,
   chainIdToAcrossChainId,
   DEFAULT_ACROSS_EVM_USER_ADDRESS,
@@ -86,22 +83,3 @@ export const convertAcrossSolanaInstruction = (
     })),
     data: Buffer.from(instruction.data, 'base64'),
   })
-
-let depositAccountRentLamports: Promise<number> | undefined
-
-export const withDepositAccountRent = async (
-  adapter: solana.ChainAdapter,
-  transactionFeeCryptoBaseUnit: string,
-): Promise<string> => {
-  depositAccountRentLamports ??= adapter
-    .getConnection()
-    .getMinimumBalanceForRentExemption(ACROSS_SOLANA_DEPOSIT_ACCOUNT_SIZE)
-    .catch(error => {
-      depositAccountRentLamports = undefined
-      throw error
-    })
-
-  return bn(transactionFeeCryptoBaseUnit)
-    .plus(await depositAccountRentLamports)
-    .toFixed(0)
-}

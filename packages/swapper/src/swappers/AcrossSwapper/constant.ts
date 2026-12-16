@@ -58,9 +58,6 @@ export const ACROSS_SOLANA_NATIVE_TOKEN_ADDRESS = '11111111111111111111111111111
 export const DEFAULT_ACROSS_EVM_USER_ADDRESS = '0x000000000000000000000000000000000000dead'
 export const DEFAULT_ACROSS_SOLANA_USER_ADDRESS = 'CbKGgVKLJFb8bBrf58DnAkdryX6ubewVytn7X957YwNr'
 
-// Solana deposits open a token account the depositor funds, its rent goes to Across when it closes
-export const ACROSS_SOLANA_DEPOSIT_ACCOUNT_SIZE = 165
-
 // Mainnet deposits measure 28-31k compute units, used when the depositor can't be simulated
 export const ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS = 40_000
 

@@ -15,7 +15,6 @@ import { ACROSS_TRANSFER_BASE_URL } from './constant'
 import { getAcrossTradeQuote } from './swapperApi/getTradeQuote'
 import { getAcrossTradeRate } from './swapperApi/getTradeRate'
 import { acrossService } from './utils/acrossService'
-import { withDepositAccountRent } from './utils/helpers'
 import type {
   AcrossApiError,
   AcrossTradeQuoteInput,
@@ -39,11 +38,7 @@ export const acrossApi: SwapperApi = {
   getTradeRate: (input, deps) => getAcrossTradeRate(input as AcrossTradeRateInput, deps),
   getEvmTransactionFees,
   getUnsignedEvmTransaction,
-  getSolanaTransactionFees: async args =>
-    withDepositAccountRent(
-      args.assertGetSolanaChainAdapter(solanaChainId),
-      await getSolanaTransactionFees(args),
-    ),
+  getSolanaTransactionFees,
   getUnsignedSolanaTransaction,
   getTronTransactionFees,
   getUnsignedTronTransaction,

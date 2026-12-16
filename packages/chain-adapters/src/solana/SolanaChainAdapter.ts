@@ -17,8 +17,9 @@ import { supportsSolana } from '@shapeshiftoss/hdwallet-core'
 import type { Bip44Params, RootBip44Params } from '@shapeshiftoss/types'
 import { KnownChainIds } from '@shapeshiftoss/types'
 import * as unchained from '@shapeshiftoss/unchained-client'
-import { bn, bnOrZero } from '@shapeshiftoss/utils'
+import { BigNumber, bn, bnOrZero } from '@shapeshiftoss/utils'
 import {
+  ACCOUNT_SIZE,
   createAssociatedTokenAccountIdempotentInstruction,
   createTransferCheckedInstruction,
   createTransferInstruction,
@@ -36,11 +37,12 @@ import {
   Connection,
   PublicKey,
   SystemProgram,
+  SYSVAR_RENT_PUBKEY,
   TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
 } from '@solana/web3.js'
-import { isUndefined } from 'lodash'
+import { isUndefined, sum } from 'lodash'
 import PQueue from 'p-queue'
 
 import type { ChainAdapter as IChainAdapter } from '../api'
@@ -74,13 +76,29 @@ import { assertAddressNotSanctioned } from '../utils/assertAddressNotSanctioned'
 import { validateAddress } from '../utils/validateAddress'
 import { SOLANA_COMPUTE_UNITS_BUFFER_MULTIPLIER } from './constants'
 import { isToken2022AccountInfo } from './types'
-import { microLamportsToLamports } from './utils'
+import type { GetPayerFundedAccountsArgs } from './utils'
+import { getPayerFundedAccounts, microLamportsToLamports } from './utils'
 
 // Maximum compute units allowed for a single solana transaction
 const MAX_COMPUTE_UNITS = 1400000
 
 // SPL Memo program (v2) - https://spl.solana.com/memo
 const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr'
+
+const ACCOUNT_STORAGE_OVERHEAD = 128
+
+type RentSysvar = {
+  lamportsPerByteYear: number
+  exemptionThreshold: number
+}
+
+// Mirrors the runtime's Rent::minimum_balance
+// https://github.com/anza-xyz/solana-sdk/blob/master/rent/src/lib.rs
+const getMinimumBalance = (
+  { lamportsPerByteYear, exemptionThreshold }: RentSysvar,
+  dataLength: number,
+): number =>
+  Math.floor((ACCOUNT_STORAGE_OVERHEAD + dataLength) * lamportsPerByteYear * exemptionThreshold)
 
 export interface ChainAdapterArgs {
   providers: {
@@ -106,6 +124,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
   }
 
   protected connection: Connection
+  private rentSysvar?: Promise<RentSysvar>
   protected parser: unchained.solana.TransactionParser<unchained.solana.Tx>
 
   constructor(args: ChainAdapterArgs) {
@@ -492,48 +511,115 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
     return this.providers.http.getPriorityFees()
   }
 
+  // Read from the rent sysvar since our rpc proxy doesn't allow getMinimumBalanceForRentExemption
+  private getRentSysvar(): Promise<RentSysvar> {
+    this.rentSysvar ??= this.connection
+      .getAccountInfo(SYSVAR_RENT_PUBKEY)
+      .then(account => {
+        if (!account) throw new Error('rent sysvar account not found')
+
+        const data = new DataView(account.data.buffer, account.data.byteOffset)
+
+        return {
+          lamportsPerByteYear: Number(data.getBigUint64(0, true)),
+          exemptionThreshold: data.getFloat64(8, true),
+        }
+      })
+      .catch(error => {
+        this.rentSysvar = undefined
+        throw error
+      })
+
+    return this.rentSysvar
+  }
+
+  async getRentExemptionLamports(dataLength: number): Promise<number> {
+    return getMinimumBalance(await this.getRentSysvar(), dataLength)
+  }
+
+  // Rent the payer spends on new accounts, capped at the rent-exempt minimum so funding beyond it
+  // (wrapped or staked SOL) isn't reported as fee
+  private async getAccountCreationRent(args: GetPayerFundedAccountsArgs): Promise<number> {
+    const fundedAccounts = getPayerFundedAccounts(args)
+    if (!fundedAccounts.length) return 0
+
+    const rentSysvar = await this.getRentSysvar()
+
+    return sum(
+      fundedAccounts.map(({ lamports, space }) =>
+        Math.min(lamports, getMinimumBalance(rentSysvar, space)),
+      ),
+    )
+  }
+
+  getTokenAccountRentLamports(): Promise<number> {
+    return this.getRentExemptionLamports(ACCOUNT_SIZE)
+  }
+
   async getFeeData(
     input: GetFeeDataInput<KnownChainIds.SolanaMainnet>,
   ): Promise<FeeDataEstimate<KnownChainIds.SolanaMainnet>> {
     try {
-      const { baseFee, fast, average, slow } = await this.providers.http.getPriorityFees()
       const { sendMax, chainSpecific } = input
       const { from, tokenId, instructions } = chainSpecific
 
-      const estimationInstructions =
-        instructions ??
-        (await this.buildEstimationInstructions({
-          from,
-          to: input.to,
-          tokenId,
-          value: input.value,
-        }))
+      // Base fee is charged per signature; the priority fee (price x compute unit limit) only
+      // applies when a compute budget is set - pure SOL transfers broadcast without one
+      const isPureSolTransfer = !tokenId && (!instructions || instructions.length === 0)
 
-      const { serializedTx, numRequiredSignatures } = await this.buildEstimationSerializedTx(
-        input,
-        estimationInstructions,
-      )
+      const simulateEstimation = async () => {
+        const estimationInstructions =
+          instructions ??
+          (await this.buildEstimationInstructions({
+            from,
+            to: input.to,
+            tokenId,
+            value: input.value,
+          }))
 
-      const baseComputeUnits = await this.providers.http.estimateFees({
-        estimateFeesBody: { serializedTx },
+        const transaction = await this.buildEstimationTransaction(input, estimationInstructions)
+
+        const { value: simulation } = await this.connection.simulateTransaction(transaction, {
+          sigVerify: false,
+          replaceRecentBlockhash: true,
+          innerInstructions: !isPureSolTransfer,
+        })
+
+        return { estimationInstructions, transaction, simulation }
+      }
+
+      // Warms the rent cache alongside the simulation, failures retry when rent is needed
+      if (!isPureSolTransfer) this.getRentSysvar().catch(() => undefined)
+
+      const [
+        { baseFee, fast, average, slow },
+        { estimationInstructions, transaction, simulation },
+      ] = await Promise.all([this.providers.http.getPriorityFees(), simulateEstimation()])
+
+      if (!simulation.unitsConsumed) throw new Error('Failed to get estimated fee')
+
+      const baseComputeUnits = simulation.unitsConsumed.toString()
+
+      const accountCreationRent = await this.getAccountCreationRent({
+        payer: from,
+        instructions: estimationInstructions,
+        innerInstructions: simulation.innerInstructions,
       })
 
       const computeUnits = sendMax
         ? bnOrZero(baseComputeUnits).times(SOLANA_COMPUTE_UNITS_BUFFER_MULTIPLIER).toFixed()
         : baseComputeUnits
 
-      // Base fee is charged per signature; the priority fee (price x compute unit limit) only
-      // applies when a compute budget is set - pure SOL transfers broadcast without one
-      const isPureSolTransfer = !tokenId && (!instructions || instructions.length === 0)
-      const baseFeeCryptoBaseUnit = bnOrZero(baseFee).times(numRequiredSignatures)
+      const fixedFeeCryptoBaseUnit = bnOrZero(baseFee)
+        .times(transaction.message.header.numRequiredSignatures)
+        .plus(accountCreationRent)
 
       const txFee = (priorityFee: string) =>
-        isPureSolTransfer
-          ? baseFeeCryptoBaseUnit.toFixed()
-          : bn(microLamportsToLamports(priorityFee))
-              .times(computeUnits)
-              .plus(baseFeeCryptoBaseUnit)
-              .toFixed()
+        bn(isPureSolTransfer ? 0 : microLamportsToLamports(priorityFee))
+          .times(computeUnits)
+          .integerValue(BigNumber.ROUND_CEIL)
+          .plus(fixedFeeCryptoBaseUnit)
+          .toFixed()
 
       return {
         fast: { txFee: txFee(fast), chainSpecific: { computeUnits, priorityFee: fast } },
@@ -584,10 +670,10 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
     this.providers.ws.close('txs')
   }
 
-  private async buildEstimationSerializedTx(
+  private async buildEstimationTransaction(
     input: GetFeeDataInput<KnownChainIds.SolanaMainnet>,
     estimationInstructions: TransactionInstruction[],
-  ): Promise<{ serializedTx: string; numRequiredSignatures: number }> {
+  ): Promise<VersionedTransaction> {
     const { chainSpecific } = input
 
     const addressLookupTableAccounts = await this.getSolanaAddressLookupTableAccountsInfo(
@@ -604,12 +690,7 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
       recentBlockhash: '4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZAMdL4VZHirAn',
     }).compileToV0Message(addressLookupTableAccounts)
 
-    const transaction = new VersionedTransaction(message)
-
-    return {
-      serializedTx: Buffer.from(transaction.serialize()).toString('base64'),
-      numRequiredSignatures: message.header.numRequiredSignatures,
-    }
+    return new VersionedTransaction(message)
   }
 
   private async buildTokenTransferInstructions({
@@ -841,6 +922,8 @@ export class ChainAdapter implements IChainAdapter<KnownChainIds.SolanaMainnet> 
   private async getSolanaAddressLookupTableAccountsInfo(
     addresses: string[],
   ): Promise<AddressLookupTableAccount[]> {
+    if (!addresses.length) return []
+
     const addressLookupTableAccountInfos = await this.getAddressLookupTableAccountsInfo(addresses)
 
     return addressLookupTableAccountInfos.reduce((acc, accountInfo, index) => {

@@ -1,7 +1,7 @@
 import type { ChainId } from '@shapeshiftoss/caip'
 import { solAssetId } from '@shapeshiftoss/caip'
 import type { FeeDataEstimate } from '@shapeshiftoss/chain-adapters'
-import { ChainAdapterError, solana } from '@shapeshiftoss/chain-adapters'
+import { ChainAdapterError } from '@shapeshiftoss/chain-adapters'
 import { BigAmount, contractAddressOrUndefined } from '@shapeshiftoss/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -12,10 +12,12 @@ import type { SendInput } from '../../Form'
 import { SendFormFields } from '../../SendCommon'
 
 import { estimateFees } from '@/components/Modals/Send/utils'
+import { queryClient } from '@/context/QueryClientProvider/queryClient'
 import { useDebounce } from '@/hooks/useDebounce/useDebounce'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import type { BigNumber } from '@/lib/bignumber/bignumber'
 import { bn, bnOrZero } from '@/lib/bignumber/bignumber'
+import { reactQueries } from '@/react-queries'
 import {
   selectAssetById,
   selectFeeAssetById,
@@ -26,6 +28,12 @@ import {
 import { useAppSelector } from '@/state/store'
 
 type AmountFieldName = SendFormFields.FiatAmount | SendFormFields.AmountCryptoPrecision
+
+// A SOL account must stay rent exempt (or be emptied entirely), so sends leave this much behind
+const solanaAccountReserveQuery = {
+  ...reactQueries.common.solanaRentExemptionLamports(0),
+  staleTime: Infinity,
+}
 
 type UseSendDetailsReturnType = {
   balancesLoading: boolean
@@ -163,6 +171,9 @@ export const useSendDetails = (): UseSendDetailsReturnType => {
         }
 
         if (feeAsset?.assetId === assetId) {
+          const reserveLamports =
+            assetId === solAssetId ? await queryClient.fetchQuery(solanaAccountReserveQuery) : 0
+
           // A slightly better, but still sad scenario - user has enough balance, but may not have enough fee asset balance to cover fees
           const canCoverFees = nativeAssetBalance
             .minus(
@@ -174,7 +185,7 @@ export const useSendDetails = (): UseSendDetailsReturnType => {
               ).decimalPlaces(0),
             )
             .minus(estimatedFees.fast.txFee)
-            .minus(assetId === solAssetId ? solana.SOLANA_MINIMUM_RENT_EXEMPTION_LAMPORTS : 0)
+            .minus(reserveLamports)
             .gt(0)
 
           if (!canCoverFees) {
@@ -272,8 +283,16 @@ export const useSendDetails = (): UseSendDetailsReturnType => {
     retry: false,
   })
 
+  const { data: solanaAccountReserveLamports } = useQuery({
+    ...solanaAccountReserveQuery,
+    enabled: assetId === solAssetId,
+  })
+
+  const accountReserveLamports = assetId === solAssetId ? solanaAccountReserveLamports : 0
+
   useEffect(() => {
     if (!(sendMaxFees && sendMax)) return
+    if (accountReserveLamports === undefined) return
 
     const fastFee = sendMaxFees.fast.txFee
 
@@ -288,12 +307,10 @@ export const useSendDetails = (): UseSendDetailsReturnType => {
         : bnOrZero(cryptoPrecisionBalance)
             .minus(networkFee)
             .minus(
-              assetId === solAssetId
-                ? BigAmount.fromBaseUnit({
-                    value: solana.SOLANA_MINIMUM_RENT_EXEMPTION_LAMPORTS,
-                    precision: feeAsset?.precision ?? 0,
-                  }).toPrecision()
-                : 0,
+              BigAmount.fromBaseUnit({
+                value: accountReserveLamports,
+                precision: feeAsset?.precision ?? 0,
+              }).toPrecision(),
             )
     const maxFiat = maxCrypto.times(bnOrZero(price))
 
@@ -312,6 +329,7 @@ export const useSendDetails = (): UseSendDetailsReturnType => {
     sendMaxFees,
     setValue,
     sendMaxFeesError,
+    accountReserveLamports,
   ])
 
   const isTransitioning = useMemo(

@@ -1,4 +1,4 @@
-import { solanaChainId } from '@shapeshiftoss/caip'
+import { solanaChainId, tronChainId } from '@shapeshiftoss/caip'
 import { TxStatus } from '@shapeshiftoss/unchained-client'
 import axios from 'axios'
 
@@ -6,6 +6,11 @@ import type { SwapperApi } from '../../types'
 import { checkEvmSwapStatus, checkSolanaSwapStatus, getSwapMetadata } from '../../utils'
 import { getEvmTransactionFees, getUnsignedEvmTransaction } from '../../utils/evm'
 import { getSolanaTransactionFees, getUnsignedSolanaTransaction } from '../../utils/solana'
+import {
+  checkTronSwapStatus,
+  getTronTransactionFees,
+  getUnsignedTronTransaction,
+} from '../../utils/tron'
 import { ACROSS_TRANSFER_BASE_URL } from './constant'
 import { getAcrossTradeQuote } from './swapperApi/getTradeQuote'
 import { getAcrossTradeRate } from './swapperApi/getTradeRate'
@@ -40,6 +45,8 @@ export const acrossApi: SwapperApi = {
       await getSolanaTransactionFees(args),
     ),
   getUnsignedSolanaTransaction,
+  getTronTransactionFees,
+  getUnsignedTronTransaction,
   checkTradeStatus: async ({
     txHash,
     chainId,
@@ -49,6 +56,7 @@ export const acrossApi: SwapperApi = {
     fetchIsSmartContractAddressQuery,
     assertGetEvmChainAdapter,
     assertGetSolanaChainAdapter,
+    assertGetTronChainAdapter,
   }) => {
     if (!swap) throw new Error('[Across] swap is required for status check')
 
@@ -60,15 +68,23 @@ export const acrossApi: SwapperApi = {
 
     const isSolanaSell = chainId === solanaChainId
 
-    const sourceTxStatus = isSolanaSell
-      ? await checkSolanaSwapStatus({ txHash, address, assertGetSolanaChainAdapter })
-      : await checkEvmSwapStatus({
-          txHash,
-          chainId,
-          address,
-          assertGetEvmChainAdapter,
-          fetchIsSmartContractAddressQuery,
-        })
+    const sourceTxStatus = await (() => {
+      if (isSolanaSell) {
+        return checkSolanaSwapStatus({ txHash, address, assertGetSolanaChainAdapter })
+      }
+
+      if (chainId === tronChainId) {
+        return checkTronSwapStatus({ txHash, chainId, assertGetTronChainAdapter })
+      }
+
+      return checkEvmSwapStatus({
+        txHash,
+        chainId,
+        address,
+        assertGetEvmChainAdapter,
+        fetchIsSmartContractAddressQuery,
+      })
+    })()
 
     if (sourceTxStatus.status !== TxStatus.Confirmed) {
       return { ...sourceTxStatus, ...swapperTx }

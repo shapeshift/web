@@ -1,5 +1,5 @@
 import { fromChainId } from '@shapeshiftoss/caip'
-import { solana } from '@shapeshiftoss/chain-adapters'
+import { solana, tron } from '@shapeshiftoss/chain-adapters'
 import { bn, contractAddressOrUndefined } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
@@ -16,8 +16,14 @@ import {
   omitComputeBudgetInstructions,
   withComputeUnitLimit,
 } from '../../../utils/solana'
+import type { TronContractCall } from '../../../utils/tron'
+import {
+  getTronContractCallFallbackFeeCryptoBaseUnit,
+  getTronContractCallNetworkFeeCryptoBaseUnit,
+} from '../../../utils/tron'
 import {
   ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS,
+  ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
   DEFAULT_ACROSS_SOLANA_USER_ADDRESS,
 } from '../constant'
 import { convertAcrossSolanaInstruction, withDepositAccountRent } from './helpers'
@@ -25,6 +31,7 @@ import type {
   AcrossEvmTransactionAction,
   AcrossSolanaTransactionAction,
   AcrossTransactionAction,
+  AcrossTronTransactionAction,
 } from './types'
 
 export const ACROSS_SOLANA_COMPUTE_BUDGET: SolanaComputeBudgetOptions = { marginMultiplier: 1.2 }
@@ -117,6 +124,52 @@ const getAcrossSolanaStepData = async (
   }
 }
 
+const getAcrossTronStepData = async (
+  args: GetAcrossStepDataArgs & { transactionAction: AcrossTronTransactionAction },
+): Promise<AcrossStepDataResult> => {
+  const {
+    transactionAction,
+    sellAsset,
+    sellAmountCryptoBaseUnit,
+    spenderAddress,
+    from,
+    type,
+    fallbackNetworkFeeCryptoBaseUnit,
+    deps,
+  } = args
+
+  const adapter = deps.assertGetTronChainAdapter(sellAsset.chainId)
+  const { to, data, value } = transactionAction
+  const call: TronContractCall = { to, data, value }
+
+  if (type === 'rate') {
+    const networkFeeCryptoBaseUnit = await getTronContractCallFallbackFeeCryptoBaseUnit({
+      adapter,
+      energy: ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
+      bandwidthBytes: tron.getTronContractCallBandwidthBytes(data),
+      contractAddress: to,
+    }).catch(() => fallbackNetworkFeeCryptoBaseUnit)
+
+    return Ok({ networkFeeCryptoBaseUnit })
+  }
+
+  try {
+    const networkFeeCryptoBaseUnit = await getTronContractCallNetworkFeeCryptoBaseUnit({
+      adapter,
+      transactionData: call,
+      from,
+      sellAsset,
+      sellAmountCryptoBaseUnit,
+      spenderAddress,
+      fallbackEnergy: ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
+    })
+
+    return Ok({ transactionData: { type: 'tron', ...call }, networkFeeCryptoBaseUnit })
+  } catch (error) {
+    return Err(makeNetworkFeeEstimationFailedErr('getAcrossStepData', error))
+  }
+}
+
 const getAcrossEvmStepData = async (
   args: GetAcrossStepDataArgs & { transactionAction: AcrossEvmTransactionAction },
 ): Promise<AcrossStepDataResult> => {
@@ -185,6 +238,10 @@ export function getAcrossStepData(args: GetAcrossStepDataArgs): Promise<AcrossSt
 
   if (transactionAction.ecosystem === 'solana') {
     return getAcrossSolanaStepData({ ...args, transactionAction })
+  }
+
+  if (transactionAction.ecosystem === 'tron') {
+    return getAcrossTronStepData({ ...args, transactionAction })
   }
 
   return getAcrossEvmStepData({ ...args, transactionAction })

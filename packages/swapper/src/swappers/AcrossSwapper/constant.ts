@@ -13,6 +13,7 @@ import {
   polygonChainId,
   robinhoodChainId,
   solanaChainId,
+  tronChainId,
   unichainChainId,
 } from '@shapeshiftoss/caip'
 import {
@@ -50,6 +51,7 @@ export const chainIdToAcrossChainId: Record<string, number> = {
   [solanaChainId]: 34268394551451, // Across uses a custom Solana chain ID
   [megaethChainId]: megaeth.id,
   [robinhoodChainId]: robinhood.id,
+  [tronChainId]: 728126428,
 }
 
 export const ACROSS_SOLANA_NATIVE_TOKEN_ADDRESS = '11111111111111111111111111111111'
@@ -61,6 +63,9 @@ export const ACROSS_SOLANA_DEPOSIT_ACCOUNT_SIZE = 165
 
 // Mainnet deposits measure 28-31k compute units, used when the depositor can't be simulated
 export const ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS = 40_000
+
+// Measured USDT deposit incl. dynamic energy penalty, Across's flat 100k gasUnits runs well under it
+export const ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY = '180000'
 
 export const ACROSS_TRANSFER_BASE_URL = 'https://across.to/transfer'
 

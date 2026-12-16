@@ -1,4 +1,4 @@
-import { fromAssetId, isAssetReference, solanaChainId } from '@shapeshiftoss/caip'
+import { fromAssetId, isAssetReference, solanaChainId, tronChainId } from '@shapeshiftoss/caip'
 import type { solana } from '@shapeshiftoss/chain-adapters'
 import type { Asset } from '@shapeshiftoss/types'
 import { bn } from '@shapeshiftoss/utils'
@@ -10,6 +10,7 @@ import { zeroAddress } from 'viem'
 import type { SwapErrorRight } from '../../../types'
 import { TradeQuoteError } from '../../../types'
 import { makeSwapErrorRight } from '../../../utils'
+import { TRON_PLACEHOLDER_ADDRESS } from '../../../utils/tron'
 import {
   ACROSS_SOLANA_DEPOSIT_ACCOUNT_SIZE,
   ACROSS_SOLANA_NATIVE_TOKEN_ADDRESS,
@@ -29,6 +30,7 @@ export const getAcrossAssetAddress = (assetId: string): string => {
 
 export const getDefaultUserAddress = (chainId: string): string => {
   if (chainId === solanaChainId) return DEFAULT_ACROSS_SOLANA_USER_ADDRESS
+  if (chainId === tronChainId) return TRON_PLACEHOLDER_ADDRESS
   return DEFAULT_ACROSS_EVM_USER_ADDRESS
 }
 

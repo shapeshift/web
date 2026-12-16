@@ -1,13 +1,16 @@
+import { solanaChainId } from '@shapeshiftoss/caip'
 import { TxStatus } from '@shapeshiftoss/unchained-client'
 import axios from 'axios'
 
 import type { SwapperApi } from '../../types'
-import { checkEvmSwapStatus, getSwapMetadata } from '../../utils'
+import { checkEvmSwapStatus, checkSolanaSwapStatus, getSwapMetadata } from '../../utils'
 import { getEvmTransactionFees, getUnsignedEvmTransaction } from '../../utils/evm'
+import { getSolanaTransactionFees, getUnsignedSolanaTransaction } from '../../utils/solana'
 import { ACROSS_TRANSFER_BASE_URL } from './constant'
 import { getAcrossTradeQuote } from './swapperApi/getTradeQuote'
 import { getAcrossTradeRate } from './swapperApi/getTradeRate'
 import { acrossService } from './utils/acrossService'
+import { withDepositAccountRent } from './utils/helpers'
 import type {
   AcrossApiError,
   AcrossTradeQuoteInput,
@@ -15,6 +18,9 @@ import type {
   AcrossTransfer,
   AcrossTransferState,
 } from './utils/types'
+
+// Solana deposits are reported once per order, Across picks up a missed report on chain anyway
+const reportedSolanaDeposits = new Set<string>()
 
 const acrossTransferStateToTxStatus: Record<AcrossTransferState, TxStatus> = {
   completed: TxStatus.Confirmed,
@@ -28,6 +34,12 @@ export const acrossApi: SwapperApi = {
   getTradeRate: (input, deps) => getAcrossTradeRate(input as AcrossTradeRateInput, deps),
   getEvmTransactionFees,
   getUnsignedEvmTransaction,
+  getSolanaTransactionFees: async args =>
+    withDepositAccountRent(
+      args.assertGetSolanaChainAdapter(solanaChainId),
+      await getSolanaTransactionFees(args),
+    ),
+  getUnsignedSolanaTransaction,
   checkTradeStatus: async ({
     txHash,
     chainId,
@@ -36,6 +48,7 @@ export const acrossApi: SwapperApi = {
     config,
     fetchIsSmartContractAddressQuery,
     assertGetEvmChainAdapter,
+    assertGetSolanaChainAdapter,
   }) => {
     if (!swap) throw new Error('[Across] swap is required for status check')
 
@@ -45,16 +58,30 @@ export const acrossApi: SwapperApi = {
       swapperTxLink: `${ACROSS_TRANSFER_BASE_URL}/${orderId}`,
     }
 
-    const sourceTxStatus = await checkEvmSwapStatus({
-      txHash,
-      chainId,
-      address,
-      assertGetEvmChainAdapter,
-      fetchIsSmartContractAddressQuery,
-    })
+    const isSolanaSell = chainId === solanaChainId
+
+    const sourceTxStatus = isSolanaSell
+      ? await checkSolanaSwapStatus({ txHash, address, assertGetSolanaChainAdapter })
+      : await checkEvmSwapStatus({
+          txHash,
+          chainId,
+          address,
+          assertGetEvmChainAdapter,
+          fetchIsSmartContractAddressQuery,
+        })
 
     if (sourceTxStatus.status !== TxStatus.Confirmed) {
       return { ...sourceTxStatus, ...swapperTx }
+    }
+
+    if (isSolanaSell && !reportedSolanaDeposits.has(orderId)) {
+      reportedSolanaDeposits.add(orderId)
+
+      void acrossService
+        .post(`${config.VITE_ACROSS_API_URL}/v1/quotes/${orderId}/executions`, {
+          authorization: { txnRef: txHash },
+        })
+        .then(result => result.isErr() && reportedSolanaDeposits.delete(orderId))
     }
 
     const maybeTransferResponse = await acrossService.get<AcrossTransfer>(

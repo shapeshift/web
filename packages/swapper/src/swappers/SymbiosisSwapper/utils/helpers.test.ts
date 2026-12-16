@@ -12,7 +12,6 @@ import {
   getSymbiosisSlippageBps,
   getSymbiosisTradeStatus,
   hasSymbiosisPartnerFee,
-  isTronSourceTxFailed,
 } from './helpers'
 import type { SymbiosisFee, SymbiosisTxResponse } from './types'
 import { SymbiosisStatusCode } from './types'
@@ -229,13 +228,5 @@ describe('getSymbiosisTradeStatus', () => {
     expect(getSymbiosisTradeStatus({ response: notFound, buySymbiosisChainId }).status).toBe(
       TxStatus.Pending,
     )
-  })
-})
-
-describe('isTronSourceTxFailed', () => {
-  it('is true for any contract result other than SUCCESS', () => {
-    expect(isTronSourceTxFailed({ ret: [{ contractRet: 'REVERT' }] })).toBe(true)
-    expect(isTronSourceTxFailed({ ret: [{ contractRet: 'OUT_OF_ENERGY' }] })).toBe(true)
-    expect(isTronSourceTxFailed({ ret: [{ contractRet: 'SUCCESS' }] })).toBe(false)
   })
 })

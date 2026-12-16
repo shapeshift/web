@@ -3,10 +3,18 @@ import type {
   GetEvmTradeRateInput,
   GetSolanaTradeQuoteInput,
   GetSolanaTradeRateInput,
+  GetTronTradeQuoteInput,
+  GetTronTradeRateInput,
 } from '../../../types'
 
-export type AcrossTradeQuoteInput = GetEvmTradeQuoteInput | GetSolanaTradeQuoteInput
-export type AcrossTradeRateInput = GetEvmTradeRateInput | GetSolanaTradeRateInput
+export type AcrossTradeQuoteInput =
+  | GetEvmTradeQuoteInput
+  | GetSolanaTradeQuoteInput
+  | GetTronTradeQuoteInput
+export type AcrossTradeRateInput =
+  | GetEvmTradeRateInput
+  | GetSolanaTradeRateInput
+  | GetTronTradeRateInput
 
 export type AcrossMetadata = {
   name: 'across'
@@ -57,6 +65,10 @@ export type AcrossEvmTransactionAction = {
   value: string
 }
 
+export type AcrossTronTransactionAction = Omit<AcrossEvmTransactionAction, 'ecosystem'> & {
+  ecosystem: 'tron'
+}
+
 export type AcrossSolanaInstruction = {
   programId: string
   accounts: {
@@ -75,7 +87,10 @@ export type AcrossSolanaTransactionAction = {
   instructions: AcrossSolanaInstruction[]
 }
 
-export type AcrossTransactionAction = AcrossEvmTransactionAction | AcrossSolanaTransactionAction
+export type AcrossTransactionAction =
+  | AcrossEvmTransactionAction
+  | AcrossTronTransactionAction
+  | AcrossSolanaTransactionAction
 
 type AcrossOtherAction = {
   kind: 'sign_typed_data' | 'sign_transaction' | 'submit_execution'

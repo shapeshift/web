@@ -15,6 +15,7 @@ import { useErrorToast } from '@/hooks/useErrorToast/useErrorToast'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { waitForTronTransaction } from '@/lib/utils/tron'
 import { reactQueries } from '@/react-queries'
+import { portfolioApi } from '@/state/slices/portfolioSlice/portfolioSlice'
 import { selectHopSellAccountId } from '@/state/slices/tradeQuoteSlice/selectors'
 import { tradeQuoteSlice } from '@/state/slices/tradeQuoteSlice/tradeQuoteSlice'
 import { useAppDispatch, useAppSelector } from '@/state/store'
@@ -124,6 +125,14 @@ export const useAllowanceApproval = (
         const publicClient = assertGetViemClient(tradeQuoteStep.sellAsset.chainId)
         await publicClient.waitForTransactionReceipt({ hash: txHash as Hash })
       }
+
+      // The swap step checks its fee against this balance, so it must already have the approval fee deducted
+      await dispatch(
+        portfolioApi.endpoints.getAccount.initiate(
+          { accountId: sellAssetAccountId, upsertOnFetch: true },
+          { forceRefetch: true, subscribe: false },
+        ),
+      )
 
       dispatch(
         tradeQuoteSlice.actions.setAllowanceApprovalTxComplete({

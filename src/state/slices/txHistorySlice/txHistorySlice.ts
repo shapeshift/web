@@ -123,6 +123,19 @@ const updateOrInsertTxs = (txHistory: TxHistory, txsByAccountId: TransactionsByA
   }
 }
 
+// Known confirmed txids are skipped by the adapters, while pending txs are reparsed as they gain data once confirmed
+export const getConfirmedTxIdsByAccountId = (txs: TxsState, accountId: AccountId): Set<string> => {
+  const knownTxIds = new Set<string>()
+  Object.values(txs.byAccountIdAssetId[accountId] ?? {}).forEach(
+    txIndexes =>
+      txIndexes?.forEach(txIndex => {
+        const tx = txs.byId[txIndex]
+        if (tx?.status === TxStatus.Confirmed) knownTxIds.add(tx.txid)
+      }),
+  )
+  return knownTxIds
+}
+
 export const txHistory = createSlice({
   name: 'txHistory',
   initialState,
@@ -223,21 +236,10 @@ export const txHistoryApi = createApi({
               do {
                 const requestCursor = currentCursor
 
-                const txsById = (getState() as State).txHistory.txs.byId
-
-                // Passes the list of known (confirmed) Txids for the account to the adapter getHistory() fn, so we don't spam parseTx()
-                // which can be heavy in terms of parsing and of XHRs. If we already have a known confirmed Tx in the store, no need to re-parse it.
-                const knownTxIds = new Set<string>()
-                Object.entries(txsById).forEach(([txIndex, tx]) => {
-                  // Only include transactions for this specific account that are confirmed
-                  // Non-confirmed Txs may have more data at confirmed time e.g transfers, and we'll absolutely want to parse those
-                  if (
-                    deserializeTxIndex(txIndex).accountId === accountId &&
-                    tx.status === TxStatus.Confirmed
-                  ) {
-                    knownTxIds.add(tx.txid)
-                  }
-                })
+                const knownTxIds = getConfirmedTxIdsByAccountId(
+                  (getState() as State).txHistory.txs,
+                  accountId,
+                )
 
                 const { cursor, transactions, txIds } = await getTxHistory({
                   cursor: requestCursor,

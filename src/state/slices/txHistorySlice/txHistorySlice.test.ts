@@ -4,7 +4,7 @@ import { TxStatus } from '@shapeshiftoss/unchained-client'
 import { map, reverse } from 'lodash'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { txHistory } from './txHistorySlice'
+import { getConfirmedTxIdsByAccountId, txHistory } from './txHistorySlice'
 import { serializeTxIndex } from './utils'
 
 import { store } from '@/state/store'
@@ -253,6 +253,36 @@ describe('txHistorySlice', () => {
       store.dispatch(txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: ['missing'] }))
 
       expect(store.getState().txHistory).toBe(before)
+    })
+  })
+
+  describe('getConfirmedTxIdsByAccountId', () => {
+    it('returns only the confirmed txids of the given account', () => {
+      store.dispatch(txHistory.actions.clear())
+      const accountId = `${EthSend.chainId}:0xdef1cafe`
+      const otherAccountId = `${EthSend.chainId}:0xc0ffee`
+      const pendingTx = { ...EthReceive, txid: 'pending', status: TxStatus.Pending }
+      store.dispatch(
+        txHistory.actions.upsertTxsByAccountId({
+          [accountId]: [EthSend, pendingTx],
+          [otherAccountId]: [{ ...EthReceive, txid: 'other' }],
+        }),
+      )
+
+      const knownTxIds = getConfirmedTxIdsByAccountId(store.getState().txHistory.txs, accountId)
+
+      expect(Array.from(knownTxIds)).toEqual([EthSend.txid])
+    })
+
+    it('returns no txids for an account without tx history', () => {
+      store.dispatch(txHistory.actions.clear())
+
+      const knownTxIds = getConfirmedTxIdsByAccountId(
+        store.getState().txHistory.txs,
+        `${EthSend.chainId}:0xdef1cafe`,
+      )
+
+      expect(knownTxIds.size).toBe(0)
     })
   })
 })

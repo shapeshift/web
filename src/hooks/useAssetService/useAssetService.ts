@@ -40,7 +40,7 @@ export const useAssetService = () => {
     },
     staleTime: Infinity,
     gcTime: Infinity,
-    // Refetching an errored load from a newly mounted observer would put the gate back on the splash screen in a loop
-    retryOnMount: false,
+    // The app can't render without the asset data, so the splash screen waits until it loads
+    retry: true,
   })
 }

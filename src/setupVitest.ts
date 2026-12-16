@@ -92,12 +92,6 @@ vi.mock('axios', async importOriginal => {
     if (url.includes('asset-manifest.json')) {
       return Promise.resolve({ data: { assetData: 'test', relatedAssetIndex: 'test' } })
     }
-    if (url.includes('generatedAssetData.json')) {
-      return Promise.resolve({ data: hoistedMockData.assetData })
-    }
-    if (url.includes('relatedAssetIndex.json')) {
-      return Promise.resolve({ data: hoistedMockData.relatedAssetIndex })
-    }
     // Return empty for other URLs - tests should mock their own responses
     return Promise.resolve({ data: {} })
   })

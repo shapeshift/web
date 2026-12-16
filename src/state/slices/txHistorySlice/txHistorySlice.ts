@@ -224,10 +224,8 @@ export const txHistoryApi = createApi({
           return { error: { data, status: 400 } }
         }
 
-        const txsByAccountId = (getState() as State).txHistory.txs.byAccountIdAssetId
-
-        const hasExistingTxHistory = Object.values(txsByAccountId[accountId] ?? {}).some(
-          txIds => txIds && txIds.length > 0,
+        const hasExistingTxHistory = Boolean(
+          (getState() as State).txHistory.txs.byAccountId[accountId]?.length,
         )
 
         const pageSize =

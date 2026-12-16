@@ -18,6 +18,7 @@ import type { evm } from '@shapeshiftoss/common-api'
 import { viemClientByChainId } from '@shapeshiftoss/contracts'
 import type { EvmChainId, RootBip44Params } from '@shapeshiftoss/types'
 import { TransferType, TxStatus } from '@shapeshiftoss/unchained-client'
+import { isRejected } from '@shapeshiftoss/utils'
 import chunk from 'lodash/chunk'
 import PQueue from 'p-queue'
 import type { Address, Hex, PublicClient } from 'viem'
@@ -223,7 +224,7 @@ export abstract class SecondClassEvmAdapter<T extends EvmChainId> extends EvmBas
     // A failed batch only drops the balances of its own tokens, as viem's multicall did with allowFailure
     return batches.flatMap((batch, i) => {
       const batchResult = batchResults[i]
-      if (batchResult.status === 'rejected') return []
+      if (isRejected(batchResult)) return []
 
       return batch.flatMap((token, j) => {
         const { success, returnData } = batchResult.value[j]

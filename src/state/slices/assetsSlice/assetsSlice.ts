@@ -63,7 +63,7 @@ export const assets = createSlice({
   },
   reducers: create => ({
     clear: create.reducer(() => initialState),
-    // Replaces the assets so removals and the sort order apply, keeping the custom, watched and held runtime assets
+    // Replaces the assets so removals and the sort order apply. Runtime assets are kept until the asset data changes, then only custom, watched and held ones carry over
     setGeneratedAssets: create.reducer(
       (state, action: PayloadAction<SetGeneratedAssetsPayload>) => {
         const { byId, ids, relatedAssetIndex, version, watchedAssetIds, heldAssetIds } =
@@ -79,7 +79,6 @@ export const assets = createSlice({
         const isWatchedRuntimeAsset = state.version ? isTrackedRuntimeAsset : isOnlyInStore
 
         const customAssetIds = state.customAssetIds.filter(isOnlyInStore)
-        // Runtime assets are kept until the asset data changes, then only custom, watched and held ones carry over
         const runtimeAssetIds =
           state.version === version
             ? state.runtimeAssetIds.filter(isOnlyInStore)

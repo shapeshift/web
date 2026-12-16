@@ -8,7 +8,7 @@ import { serializeTxIndex } from '@/state/slices/txHistorySlice/utils'
 import { BtcSend, EthReceive, EthSend } from '@/test/mocks/txs'
 
 describe('addTxIndexesByAccountId', () => {
-  it('indexes every stored tx by its account, newest first', () => {
+  it('indexes every stored tx by its account', () => {
     const ethAccountId = `${EthSend.chainId}:0xdef1cafe`
     const btcAccountId = `${BtcSend.chainId}:zpub`
     const ethSendIndex = serializeTxIndex(ethAccountId, EthSend.txid, EthSend.pubkey)

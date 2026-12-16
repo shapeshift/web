@@ -15,6 +15,8 @@ const ASSET_IDS = {
   ETH: 'eip155:1/slip44:60',
   USDC_ETH: 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
   USDT_ETH: 'eip155:1/erc20:0xdac17f958d2ee523a2206206994597c13d831ec7',
+  USDC_ARB: 'eip155:42161/erc20:0xaf88d065e77c8cc2239327c5edb3a432268e5831',
+  ETH_BASE: 'eip155:8453/slip44:60',
   BTC: 'bip122:000000000019d6689c085ae165831e93/slip44:0',
   ARC: 'eip155:5042/slip44:60',
   EURC_ARC: 'eip155:5042/erc20:0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1',
@@ -324,6 +326,24 @@ const QUOTES: {
     sendAddress: ADDRESS.evm,
     receiveAddress: ADDRESS.evm,
     amount: '100000000',
+  },
+  {
+    label: 'Across (ERC20 bridge)',
+    sellAssetId: ASSET_IDS.USDC_ETH,
+    buyAssetId: ASSET_IDS.USDC_ARB,
+    swapperName: 'Across',
+    sendAddress: ADDRESS.evm,
+    receiveAddress: ADDRESS.evm,
+    amount: '100000000',
+  },
+  {
+    label: 'Across (native bridge)',
+    sellAssetId: ASSET_IDS.ETH,
+    buyAssetId: ASSET_IDS.ETH_BASE,
+    swapperName: 'Across',
+    sendAddress: ADDRESS.evm,
+    receiveAddress: ADDRESS.evm,
+    amount: '100000000000000000',
   },
 ]
 

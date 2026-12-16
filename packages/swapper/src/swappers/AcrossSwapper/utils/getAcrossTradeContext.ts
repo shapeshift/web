@@ -1,3 +1,4 @@
+import { solanaChainId } from '@shapeshiftoss/caip'
 import { bn, bnOrZero } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
@@ -111,13 +112,17 @@ export const getAcrossTradeContext = async ({
       action.kind === 'approve_token' && action.id === 'approval',
   )
 
+  const isSolanaSell = sellAsset.chainId === solanaChainId
+
   const transactionAction = quote.nextActions.find(
     (action): action is AcrossTransactionAction =>
-      action.kind === 'send_transaction' && action.id === 'prefunded-store',
+      action.kind === 'send_transaction' &&
+      action.id === (isSolanaSell ? 'svm-prefunded-store' : 'prefunded-store'),
   )
 
+  // Solana deposits carry their own token authorization, an approval is never expected
   const hasUnsupportedAction = quote.nextActions.some(
-    action => action.kind !== 'approve_token' && action !== transactionAction,
+    action => action !== transactionAction && (isSolanaSell || action.kind !== 'approve_token'),
   )
 
   if (!transactionAction || hasUnsupportedAction) {
@@ -158,7 +163,8 @@ export const getAcrossTradeContext = async ({
     : {}
 
   // Approvals are skipped when the depositor already has allowance, the deposit contract is the spender
-  const allowanceContract = approvalAction?.spender ?? transactionAction.to
+  const allowanceContract =
+    transactionAction.ecosystem === 'solana' ? '' : approvalAction?.spender ?? transactionAction.to
 
   // Across applies its own slippage, the guaranteed minimum is the floor below the expected output
   const slippage = bn(1).minus(bn(quote.destination.minAmount).div(quote.destination.amount))
@@ -178,7 +184,7 @@ export const getAcrossTradeContext = async ({
   }
 
   const walletGasEstimate = quote.gasEstimates?.find(
-    estimate => estimate.effect === 'paid_by_wallet' && estimate.actionId === 'prefunded-store',
+    estimate => estimate.effect === 'paid_by_wallet' && estimate.actionId === transactionAction.id,
   )
 
   return Ok({

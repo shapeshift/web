@@ -56,17 +56,35 @@ export const useAllowanceApproval = (
     isRefetchEnabled: true,
   })
   useEffect(() => {
-    if (!feeQueryEnabled || !isInitiallyRequired || isAllowanceApprovalRequired !== false) return
+    if (
+      !sellAssetAccountId ||
+      !feeQueryEnabled ||
+      !isInitiallyRequired ||
+      isAllowanceApprovalRequired !== false
+    )
+      return
 
     // Mark the whole allowance approval step complete if adequate allowance was found.
     // This is deliberately disjoint to the approval transaction orchestration to allow users to
     // complete an approval externally and have the app respond to the updated allowance on chain.
-    dispatch(
-      tradeQuoteSlice.actions.setAllowanceApprovalStepComplete({ hopIndex, id: confirmedTradeId }),
+    // The swap step checks its fee against this balance, so it must already have the approval fee deducted
+    void dispatch(
+      portfolioApi.endpoints.getAccount.initiate(
+        { accountId: sellAssetAccountId, upsertOnFetch: true },
+        { forceRefetch: true, subscribe: false },
+      ),
+    ).then(() =>
+      dispatch(
+        tradeQuoteSlice.actions.setAllowanceApprovalStepComplete({
+          hopIndex,
+          id: confirmedTradeId,
+        }),
+      ),
     )
   }, [
     dispatch,
     hopIndex,
+    sellAssetAccountId,
     isAllowanceApprovalRequired,
     confirmedTradeId,
     isInitiallyRequired,
@@ -125,14 +143,6 @@ export const useAllowanceApproval = (
         const publicClient = assertGetViemClient(tradeQuoteStep.sellAsset.chainId)
         await publicClient.waitForTransactionReceipt({ hash: txHash as Hash })
       }
-
-      // The swap step checks its fee against this balance, so it must already have the approval fee deducted
-      await dispatch(
-        portfolioApi.endpoints.getAccount.initiate(
-          { accountId: sellAssetAccountId, upsertOnFetch: true },
-          { forceRefetch: true, subscribe: false },
-        ),
-      )
 
       dispatch(
         tradeQuoteSlice.actions.setAllowanceApprovalTxComplete({

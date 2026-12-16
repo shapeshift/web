@@ -184,6 +184,9 @@ const findbyAssetIdQueue = new AsyncQueuer(
   },
 )
 
+export const queueFindByAssetId = (dispatch: AppDispatch, assetId: AssetId) =>
+  findbyAssetIdQueue.addItem({ assetId, dispatch, priority: 1 })
+
 // Async queuer to control findPriceHistoryByAssetId() fetching parallelism
 const findPriceHistoryByAssetIdQueue = new AsyncQueuer(
   async ({
@@ -241,7 +244,7 @@ export const marketApi = createApi({
     findByAssetId: build.query<null, AssetId>({
       // named function for profiling+debugging purposes
       queryFn: function findByAssetId(assetId: AssetId, { dispatch }) {
-        findbyAssetIdQueue.addItem({ assetId, dispatch, priority: 1 })
+        queueFindByAssetId(dispatch, assetId)
 
         return { data: null }
       },

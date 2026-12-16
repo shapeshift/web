@@ -123,7 +123,9 @@ export const getEnabledSwappers = (
     [SwapperName.Stonfi]:
       StonfiSwap && (!isCrossAccountTrade || isCrossAccountTradeSupported(SwapperName.Stonfi)),
     [SwapperName.Across]:
-      AcrossSwap && (!isCrossAccountTrade || isCrossAccountTradeSupported(SwapperName.Across)),
+      AcrossSwap &&
+      (!isCrossAccountTrade || isCrossAccountTradeSupported(SwapperName.Across)) &&
+      !isLedgerTronSell,
     [SwapperName.Debridge]:
       DebridgeSwap && (!isCrossAccountTrade || isCrossAccountTradeSupported(SwapperName.Debridge)),
     [SwapperName.BobGateway]:

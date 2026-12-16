@@ -79,13 +79,17 @@ export const assets = createSlice({
         const isWatchedRuntimeAsset = state.version ? isTrackedRuntimeAsset : isOnlyInStore
 
         const customAssetIds = state.customAssetIds.filter(isOnlyInStore)
-        const runtimeAssetIds = Array.from(
-          new Set([
-            ...customAssetIds,
-            ...watchedAssetIds.filter(isWatchedRuntimeAsset),
-            ...heldAssetIds.filter(isTrackedRuntimeAsset),
-          ]),
-        )
+        // Runtime assets are kept until the asset data changes, then only custom, watched and held ones carry over
+        const runtimeAssetIds =
+          state.version === version
+            ? state.runtimeAssetIds.filter(isOnlyInStore)
+            : Array.from(
+                new Set([
+                  ...customAssetIds,
+                  ...watchedAssetIds.filter(isWatchedRuntimeAsset),
+                  ...heldAssetIds.filter(isTrackedRuntimeAsset),
+                ]),
+              )
         const runtimeAssetsById = Object.fromEntries(
           runtimeAssetIds.map(assetId => [assetId, state.byId[assetId]]),
         )

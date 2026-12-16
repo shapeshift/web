@@ -7,7 +7,8 @@ import { isLedger } from '@shapeshiftoss/hdwallet-ledger'
 import { isTrezor } from '@shapeshiftoss/hdwallet-trezor'
 import type { TradeQuoteStep } from '@shapeshiftoss/swapper'
 import { SwapperName, TransactionExecutionState } from '@shapeshiftoss/swapper'
-import { BigAmount } from '@shapeshiftoss/utils'
+import type { KnownChainIds } from '@shapeshiftoss/types'
+import { BigAmount, getChainShortName } from '@shapeshiftoss/utils'
 import type { FC } from 'react'
 import { useMemo } from 'react'
 import { TbArrowsSplit2 } from 'react-icons/tb'
@@ -33,7 +34,10 @@ import { useToggle } from '@/hooks/useToggle/useToggle'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import { middleEllipsis } from '@/lib/utils'
+import type { ErrorWithMeta, TradeQuoteError } from '@/state/apis/swapper/types'
+import { TradeQuoteValidationError } from '@/state/apis/swapper/types'
 import { selectAssetById, selectFeeAssetById } from '@/state/slices/assetsSlice/selectors'
+import { selectPortfolioCryptoBalanceBaseUnitByFilter } from '@/state/slices/common-selectors'
 import { selectMarketDataByAssetIdUserCurrency } from '@/state/slices/marketDataSlice/selectors'
 import {
   selectInputBuyAsset,
@@ -42,6 +46,7 @@ import {
 import {
   selectActiveQuote,
   selectHopExecutionMetadata,
+  selectHopSellAccountId,
   selectIsActiveSwapperQuoteLoading,
 } from '@/state/slices/tradeQuoteSlice/selectors'
 import { HopExecutionState } from '@/state/slices/tradeQuoteSlice/types'
@@ -168,6 +173,13 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
     return swapperMetadataDepositAddress ?? transactionDataAddress
   }, [isHardwareWallet, tradeQuoteStep, hopExecutionMetadata?.swap?.inboundAddress])
 
+  const isAwaitingSwapSignature =
+    (currentTradeStep === StepperStep.FirstHopSwap ||
+      currentTradeStep === StepperStep.LastHopSwap) &&
+    hopExecutionMetadata?.state === HopExecutionState.AwaitingSwap &&
+    (hopExecutionMetadata?.swap?.state === TransactionExecutionState.AwaitingConfirmation ||
+      hopExecutionMetadata?.swap?.state === TransactionExecutionState.Failed)
+
   const {
     isLoading: isNetworkFeeCryptoBaseUnitLoading,
     isRefetching: isNetworkFeeCryptoBaseUnitRefetching,
@@ -175,13 +187,64 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
     error: networkFeeError,
   } = useTradeNetworkFeeCryptoBaseUnit({
     hopIndex: currentHopIndex,
-    enabled:
-      (currentTradeStep === StepperStep.FirstHopSwap ||
-        currentTradeStep === StepperStep.LastHopSwap) &&
-      // Stop fetching once the Tx is executed for this step
-      hopExecutionMetadata?.state === HopExecutionState.AwaitingSwap &&
-      hopExecutionMetadata?.swap?.state === TransactionExecutionState.AwaitingConfirmation,
+    enabled: isAwaitingSwapSignature,
   })
+
+  const hopSellAccountIdFilter = useMemo(() => ({ hopIndex: currentHopIndex }), [currentHopIndex])
+  const hopSellAccountId = useAppSelector(state =>
+    selectHopSellAccountId(state, hopSellAccountIdFilter),
+  )
+  const feeAssetBalanceCryptoBaseUnit = useSelectorWithArgs(
+    selectPortfolioCryptoBalanceBaseUnitByFilter,
+    { accountId: hopSellAccountId, assetId: feeAsset?.assetId },
+  )
+
+  const insufficientBalanceError = useMemo((): ErrorWithMeta<TradeQuoteError> | undefined => {
+    if (!isAwaitingSwapSignature || !feeAsset) return
+
+    const isFirstHop = currentHopIndex === 0
+    const isFirstHopSellingFeeAsset =
+      isFirstHop && feeAsset.assetId === tradeQuoteStep.sellAsset.assetId
+    const sellAmountFromFeeAssetCryptoBaseUnit = isFirstHopSellingFeeAsset
+      ? tradeQuoteStep.sellAmountIncludingProtocolFeesCryptoBaseUnit
+      : '0'
+
+    const isInsufficientBalance = bnOrZero(
+      networkFeeCryptoBaseUnit ?? quoteNetworkFeeCryptoBaseUnit,
+    )
+      .plus(requiresBalanceProtocolFeeCryptoBaseUnit)
+      .plus(sellAmountFromFeeAssetCryptoBaseUnit)
+      .gt(bnOrZero(feeAssetBalanceCryptoBaseUnit))
+
+    if (!isInsufficientBalance) return
+
+    const feeAssetBalanceError = (() => {
+      if (isFirstHopSellingFeeAsset) {
+        return TradeQuoteValidationError.InsufficientFirstHopAssetBalance
+      }
+      return isFirstHop
+        ? TradeQuoteValidationError.InsufficientFirstHopFeeAssetBalance
+        : TradeQuoteValidationError.InsufficientSecondHopFeeAssetBalance
+    })()
+
+    return {
+      error: feeAssetBalanceError,
+      meta: {
+        assetSymbol: feeAsset.symbol,
+        chainSymbol: getChainShortName(feeAsset.chainId as KnownChainIds),
+      },
+    }
+  }, [
+    isAwaitingSwapSignature,
+    feeAsset,
+    currentHopIndex,
+    tradeQuoteStep.sellAsset.assetId,
+    tradeQuoteStep.sellAmountIncludingProtocolFeesCryptoBaseUnit,
+    networkFeeCryptoBaseUnit,
+    quoteNetworkFeeCryptoBaseUnit,
+    requiresBalanceProtocolFeeCryptoBaseUnit,
+    feeAssetBalanceCryptoBaseUnit,
+  ])
 
   const networkFeeCryptoPrecision = useMemo(() => {
     if (!networkFeeCryptoBaseUnit) return quoteNetworkFeeCryptoPrecision
@@ -465,6 +528,7 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
         isExactAllowance={isExactAllowance}
         isLoading={isNetworkFeeCryptoBaseUnitLoading || isNetworkFeeCryptoBaseUnitRefetching}
         networkFeeError={networkFeeError}
+        insufficientBalanceError={insufficientBalanceError}
         onSwapTxBroadcast={onSwapTxBroadcast}
       />
     )
@@ -476,6 +540,7 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
     isNetworkFeeCryptoBaseUnitLoading,
     isNetworkFeeCryptoBaseUnitRefetching,
     networkFeeError,
+    insufficientBalanceError,
     onSwapTxBroadcast,
   ])
 

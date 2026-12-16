@@ -35,6 +35,7 @@ import { useWallet } from '@/hooks/useWallet/useWallet'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import { assertUnreachable } from '@/lib/utils'
 import { getStarknetDeploymentStep, isStarknetChainAdapter } from '@/lib/utils/starknet'
+import type { ErrorWithMeta, TradeQuoteError } from '@/state/apis/swapper/types'
 import { selectPortfolioAccountMetadataByAccountId, selectSwapById } from '@/state/slices/selectors'
 import { swapSlice } from '@/state/slices/swapSlice/swapSlice'
 import { selectFirstHopSellAccountId } from '@/state/slices/tradeInputSlice/selectors'
@@ -58,6 +59,7 @@ type TradeFooterButtonProps = {
   isExactAllowance: boolean
   isLoading?: boolean
   networkFeeError: Error | null
+  insufficientBalanceError?: ErrorWithMeta<TradeQuoteError>
   onSwapTxBroadcast?: () => void
 }
 
@@ -68,6 +70,7 @@ export const TradeFooterButton: FC<TradeFooterButtonProps> = ({
   isExactAllowance,
   isLoading = false,
   networkFeeError,
+  insufficientBalanceError,
   onSwapTxBroadcast,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -329,6 +332,7 @@ export const TradeFooterButton: FC<TradeFooterButtonProps> = ({
 
   const activeQuoteErrors = useAppSelector(selectActiveQuoteErrors)
   const activeQuoteError = useMemo(() => activeQuoteErrors?.[0], [activeQuoteErrors])
+  const blockingQuoteError = activeQuoteError ?? insufficientBalanceError
 
   const networkFeeErrorMessage = useMemo(() => {
     if (!networkFeeError) return undefined
@@ -408,11 +412,11 @@ export const TradeFooterButton: FC<TradeFooterButtonProps> = ({
             </AlertDescription>
           </Alert>
         )}
-        {activeQuoteError && (
+        {blockingQuoteError && (
           <Alert status='warning' size='sm'>
             <AlertIcon />
             <AlertDescription>
-              <Text translation={getQuoteErrorTranslation(activeQuoteError)} />
+              <Text translation={getQuoteErrorTranslation(blockingQuoteError)} />
             </AlertDescription>
           </Alert>
         )}
@@ -437,7 +441,7 @@ export const TradeFooterButton: FC<TradeFooterButtonProps> = ({
           </Alert>
         )}
         <Button
-          colorScheme={!!activeQuoteError || !!networkFeeError ? 'red' : 'blue'}
+          colorScheme={!!blockingQuoteError || !!networkFeeError ? 'red' : 'blue'}
           size='lg'
           width='full'
           onClick={handleClick}
@@ -445,7 +449,7 @@ export const TradeFooterButton: FC<TradeFooterButtonProps> = ({
           isDisabled={
             tradeButtonProps.isDisabled ||
             isStarknetActivationRequired ||
-            !!activeQuoteError ||
+            !!blockingQuoteError ||
             !!networkFeeError ||
             deployAccountMutation.isPending
           }

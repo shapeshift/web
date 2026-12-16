@@ -5,12 +5,16 @@ import { TxStatus } from '@shapeshiftoss/unchained-client'
 import type { SwapperApi } from '../../types'
 import { checkEvmSwapStatus } from '../../utils'
 import { getEvmTransactionFees, getUnsignedEvmTransaction } from '../../utils/evm'
-import { getTronTransactionFees, getUnsignedTronTransaction } from '../../utils/tron'
+import {
+  checkTronSwapStatus,
+  getTronTransactionFees,
+  getUnsignedTronTransaction,
+} from '../../utils/tron'
 import { getUnsignedUtxoTransaction, getUtxoTransactionFees } from '../../utils/utxo'
 import { getTradeQuote } from './getTradeQuote/getTradeQuote'
 import { getTradeRate } from './getTradeRate/getTradeRate'
 import { chainIdToSymbiosisChainId, SYMBIOSIS_EXPLORER_URL } from './utils/constants'
-import { getSymbiosisTradeStatus, isTronSourceTxFailed } from './utils/helpers'
+import { getSymbiosisTradeStatus } from './utils/helpers'
 import { symbiosisService } from './utils/symbiosisService'
 import type {
   SymbiosisTradeQuoteInput,
@@ -56,17 +60,13 @@ export const symbiosisApi: SwapperApi = {
     const sourceTxHash = evmSourceTxStatus?.buyTxHash ?? txHash
 
     if (chainId === tronChainId) {
-      const sourceTx = await assertGetTronChainAdapter(chainId)
-        .httpProvider.getTransaction({ txid: sourceTxHash })
-        .catch(() => null)
+      const tronSourceTxStatus = await checkTronSwapStatus({
+        txHash: sourceTxHash,
+        chainId,
+        assertGetTronChainAdapter,
+      })
 
-      if (!sourceTx?.confirmations) {
-        return { buyTxHash: undefined, status: TxStatus.Pending, message: undefined }
-      }
-
-      if (isTronSourceTxFailed(sourceTx)) {
-        return { buyTxHash: undefined, status: TxStatus.Failed, message: undefined }
-      }
+      if (tronSourceTxStatus.status !== TxStatus.Confirmed) return tronSourceTxStatus
     }
 
     const sellSymbiosisChainId = chainIdToSymbiosisChainId[chainId]

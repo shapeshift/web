@@ -12,10 +12,10 @@ export const getCoincapAssetUrl = () => {
 
 export const coincapAssetUrl = getCoincapAssetUrl()
 
-const generatedAssetIdToCoinCapMap = Object.values(adapters).reduce((acc, cur) => ({
-  ...acc,
-  ...cur,
-})) as Record<string, string>
+const generatedAssetIdToCoinCapMap: Record<string, string> = Object.assign(
+  {},
+  ...Object.values(adapters),
+)
 
 const generatedCoincapToAssetIdsMap: Record<string, string[]> = invertBy(
   generatedAssetIdToCoinCapMap,

@@ -10,6 +10,7 @@ import type { SwapperName, TradeRate } from '../types'
 import { formatAmount, getChainType } from '../types'
 import { getActiveRate } from '../utils/depositFlow'
 import { shouldFetchRates, shouldPollRates } from '../utils/ratesPolling'
+import { toSlippageDecimal } from '../utils/slippage'
 import type { ChainInfo } from './useAssets'
 import { useChainInfo } from './useAssets'
 import type { BalanceResult } from './useBalances'
@@ -81,6 +82,7 @@ export const useSwapDisplayValues = ({
     allowShapeshiftRedirect,
     sellAmountCryptoBaseUnit: context.sellAmountBaseUnit,
     buyAmountCryptoBaseUnit: buyAmountBaseUnit,
+    slippageTolerancePercentageDecimal: toSlippageDecimal(context.slippage),
     allowedSwapperNames,
     refetchInterval: ratesRefetchInterval,
     // Rates need no destination, but a locked one the buy chain rejects can never be quoted

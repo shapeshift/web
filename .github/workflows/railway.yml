@@ -1,0 +1,57 @@
+name: Railway Config
+
+on:
+  push:
+    branches:
+      - develop
+      - release
+      - main
+
+concurrency:
+  # never cancel an apply midway, queue the next one instead
+  group: 'railway-config-${{ github.ref_name }}'
+  cancel-in-progress: false
+
+env:
+  RAILWAY_CLI_VERSION: 5.78.0
+
+jobs:
+  apply:
+    name: Apply Railway Config (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: public-api
+            project-id: 7f67671e-c00d-4b8c-a29e-bfc3ccca8572
+          - project: swap-widget
+            project-id: cfab7115-cc45-4e9f-9201-c9f8acb7f200
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install Railway CLI and SDK
+        run: |
+          npm i -g @railway/cli@${{ env.RAILWAY_CLI_VERSION }}
+          npm i --prefix .railway --no-save --no-package-lock --no-audit --no-fund --ignore-scripts "railway@$(node -p "require('./package.json').devDependencies.railway")"
+
+      - name: Apply Railway Config
+        env:
+          RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          RAILWAY_PROJECT_ID: ${{ matrix.project-id }}
+        run: |
+          case "${{ github.ref_name }}" in
+            main) environment=production ;;
+            *) environment=${{ github.ref_name }} ;;
+          esac
+          railway config apply --yes --environment "$environment" --file ".railway/${{ matrix.project }}.ts"

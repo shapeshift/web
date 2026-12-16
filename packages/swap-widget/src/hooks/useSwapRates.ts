@@ -17,6 +17,7 @@ export type UseSwapRatesParams = {
   allowShapeshiftRedirect: boolean
   sellAmountCryptoBaseUnit: string | undefined
   buyAmountCryptoBaseUnit?: string | undefined
+  slippageTolerancePercentageDecimal?: string
   enabled?: boolean
   allowedSwapperNames?: SwapperName[]
   refetchInterval?: number
@@ -33,6 +34,7 @@ export const useSwapRates = (
     allowShapeshiftRedirect,
     sellAmountCryptoBaseUnit,
     buyAmountCryptoBaseUnit,
+    slippageTolerancePercentageDecimal,
     enabled = true,
     allowedSwapperNames,
     refetchInterval = 15_000,
@@ -48,6 +50,7 @@ export const useSwapRates = (
       buyAssetId,
       amountCryptoBaseUnit,
       isExactOutput,
+      slippageTolerancePercentageDecimal,
       allowedSwapperNames,
       allowShapeshiftRedirect,
     ],
@@ -61,6 +64,7 @@ export const useSwapRates = (
         ...(isExactOutput
           ? { buyAmountCryptoBaseUnit: amountCryptoBaseUnit }
           : { sellAmountCryptoBaseUnit: amountCryptoBaseUnit }),
+        slippageTolerancePercentageDecimal,
       })
 
       let filteredRates = response.rates.filter(
@@ -79,6 +83,7 @@ export const useSwapRates = (
     },
     enabled: enabled && !!sellAssetId && !!buyAssetId && !!amountCryptoBaseUnit,
     staleTime: 10_000,
+    gcTime: 0,
     retry: (failureCount, error) => !isPermanentApiError(error) && failureCount < 3,
     refetchInterval: query => (isPermanentApiError(query.state.error) ? false : refetchInterval),
   })

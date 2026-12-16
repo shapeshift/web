@@ -47,6 +47,9 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s' "$TITLE" | npx commitlint
 
+      - name: Cache OpenAPI generator jar
+        uses: ./.github/actions/cache-openapi-jar
+
       - name: Build Packages
         run: pnpm run build:packages
 

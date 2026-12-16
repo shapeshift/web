@@ -3,7 +3,6 @@ import type { AssetId } from '@shapeshiftoss/caip'
 import { btcAssetId, ethAssetId, foxAssetId, usdcAssetId } from '@shapeshiftoss/caip'
 import type { LedgerOpenAppEventArgs } from '@shapeshiftoss/chain-adapters'
 import { emitter } from '@shapeshiftoss/chain-adapters'
-import { useQueries } from '@tanstack/react-query'
 import difference from 'lodash/difference'
 import React, { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useTranslate } from 'react-polyglot'
@@ -12,6 +11,10 @@ import { matchPath, useLocation } from 'react-router-dom'
 import { useDiscoverAccounts } from './hooks/useDiscoverAccounts'
 import { useNativeMultichainAutoOpen } from './hooks/useNativeMultichainAutoOpen'
 import { usePortfolioFetch } from './hooks/usePortfolioFetch'
+import {
+  MARKET_DATA_POLLING_INTERVAL_MS,
+  usePortfolioMarketDataPolling,
+} from './hooks/usePortfolioMarketDataPolling'
 import { useSnapStatusHandler } from './hooks/useSnapStatusHandler'
 
 import { DEFAULT_HISTORY_TIMEFRAME } from '@/constants/Config'
@@ -49,8 +52,6 @@ import { selectInputBuyAsset as selectTradeInputBuyAsset } from '@/state/slices/
 import { tradeInput } from '@/state/slices/tradeInputSlice/tradeInputSlice'
 import { tradeRampInput } from '@/state/slices/tradeRampInputSlice/tradeRampInputSlice'
 import { useAppDispatch, useAppSelector } from '@/state/store'
-
-const MARKET_DATA_POLLING_INTERVAL_MS = 5 * 60 * 1000 // refetch market-data every 5 minutes
 
 /**
  * note - be super careful playing with this component, as it's responsible for asset,
@@ -250,7 +251,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, [dispatch, prevWalletId, walletId])
 
   const findByAssetIdPayload = useMemo(() => {
-    // same condition as the `enabled` below, we would skip anyway
     if (!(isConnected || (portfolioLoadingStatus !== 'loading' && !modal && !isLoadingLocalWallet)))
       return []
     // skip granular fetching until we've fetched the top assets
@@ -274,32 +274,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     portfolioLoadingStatus,
   ])
 
-  useQueries({
-    queries: findByAssetIdPayload.map(assetId => ({
-      queryKey: ['marketData', assetId],
-      queryFn: async () => {
-        await dispatch(
-          marketApi.endpoints.findByAssetId.initiate(assetId, {
-            // Since we use react-query as a polling wrapper, every initiate call *is* a force refetch here
-            forceRefetch: true,
-          }),
-        )
-
-        // We *have* to return a value other than undefined from react-query queries, see
-        // https://tanstack.com/query/v4/docs/react/guides/migrating-to-react-query-4#undefined-is-an-illegal-cache-value-for-successful-queries
-        return null
-      },
-      // once the portfolio is loaded, fetch market data for all portfolio assets
-      // and start refetch timer to keep market data up to date
-      enabled:
-        isConnected || (portfolioLoadingStatus !== 'loading' && !modal && !isLoadingLocalWallet),
-      refetchInterval: MARKET_DATA_POLLING_INTERVAL_MS,
-      // Do NOT refetch market data in background to avoid spamming coingecko
-      refetchIntervalInBackground: false,
-      // Do NOT refetch market data on window focus to avoid spamming coingecko
-      refetchOnWindowFocus: false,
-    })),
-  })
+  usePortfolioMarketDataPolling(findByAssetIdPayload)
 
   /**
    * fetch forex spot and history for user's selected currency

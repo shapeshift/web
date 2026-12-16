@@ -1,4 +1,6 @@
 import { fromChainId } from '@shapeshiftoss/caip'
+import { solana, tron } from '@shapeshiftoss/chain-adapters'
+import { bn, contractAddressOrUndefined } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
 
@@ -8,7 +10,31 @@ import {
   getEvmNetworkFeeCryptoBaseUnit,
   getEvmRateNetworkFeeCryptoBaseUnit,
 } from '../../../utils/evm'
-import type { AcrossTransactionAction } from './types'
+import type { SolanaComputeBudgetOptions } from '../../../utils/solana'
+import {
+  getSolanaNetworkFeeCryptoBaseUnit,
+  omitComputeBudgetInstructions,
+  withComputeUnitLimit,
+} from '../../../utils/solana'
+import type { TronContractCall } from '../../../utils/tron'
+import {
+  getTronContractCallFallbackFeeCryptoBaseUnit,
+  getTronContractCallNetworkFeeCryptoBaseUnit,
+} from '../../../utils/tron'
+import {
+  ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS,
+  ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
+  DEFAULT_ACROSS_SOLANA_USER_ADDRESS,
+} from '../constant'
+import { convertAcrossSolanaInstruction } from './helpers'
+import type {
+  AcrossEvmTransactionAction,
+  AcrossSolanaTransactionAction,
+  AcrossTransactionAction,
+  AcrossTronTransactionAction,
+} from './types'
+
+export const ACROSS_SOLANA_COMPUTE_BUDGET: SolanaComputeBudgetOptions = { marginMultiplier: 1.2 }
 
 type BaseArgs = {
   transactionAction: AcrossTransactionAction
@@ -23,15 +49,122 @@ export type GetAcrossStepDataArgs = StepDataArgs<BaseArgs, { from: string }>
 type AcrossRateStepData = { networkFeeCryptoBaseUnit: string }
 type AcrossQuoteStepData = { transactionData: TxBuildData; networkFeeCryptoBaseUnit: string }
 
-export function getAcrossStepData(
-  args: Extract<GetAcrossStepDataArgs, { type: 'rate' }>,
-): Promise<Result<AcrossRateStepData, SwapErrorRight>>
-export function getAcrossStepData(
-  args: Extract<GetAcrossStepDataArgs, { type: 'quote' }>,
-): Promise<Result<AcrossQuoteStepData, SwapErrorRight>>
-export async function getAcrossStepData(
-  args: GetAcrossStepDataArgs,
-): Promise<Result<AcrossRateStepData | AcrossQuoteStepData, SwapErrorRight>> {
+type AcrossStepDataResult = Result<AcrossRateStepData | AcrossQuoteStepData, SwapErrorRight>
+
+const getStaticNetworkFee = async (adapter: solana.ChainAdapter): Promise<string> => {
+  const [{ baseFee, fast }, depositAccountRent] = await Promise.all([
+    adapter.getPriorityFees(),
+    // Deposits open a token account the depositor funds, its rent goes to Across when it closes
+    adapter.getTokenAccountRentLamports(),
+  ])
+
+  return bn(solana.microLamportsToLamports(fast))
+    .times(ACROSS_SOLANA_DEPOSIT_COMPUTE_UNITS)
+    .plus(baseFee)
+    .plus(depositAccountRent)
+    .toFixed(0)
+}
+
+const getAcrossSolanaStepData = async (
+  args: GetAcrossStepDataArgs & { transactionAction: AcrossSolanaTransactionAction },
+): Promise<AcrossStepDataResult> => {
+  const { transactionAction, sellAsset, from, type, fallbackNetworkFeeCryptoBaseUnit, deps } = args
+
+  const adapter = deps.assertGetSolanaChainAdapter(sellAsset.chainId)
+
+  const instructions = omitComputeBudgetInstructions(
+    transactionAction.instructions.map(convertAcrossSolanaInstruction),
+  )
+
+  const tokenId = contractAddressOrUndefined(sellAsset.assetId)
+
+  if (type === 'rate') {
+    // The walletless placeholder depositor holds no SOL, so it can't be simulated
+    const isWalletless = from === DEFAULT_ACROSS_SOLANA_USER_ADDRESS
+
+    try {
+      const networkFeeCryptoBaseUnit = isWalletless
+        ? await getStaticNetworkFee(adapter)
+        : await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
+            .then(({ networkFeeCryptoBaseUnit }) => networkFeeCryptoBaseUnit)
+            .catch(() => getStaticNetworkFee(adapter))
+
+      return Ok({ networkFeeCryptoBaseUnit })
+    } catch {
+      return Ok({ networkFeeCryptoBaseUnit: fallbackNetworkFeeCryptoBaseUnit })
+    }
+  }
+
+  try {
+    const { networkFeeCryptoBaseUnit, feeData, includeComputeBudget } =
+      await getSolanaNetworkFeeCryptoBaseUnit({ adapter, from, instructions, tokenId })
+
+    const transactionData: TxBuildData = {
+      type: 'solana_instructions',
+      instructions: withComputeUnitLimit({
+        instructions,
+        computeUnits: feeData.chainSpecific.computeUnits,
+        includeComputeBudget,
+        computeBudget: ACROSS_SOLANA_COMPUTE_BUDGET,
+      }),
+      addressLookupTableAddresses: [],
+    }
+
+    return Ok({ transactionData, networkFeeCryptoBaseUnit })
+  } catch (error) {
+    return Err(makeNetworkFeeEstimationFailedErr('getAcrossStepData', error))
+  }
+}
+
+const getAcrossTronStepData = async (
+  args: GetAcrossStepDataArgs & { transactionAction: AcrossTronTransactionAction },
+): Promise<AcrossStepDataResult> => {
+  const {
+    transactionAction,
+    sellAsset,
+    sellAmountCryptoBaseUnit,
+    spenderAddress,
+    from,
+    type,
+    fallbackNetworkFeeCryptoBaseUnit,
+    deps,
+  } = args
+
+  const adapter = deps.assertGetTronChainAdapter(sellAsset.chainId)
+  const { to, data, value } = transactionAction
+  const call: TronContractCall = { to, data, value }
+
+  if (type === 'rate') {
+    const networkFeeCryptoBaseUnit = await getTronContractCallFallbackFeeCryptoBaseUnit({
+      adapter,
+      energy: ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
+      bandwidthBytes: tron.getTronContractCallBandwidthBytes(data),
+      contractAddress: to,
+    }).catch(() => fallbackNetworkFeeCryptoBaseUnit)
+
+    return Ok({ networkFeeCryptoBaseUnit })
+  }
+
+  try {
+    const networkFeeCryptoBaseUnit = await getTronContractCallNetworkFeeCryptoBaseUnit({
+      adapter,
+      transactionData: call,
+      from,
+      sellAsset,
+      sellAmountCryptoBaseUnit,
+      spenderAddress,
+      fallbackEnergy: ACROSS_TRON_FALLBACK_DEPOSIT_ENERGY,
+    })
+
+    return Ok({ transactionData: { type: 'tron', ...call }, networkFeeCryptoBaseUnit })
+  } catch (error) {
+    return Err(makeNetworkFeeEstimationFailedErr('getAcrossStepData', error))
+  }
+}
+
+const getAcrossEvmStepData = async (
+  args: GetAcrossStepDataArgs & { transactionAction: AcrossEvmTransactionAction },
+): Promise<AcrossStepDataResult> => {
   const {
     transactionAction,
     sellAsset,
@@ -84,4 +217,24 @@ export async function getAcrossStepData(
   } catch (error) {
     return Err(makeNetworkFeeEstimationFailedErr('getAcrossStepData', error))
   }
+}
+
+export function getAcrossStepData(
+  args: Extract<GetAcrossStepDataArgs, { type: 'rate' }>,
+): Promise<Result<AcrossRateStepData, SwapErrorRight>>
+export function getAcrossStepData(
+  args: Extract<GetAcrossStepDataArgs, { type: 'quote' }>,
+): Promise<Result<AcrossQuoteStepData, SwapErrorRight>>
+export function getAcrossStepData(args: GetAcrossStepDataArgs): Promise<AcrossStepDataResult> {
+  const { transactionAction } = args
+
+  if (transactionAction.ecosystem === 'solana') {
+    return getAcrossSolanaStepData({ ...args, transactionAction })
+  }
+
+  if (transactionAction.ecosystem === 'tron') {
+    return getAcrossTronStepData({ ...args, transactionAction })
+  }
+
+  return getAcrossEvmStepData({ ...args, transactionAction })
 }

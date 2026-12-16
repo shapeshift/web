@@ -1,7 +1,20 @@
-import type { GetEvmTradeQuoteInput, GetEvmTradeRateInput } from '../../../types'
+import type {
+  GetEvmTradeQuoteInput,
+  GetEvmTradeRateInput,
+  GetSolanaTradeQuoteInput,
+  GetSolanaTradeRateInput,
+  GetTronTradeQuoteInput,
+  GetTronTradeRateInput,
+} from '../../../types'
 
-export type AcrossTradeQuoteInput = GetEvmTradeQuoteInput
-export type AcrossTradeRateInput = GetEvmTradeRateInput
+export type AcrossTradeQuoteInput =
+  | GetEvmTradeQuoteInput
+  | GetSolanaTradeQuoteInput
+  | GetTronTradeQuoteInput
+export type AcrossTradeRateInput =
+  | GetEvmTradeRateInput
+  | GetSolanaTradeRateInput
+  | GetTronTradeRateInput
 
 export type AcrossMetadata = {
   name: 'across'
@@ -42,15 +55,42 @@ export type AcrossApprovalAction = {
   amount: string
 }
 
-export type AcrossTransactionAction = {
+export type AcrossEvmTransactionAction = {
   kind: 'send_transaction'
   id: 'prefunded-store' | 'swap-execute'
-  ecosystem?: 'evm' | 'solana' | 'tron'
+  ecosystem?: 'evm'
   chainId: number
   to: string
   data: string
   value: string
 }
+
+export type AcrossTronTransactionAction = Omit<AcrossEvmTransactionAction, 'ecosystem'> & {
+  ecosystem: 'tron'
+}
+
+export type AcrossSolanaInstruction = {
+  programId: string
+  accounts: {
+    address: string
+    role: 'readonly' | 'writable' | 'readonly_signer' | 'writable_signer'
+  }[]
+  data: string
+}
+
+export type AcrossSolanaTransactionAction = {
+  kind: 'send_transaction'
+  id: 'svm-prefunded-store'
+  ecosystem: 'solana'
+  chainId: number
+  feePayer: string
+  instructions: AcrossSolanaInstruction[]
+}
+
+export type AcrossTransactionAction =
+  | AcrossEvmTransactionAction
+  | AcrossTronTransactionAction
+  | AcrossSolanaTransactionAction
 
 type AcrossOtherAction = {
   kind: 'sign_typed_data' | 'sign_transaction' | 'submit_execution'

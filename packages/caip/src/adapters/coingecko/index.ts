@@ -95,10 +95,10 @@ export const coingeckoUrl = `${coingeckoBaseUrl}/coins/list?include_platform=tru
 
 const assetIdToCoinGeckoIdMapByChain: Record<AssetId, CoinGeckoId>[] = Object.values(adapters)
 
-const generatedAssetIdToCoingeckoMap = assetIdToCoinGeckoIdMapByChain.reduce((acc, cur) => ({
-  ...acc,
-  ...cur,
-})) as Record<string, string>
+const generatedAssetIdToCoingeckoMap: Record<AssetId, CoinGeckoId> = Object.assign(
+  {},
+  ...assetIdToCoinGeckoIdMapByChain,
+)
 
 const generatedCoingeckoToAssetIdsMap: Record<CoinGeckoId, AssetId[]> = invertBy(
   generatedAssetIdToCoingeckoMap,

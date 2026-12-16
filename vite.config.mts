@@ -81,6 +81,40 @@ const resolveBech32V1ForHdwallet: PluginOption = {
   },
 }
 
+// @arbitrum/sdk nests a second ethers@5.7.2 since root ethers is v6; share ethers5 so v5 is bundled once
+const resolveEthersV5ForArbitrumSdk: PluginOption = {
+  name: 'resolve-ethers-v5-arbitrum-sdk',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (!importer || !/\/node_modules\/@arbitrum\/sdk\/(?!node_modules\/)/.test(importer)) return
+    if (source === 'ethers') return this.resolve('ethers5', importer, { skipSelf: true })
+    if (source.startsWith('@ethersproject/')) {
+      const ethers5Entry = resolve(__dirname, 'node_modules/ethers5/lib/index.js')
+      return this.resolve(source, ethers5Entry, { skipSelf: true })
+    }
+  },
+}
+
+// @aptos-labs/ts-sdk imports every poseidon-lite hash, building all their constant tables at boot; defer each to first call
+const lazyPoseidonLiteFile = 'lazy-poseidon.cjs'
+const lazyPoseidonLiteForAptosSdk: PluginOption = {
+  name: 'lazy-poseidon-lite-aptos-sdk',
+  enforce: 'pre',
+  apply: 'build',
+  async resolveId(source, importer) {
+    if (source !== 'poseidon-lite' || !importer?.includes('/node_modules/@aptos-labs/ts-sdk/'))
+      return
+    const resolved = await this.resolve(source, importer, { skipSelf: true })
+    if (resolved) return path.join(path.dirname(resolved.id), lazyPoseidonLiteFile)
+  },
+  load(id) {
+    if (!id.endsWith(`/poseidon-lite/${lazyPoseidonLiteFile}`)) return
+    return Array.from({ length: 16 }, (_, i) => `poseidon${i + 1}`)
+      .map(name => `exports.${name} = inputs => require('./${name}').${name}(inputs)`)
+      .join('\n')
+  },
+}
+
 const defineGlobalThis: PluginOption = {
   name: 'define-global-this',
   enforce: 'pre',
@@ -149,6 +183,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       resolveEthersV5ForHdwallet,
       resolveBech32V1ForHdwallet,
+      resolveEthersV5ForArbitrumSdk,
+      lazyPoseidonLiteForAptosSdk,
       mode === 'development' && !process.env.DEPLOY && defineGlobalThis,
       nodePolyfills({
         globals: {

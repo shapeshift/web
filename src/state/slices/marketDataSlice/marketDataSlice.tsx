@@ -1,4 +1,4 @@
-import { createSlice, prepareAutoBatched } from '@reduxjs/toolkit'
+import { createSlice, original, prepareAutoBatched } from '@reduxjs/toolkit'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { AssetId } from '@shapeshiftoss/caip'
 import type { HistoryData, MarketCapResult, MarketData } from '@shapeshiftoss/types'
@@ -9,7 +9,6 @@ import merge from 'lodash/merge'
 import type { MarketDataById } from './types'
 import { trimOutOfBoundsMarketData } from './utils'
 
-import { bnOrZero } from '@/lib/bignumber/bignumber'
 import type {
   FiatMarketDataArgs,
   FiatPriceHistoryArgs,
@@ -69,25 +68,21 @@ export const marketData = createSlice({
         state,
         { payload }: { payload: MarketDataById<AssetId> },
       ) {
-        state.crypto.byId = Object.assign(state.crypto.byId, payload) // upsert
-        state.crypto.ids = Object.keys(state.crypto.byId).sort((assetIdA, assetIdB) => {
-          const marketDataA = state.crypto.byId[assetIdA]
-          const marketDataB = state.crypto.byId[assetIdB]
-          if (!marketDataA || !marketDataB) return 0
-          const marketCapA = bnOrZero(marketDataA.marketCap)
-          const marketCapB = bnOrZero(marketDataB.marketCap)
-
-          return marketCapB.comparedTo(marketCapA) ?? 0
-        })
-
-        // Rebuilds state.crypto.byId with the ordered index we just built above
-        state.crypto.byId = state.crypto.ids.reduce<Partial<Record<AssetId, MarketData>>>(
-          (acc, assetId) => {
-            acc[assetId] = state.crypto.byId[assetId]
-            return acc
-          },
+        // Sorting plain objects on parsed market caps, as each single asset update re-sorts every asset
+        const byId: MarketDataById<AssetId> = Object.assign(
           {},
+          original(state.crypto.byId),
+          payload,
         )
+        const marketCapByAssetId: Record<string, number> = Object.fromEntries(
+          Object.entries(byId).map(([assetId, data]) => [assetId, Number(data?.marketCap) || 0]),
+        )
+        const ids = Object.keys(byId).sort(
+          (assetIdA, assetIdB) => marketCapByAssetId[assetIdB] - marketCapByAssetId[assetIdA],
+        )
+
+        state.crypto.ids = ids
+        state.crypto.byId = Object.fromEntries(ids.map(assetId => [assetId, byId[assetId]]))
       },
 
       // Use the `prepareAutoBatched` utility to automatically
@@ -152,14 +147,33 @@ export const marketData = createSlice({
   },
 })
 
+const MARKET_DATA_FLUSH_DELAY_MS = 100
+
+let pendingMarketDataById: MarketDataById<AssetId> = {}
+let marketDataFlushTimeout: ReturnType<typeof setTimeout> | undefined
+
+// Each update re-sorts all market data, so prices fetched together are set in one update
+const queueMarketDataUpdate = (
+  dispatch: AppDispatch,
+  assetId: AssetId,
+  currentMarketData: MarketData,
+) => {
+  pendingMarketDataById[assetId] = currentMarketData
+  if (marketDataFlushTimeout) return
+
+  marketDataFlushTimeout = setTimeout(() => {
+    const payload = pendingMarketDataById
+    pendingMarketDataById = {}
+    marketDataFlushTimeout = undefined
+    dispatch(marketData.actions.setCryptoMarketData(payload))
+  }, MARKET_DATA_FLUSH_DELAY_MS)
+}
+
 // Async queuer to control findByAssetId() fetching parallelism
 const findbyAssetIdQueue = new AsyncQueuer(
   async ({ assetId, dispatch }: { assetId: AssetId; dispatch: AppDispatch; priority: number }) => {
     const currentMarketData = await getMarketServiceManager().findByAssetId({ assetId })
-    if (currentMarketData) {
-      const payload = { [assetId]: currentMarketData }
-      dispatch(marketData.actions.setCryptoMarketData(payload))
-    }
+    if (currentMarketData) queueMarketDataUpdate(dispatch, assetId, currentMarketData)
   },
   {
     concurrency: 25, // Process max. 25 AssetIds at once
@@ -168,6 +182,9 @@ const findbyAssetIdQueue = new AsyncQueuer(
     getPriority: item => item.priority, // Higher numbers have higher priority
   },
 )
+
+export const queueFindByAssetId = (dispatch: AppDispatch, assetId: AssetId) =>
+  findbyAssetIdQueue.addItem({ assetId, dispatch, priority: 1 })
 
 // Async queuer to control findPriceHistoryByAssetId() fetching parallelism
 const findPriceHistoryByAssetIdQueue = new AsyncQueuer(
@@ -226,7 +243,7 @@ export const marketApi = createApi({
     findByAssetId: build.query<null, AssetId>({
       // named function for profiling+debugging purposes
       queryFn: function findByAssetId(assetId: AssetId, { dispatch }) {
-        findbyAssetIdQueue.addItem({ assetId, dispatch, priority: 1 })
+        queueFindByAssetId(dispatch, assetId)
 
         return { data: null }
       },

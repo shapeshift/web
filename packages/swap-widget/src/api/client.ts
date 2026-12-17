@@ -83,11 +83,20 @@ export const createApiClient = (config: ApiClientConfig = {}) => {
   return {
     getAssets: () => fetchWithConfig<AssetsResponse>('/v1/assets'),
 
-    getRates: (params: { sellAssetId: AssetId; buyAssetId: AssetId } & TradeAmountParams) =>
+    getRates: (
+      params: {
+        sellAssetId: AssetId
+        buyAssetId: AssetId
+        slippageTolerancePercentageDecimal?: string
+      } & TradeAmountParams,
+    ) =>
       fetchWithConfig<RatesResponse>('/v1/swap/rates', {
         sellAssetId: params.sellAssetId,
         buyAssetId: params.buyAssetId,
         ...getTradeAmount(params),
+        ...(params.slippageTolerancePercentageDecimal && {
+          slippageTolerancePercentageDecimal: params.slippageTolerancePercentageDecimal,
+        }),
       }),
 
     getSwapStatus: (params: { quoteId: string; txHash?: string }) =>

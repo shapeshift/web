@@ -97,14 +97,14 @@ describe('getKyberStepData', () => {
     })
 
     expect(actual.unwrap()).toEqual({
-      networkFeeCryptoBaseUnit: '600000000000000',
+      networkFeeCryptoBaseUnit: '750000000000000',
       transactionData: {
         type: 'evm',
         chainId: 999,
         to: KYBER_ROUTER_ADDRESS,
         data: build.data,
         value: '3000000000000000000',
-        gasLimit: '600000',
+        gasLimit: '750000',
       },
     })
   })

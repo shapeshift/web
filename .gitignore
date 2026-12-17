@@ -6,6 +6,7 @@
 # Claude Code ephemeral plans
 .claude/plan.md
 .claude/plans/
+.claude/worktrees/
 
 # Yarn PnP (legacy, safe to keep)
 .pnp.*

@@ -14,6 +14,10 @@ interface ImportMetaEnv {
   readonly VITE_VERSION?: string
   readonly VITE_COMMIT_HASH?: string
 
+  // Injected by the vite build from public/generated/asset-manifest.json
+  readonly VITE_ASSET_DATA_HASH?: string
+  readonly VITE_RELATED_ASSET_INDEX_HASH?: string
+
   // Local development only - enables Sentry on localhost
   readonly VITE_ENABLE_SENTRY_LOCALHOST?: string
 }

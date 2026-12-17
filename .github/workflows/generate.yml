@@ -59,6 +59,9 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Cache OpenAPI generator jar
+        uses: ./.github/actions/cache-openapi-jar
+
       - name: Build Packages
         run: pnpm run build:packages
 

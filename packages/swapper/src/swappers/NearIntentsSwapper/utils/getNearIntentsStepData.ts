@@ -1,6 +1,6 @@
 import { CHAIN_NAMESPACE, fromAssetId, fromChainId } from '@shapeshiftoss/caip'
 import { aptos, evm } from '@shapeshiftoss/chain-adapters'
-import { bn, contractAddressOrUndefined } from '@shapeshiftoss/utils'
+import { contractAddressOrUndefined } from '@shapeshiftoss/utils'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
 
@@ -12,7 +12,6 @@ import { EVM_PLACEHOLDER_ADDRESS, getEvmNetworkFeeCryptoBaseUnit } from '../../.
 import { isNativeEvmAsset } from '../../../utils/helpers'
 import type { SolanaComputeBudgetOptions } from '../../../utils/solana'
 import {
-  ATA_RENT_LAMPORTS,
   getSolanaNetworkFeeCryptoBaseUnit,
   SOLANA_PLACEHOLDER_ADDRESS,
   withComputeUnitLimit,
@@ -149,22 +148,16 @@ export async function getNearIntentsStepData(
             value: from ? sellAmountCryptoBaseUnit : '1',
           })
 
-          const { networkFeeCryptoBaseUnit: transactionFeeCryptoBaseUnit } =
-            await getSolanaNetworkFeeCryptoBaseUnit({
-              adapter,
-              from: address,
-              instructions,
-              tokenId,
-            })
+          const { networkFeeCryptoBaseUnit } = await getSolanaNetworkFeeCryptoBaseUnit({
+            adapter,
+            from: address,
+            instructions,
+            tokenId,
+            // The walletless native shape can't include the deposit token account creation
+            includeTokenAccountRent: !from && Boolean(tokenId),
+          })
 
-          // The walletless native shape can't include the deposit token account creation
-          const ataCreationRent = !from && tokenId ? ATA_RENT_LAMPORTS : 0
-
-          const stepData: NearIntentsRateStepData = {
-            networkFeeCryptoBaseUnit: bn(transactionFeeCryptoBaseUnit)
-              .plus(ataCreationRent)
-              .toString(),
-          }
+          const stepData: NearIntentsRateStepData = { networkFeeCryptoBaseUnit }
 
           return Ok(stepData)
         }

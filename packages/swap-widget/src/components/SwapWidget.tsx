@@ -91,6 +91,7 @@ const SwapWidgetContent = ({
 
   const [tokenModalType, setTokenModalType] = useState<'sell' | 'buy' | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isCustomSlippage, setIsCustomSlippage] = useState(false)
 
   const displayValues = useSwapDisplayValues({
     apiClient,
@@ -111,6 +112,14 @@ const SwapWidgetContent = ({
     handleSlippageChange,
     handleButtonClick,
   } = useSwapHandlers({ partnerCode, allowShapeshiftRedirect: canRedirectToShapeshift })
+
+  const handleSettingsSlippageChange = useCallback(
+    (slippage: string, isCustom: boolean) => {
+      setIsCustomSlippage(isCustom)
+      handleSlippageChange(slippage)
+    },
+    [handleSlippageChange],
+  )
 
   useSwapQuoting({ apiClient, rates, sellAssetBalance })
   useSwapApproval()
@@ -235,11 +244,13 @@ const SwapWidgetContent = ({
         allowShapeshiftRedirect={canRedirectToShapeshift}
       />
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        onSlippageChange={handleSlippageChange}
-      />
+      {isSettingsOpen && (
+        <SettingsModal
+          isCustomSlippage={isCustomSlippage}
+          onClose={() => setIsSettingsOpen(false)}
+          onSlippageChange={handleSettingsSlippageChange}
+        />
+      )}
     </>
   )
 }

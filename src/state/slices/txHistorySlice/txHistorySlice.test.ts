@@ -4,7 +4,7 @@ import { TxStatus } from '@shapeshiftoss/unchained-client'
 import { map, reverse } from 'lodash'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { txHistory } from './txHistorySlice'
+import { getConfirmedTxIdsByAccountId, txHistory } from './txHistorySlice'
 import { serializeTxIndex } from './utils'
 
 import { store } from '@/state/store'
@@ -27,6 +27,7 @@ describe('txHistorySlice', () => {
       txs: {
         byId: {},
         byAccountIdAssetId: {},
+        byAccountId: {},
         ids: [],
       },
     })
@@ -198,6 +199,115 @@ describe('txHistorySlice', () => {
       expect(
         store.getState().txHistory.txs.byAccountIdAssetId?.[segwitAccountId]?.[btcAssetId],
       ).toStrictEqual([serializeTxIndex(segwitAccountId, BtcSendSegwit.txid, BtcSendSegwit.pubkey)])
+    })
+  })
+
+  describe('removeTxs', () => {
+    it('removes a tx from every account that indexed it and keeps the rest', () => {
+      store.dispatch(txHistory.actions.clear())
+
+      const senderAccountId = `${BtcSend.chainId}:zpub`
+      const receiverAccountId = `${BtcSend.chainId}:xpub`
+      const otherTx = { ...BtcSend, txid: 'other' }
+      store.dispatch(
+        txHistory.actions.upsertTxsByAccountId({
+          [senderAccountId]: [BtcSend, otherTx],
+          [receiverAccountId]: [BtcSend],
+        }),
+      )
+
+      store.dispatch(
+        txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: [BtcSend.txid] }),
+      )
+
+      const { txs } = store.getState().txHistory
+      const otherTxId = serializeTxIndex(senderAccountId, otherTx.txid, otherTx.pubkey)
+      expect(txs.ids).toEqual([otherTxId])
+      expect(Object.keys(txs.byId)).toEqual([otherTxId])
+      expect(txs.byAccountIdAssetId).toEqual({
+        [senderAccountId]: { [btcAssetId]: [otherTxId] },
+        [receiverAccountId]: { [btcAssetId]: [] },
+      })
+    })
+
+    it('keeps a tx with the same hash on another chain', () => {
+      store.dispatch(txHistory.actions.clear())
+      const ethAccountId = `${EthSend.chainId}:0xdef1cafe`
+      store.dispatch(txHistory.actions.onMessage({ message: EthSend, accountId: ethAccountId }))
+
+      store.dispatch(
+        txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: [EthSend.txid] }),
+      )
+
+      expect(store.getState().txHistory.txs.ids).toEqual([
+        serializeTxIndex(ethAccountId, EthSend.txid, EthSend.pubkey),
+      ])
+    })
+
+    it('leaves state untouched when no tx matches', () => {
+      store.dispatch(txHistory.actions.clear())
+      store.dispatch(
+        txHistory.actions.onMessage({ message: BtcSend, accountId: `${BtcSend.chainId}:zpub` }),
+      )
+      const before = store.getState().txHistory
+
+      store.dispatch(txHistory.actions.removeTxs({ chainId: BtcSend.chainId, txids: ['missing'] }))
+
+      expect(store.getState().txHistory).toBe(before)
+    })
+  })
+
+  describe('upsertTxsByAccountId', () => {
+    it('leaves state untouched when no txs are upserted', () => {
+      store.dispatch(txHistory.actions.clear())
+      const accountId = `${EthSend.chainId}:0xdef1cafe`
+      store.dispatch(txHistory.actions.onMessage({ message: EthSend, accountId }))
+      const before = store.getState().txHistory
+
+      store.dispatch(txHistory.actions.upsertTxsByAccountId({ [accountId]: [] }))
+
+      expect(store.getState().txHistory).toBe(before)
+    })
+  })
+
+  describe('getConfirmedTxIdsByAccountId', () => {
+    it('returns only the confirmed txids of the given account', () => {
+      store.dispatch(txHistory.actions.clear())
+      const accountId = `${EthSend.chainId}:0xdef1cafe`
+      const otherAccountId = `${EthSend.chainId}:0xc0ffee`
+      const pendingTx = { ...EthReceive, txid: 'pending', status: TxStatus.Pending }
+      store.dispatch(
+        txHistory.actions.upsertTxsByAccountId({
+          [accountId]: [EthSend, pendingTx],
+          [otherAccountId]: [{ ...EthReceive, txid: 'other' }],
+        }),
+      )
+
+      const knownTxIds = getConfirmedTxIdsByAccountId(store.getState().txHistory.txs, accountId)
+
+      expect(Array.from(knownTxIds)).toEqual([EthSend.txid])
+    })
+
+    it('includes confirmed txs that have no transfers or fee to index them by asset', () => {
+      store.dispatch(txHistory.actions.clear())
+      const accountId = `${EthSend.chainId}:0xdef1cafe`
+      const zeroValueSpamTx = { ...EthReceive, txid: 'spam', transfers: [], fee: undefined }
+      store.dispatch(txHistory.actions.upsertTxsByAccountId({ [accountId]: [zeroValueSpamTx] }))
+
+      const knownTxIds = getConfirmedTxIdsByAccountId(store.getState().txHistory.txs, accountId)
+
+      expect(Array.from(knownTxIds)).toEqual(['spam'])
+    })
+
+    it('returns no txids for an account without tx history', () => {
+      store.dispatch(txHistory.actions.clear())
+
+      const knownTxIds = getConfirmedTxIdsByAccountId(
+        store.getState().txHistory.txs,
+        `${EthSend.chainId}:0xdef1cafe`,
+      )
+
+      expect(knownTxIds.size).toBe(0)
     })
   })
 })

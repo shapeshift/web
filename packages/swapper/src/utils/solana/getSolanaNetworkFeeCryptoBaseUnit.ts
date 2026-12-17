@@ -3,7 +3,6 @@ import { bn } from '@shapeshiftoss/utils'
 import type { TransactionInstruction } from '@solana/web3.js'
 import { ComputeBudgetProgram, SystemProgram } from '@solana/web3.js'
 
-import { calculateAccountCreationCosts } from './calculateAccountCreationCosts'
 import { isComputeBudgetInstruction } from './computeBudgetInstructions'
 
 const MAX_COMPUTE_UNITS = 1_400_000
@@ -14,6 +13,8 @@ type GetSolanaNetworkFeeCryptoBaseUnitArgs = {
   instructions: TransactionInstruction[]
   addressLookupTableAddresses?: string[]
   tokenId?: string
+  // The real transaction opens a token account the estimation instructions leave out
+  includeTokenAccountRent?: boolean
 }
 
 export const getSolanaNetworkFeeCryptoBaseUnit = async ({
@@ -22,6 +23,7 @@ export const getSolanaNetworkFeeCryptoBaseUnit = async ({
   instructions,
   addressLookupTableAddresses = [],
   tokenId,
+  includeTokenAccountRent,
 }: GetSolanaNetworkFeeCryptoBaseUnitArgs) => {
   // Plain native transfers broadcast without a compute budget (matching wallet sends); anything
   // else includes one - token transfers (tokenId covers native shape estimations), memos, swaps
@@ -40,20 +42,20 @@ export const getSolanaNetworkFeeCryptoBaseUnit = async ({
         ]
       : instructions
 
-  const { fast } = await adapter.getFeeData({
-    to: '',
-    value: '0',
-    chainSpecific: {
-      from,
-      addressLookupTableAccounts: addressLookupTableAddresses,
-      instructions: estimationInstructions,
-    },
-  })
+  const [{ fast }, tokenAccountRent] = await Promise.all([
+    adapter.getFeeData({
+      to: '',
+      value: '0',
+      chainSpecific: {
+        from,
+        addressLookupTableAccounts: addressLookupTableAddresses,
+        instructions: estimationInstructions,
+      },
+    }),
+    includeTokenAccountRent ? adapter.getTokenAccountRentLamports() : 0,
+  ])
 
-  // Rent for any token account creation in the instructions is part of what the payer spends
-  const networkFeeCryptoBaseUnit = bn(fast.txFee)
-    .plus(calculateAccountCreationCosts(instructions))
-    .toString()
+  const networkFeeCryptoBaseUnit = bn(fast.txFee).plus(tokenAccountRent).toString()
 
   return { networkFeeCryptoBaseUnit, feeData: fast, includeComputeBudget }
 }

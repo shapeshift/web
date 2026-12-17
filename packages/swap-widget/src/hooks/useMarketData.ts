@@ -1,14 +1,21 @@
 import { adapters } from '@shapeshiftoss/caip'
-import { BigAmount, bn } from '@shapeshiftoss/utils'
-import type { UseQueryResult } from '@tanstack/react-query'
+import { BigAmount, bn, isFulfilled, isRejected } from '@shapeshiftoss/utils'
 import { useQuery } from '@tanstack/react-query'
 
 import type { AssetId } from '../types'
 
-type MarketDataQueryResult<TData> = Omit<UseQueryResult<MarketDataById>, 'data'> & { data: TData }
-
 const MARKET_DATA_STALE_TIME = 10 * 60 * 1000
 const MARKET_DATA_GC_TIME = 60 * 60 * 1000
+
+const TOP_MARKETS_PAGE_SIZE = 250
+const TOP_MARKETS_PAGES = [1, 2]
+
+const marketDataQueryOptions = {
+  staleTime: MARKET_DATA_STALE_TIME,
+  gcTime: MARKET_DATA_GC_TIME,
+  retry: 1,
+  retryDelay: 5000,
+} as const
 
 type MarketData = {
   price: string
@@ -28,9 +35,6 @@ type CoinGeckoMarketCap = {
   price_change_percentage_24h: number
 }
 
-const COINGECKO_PROXY_URL = 'https://api.proxy.shapeshift.com/api/v1/markets'
-const COINGECKO_DIRECT_URL = 'https://api.coingecko.com/api/v3'
-
 const fetchWithRetry = async (url: string, retries = 2, delay = 1000): Promise<Response> => {
   for (let i = 0; i <= retries; i++) {
     try {
@@ -49,110 +53,80 @@ const fetchWithRetry = async (url: string, retries = 2, delay = 1000): Promise<R
   throw new Error('Failed after retries')
 }
 
-const fetchMarketsPage = async (
-  baseUrl: string,
-  page: number,
-  perPage: number,
-): Promise<CoinGeckoMarketCap[]> => {
-  const url = `${baseUrl}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${perPage}&page=${page}&sparkline=false`
-  const response = await fetchWithRetry(url)
-  if (!response.ok) return []
+const fetchMarkets = async (params: Record<string, string>): Promise<CoinGeckoMarketCap[]> => {
+  const query = new URLSearchParams({ vs_currency: 'usd', sparkline: 'false', ...params })
+  const response = await fetchWithRetry(`${adapters.coingeckoBaseUrl}/coins/markets?${query}`)
+  if (!response.ok) throw new Error(`CoinGecko markets request failed: ${response.status}`)
   return response.json()
 }
 
-const fetchAllMarketData = async (): Promise<MarketDataById> => {
+const toMarketData = (asset: CoinGeckoMarketCap): MarketData => ({
+  price: asset.current_price?.toString() ?? '0',
+  marketCap: asset.market_cap?.toString() ?? '0',
+  volume: asset.total_volume?.toString() ?? '0',
+  changePercent24Hr: asset.price_change_percentage_24h ?? 0,
+})
+
+const toMarketDataById = (markets: CoinGeckoMarketCap[]): MarketDataById => {
   const result: MarketDataById = {}
-  const perPage = 250
-  const totalPages = 2
 
-  let baseUrl = COINGECKO_PROXY_URL
+  for (const asset of markets) {
+    const assetIds = adapters.coingeckoToAssetIds(asset.id)
+    if (!assetIds?.length) continue
 
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 5000)
-
-  const testResponse = await fetch(
-    `${COINGECKO_PROXY_URL}/coins/markets?vs_currency=usd&per_page=1&page=1`,
-    { signal: controller.signal },
-  ).catch(() => null)
-
-  clearTimeout(timeoutId)
-
-  if (!testResponse?.ok) {
-    baseUrl = COINGECKO_DIRECT_URL
-  }
-
-  try {
-    const allData: CoinGeckoMarketCap[] = []
-
-    for (let page = 1; page <= totalPages; page++) {
-      const pageData = await fetchMarketsPage(baseUrl, page, perPage)
-      allData.push(...pageData)
-
-      if (page < totalPages) {
-        await new Promise(r => setTimeout(r, 500))
-      }
+    const marketData = toMarketData(asset)
+    for (const assetId of assetIds) {
+      result[assetId] = marketData
     }
-
-    for (const asset of allData) {
-      const assetIds = adapters.coingeckoToAssetIds(asset.id)
-      if (!assetIds?.length) continue
-
-      const marketData: MarketData = {
-        price: asset.current_price?.toString() ?? '0',
-        marketCap: asset.market_cap?.toString() ?? '0',
-        volume: asset.total_volume?.toString() ?? '0',
-        changePercent24Hr: asset.price_change_percentage_24h ?? 0,
-      }
-
-      for (const assetId of assetIds) {
-        result[assetId] = marketData
-      }
-    }
-  } catch (error) {
-    console.error('Failed to fetch market data:', error)
   }
 
   return result
 }
 
-export const useAllMarketData = (): UseQueryResult<MarketDataById> => {
-  return useQuery({
-    queryKey: ['allMarketData'],
-    queryFn: fetchAllMarketData,
-    staleTime: MARKET_DATA_STALE_TIME,
-    gcTime: MARKET_DATA_GC_TIME,
-    retry: 1,
-    retryDelay: 5000,
-  })
+const fetchTopMarketData = async (): Promise<MarketDataById> => {
+  const [firstPage, ...remainingPages] = await Promise.allSettled(
+    TOP_MARKETS_PAGES.map(page =>
+      fetchMarkets({
+        order: 'market_cap_desc',
+        per_page: String(TOP_MARKETS_PAGE_SIZE),
+        page: String(page),
+      }),
+    ),
+  )
+
+  // The first page holds the majors, so retry rather than cache prices without them
+  if (isRejected(firstPage)) throw new Error('CoinGecko top markets request failed')
+
+  const remainingMarkets = remainingPages.filter(isFulfilled).flatMap(page => page.value)
+
+  return toMarketDataById([...firstPage.value, ...remainingMarkets])
 }
 
-export const useMarketData = (assetIds: AssetId[]): MarketDataQueryResult<MarketDataById> => {
-  const { data: allMarketData, ...rest } = useAllMarketData()
+export const useAllMarketData = (): { data: MarketDataById | undefined } => {
+  const { data } = useQuery({
+    queryKey: ['topMarketData'],
+    queryFn: fetchTopMarketData,
+    ...marketDataQueryOptions,
+  })
+
+  return { data }
+}
+
+export const useMarketData = (assetIds: AssetId[]): { data: MarketDataById } => {
+  const { data: allMarketData } = useAllMarketData()
 
   const filteredData = (() => {
     if (!allMarketData) return {}
 
     const result: MarketDataById = {}
     for (const assetId of assetIds) {
-      if (allMarketData[assetId]) {
-        result[assetId] = allMarketData[assetId]
-      }
+      const marketData = allMarketData[assetId]
+      if (marketData) result[assetId] = marketData
     }
     return result
   })()
 
-  return { data: filteredData, ...rest }
-}
-
-export const useAssetPrice = (
-  assetId: AssetId | undefined,
-): MarketDataQueryResult<string | undefined> => {
-  const { data: allMarketData, ...rest } = useAllMarketData()
-
-  return {
-    data: assetId ? allMarketData?.[assetId]?.price : undefined,
-    ...rest,
-  }
+  return { data: filteredData }
 }
 
 export const formatUsdValue = (

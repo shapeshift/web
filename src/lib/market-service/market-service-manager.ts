@@ -45,6 +45,7 @@ export class MarketServiceManager {
     for (let i = 0; i < this.marketProviders.length && !result; i++) {
       try {
         result = await this.marketProviders[i].findAll(args)
+        if (result && Object.keys(result).length === 0) result = null
       } catch (e) {
         console.warn(e, '')
       }

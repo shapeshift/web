@@ -58,7 +58,12 @@ describe('getInputCta', () => {
       hasWalletForSellChain: false,
       allowShapeshiftRedirect: false,
     })
-    expect(cta).toEqual({ text: 'Route not supported', disabled: true, action: 'none' })
+    expect(cta).toEqual({
+      text: 'Route not supported',
+      disabled: true,
+      action: 'none',
+      isError: true,
+    })
   })
 
   it('swaps normally with a connected wallet', () => {
@@ -67,7 +72,12 @@ describe('getInputCta', () => {
 
   it('blocks a wallet swap when the sell amount exceeds the balance', () => {
     const cta = getInputCta({ ...base, hasInsufficientBalance: true })
-    expect(cta).toEqual({ text: 'Insufficient balance', disabled: true, action: 'none' })
+    expect(cta).toEqual({
+      text: 'Insufficient balance',
+      disabled: true,
+      action: 'none',
+      isError: true,
+    })
   })
 
   it('ignores the connected wallet balance on a deposit route', () => {
@@ -148,7 +158,20 @@ describe('getInputCta', () => {
       hasRates: false,
       allowShapeshiftRedirect: false,
     })
-    expect(cta).toEqual({ text: 'Route not supported', disabled: true, action: 'none' })
+    expect(cta).toEqual({
+      text: 'Route not supported',
+      disabled: true,
+      action: 'none',
+      isError: true,
+    })
+  })
+
+  it('flags only dead-end states as errors', () => {
+    expect(getInputCta({ ...base, hasRatesError: true }).isError).toBe(true)
+    expect(getInputCta({ ...base, hasRates: false }).isError).toBe(true)
+    expect(getInputCta({ ...base, hasAmount: false }).isError).toBeUndefined()
+    expect(getInputCta({ ...base, isLoadingRates: true }).isError).toBeUndefined()
+    expect(getInputCta({ ...base, hasReceiveAddress: false }).isError).toBeUndefined()
   })
 
   it('reports rate loading and failure states', () => {

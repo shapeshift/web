@@ -18,6 +18,7 @@ type GetInputCtaArgs = {
   hasReceiveAddress: boolean
   hasSendAddress: boolean
   hasAmount: boolean
+  hasInsufficientBalance: boolean
   isLoadingRates: boolean
   hasRates: boolean
   hasRatesError: boolean
@@ -45,6 +46,7 @@ export const getInputCta = ({
   hasReceiveAddress,
   hasSendAddress,
   hasAmount,
+  hasInsufficientBalance,
   isLoadingRates,
   hasRates,
   hasRatesError,
@@ -74,6 +76,9 @@ export const getInputCta = ({
     if (isSellChainTypeConnected) return getUnsupportedCta(allowShapeshiftRedirect)
     return getConnectCta(sellChainName)
   }
+
+  if (hasInsufficientBalance)
+    return { text: 'Insufficient balance', disabled: true, action: 'none' }
 
   if (!hasReceiveAddress) return { text: 'Enter receive address', disabled: true, action: 'none' }
 

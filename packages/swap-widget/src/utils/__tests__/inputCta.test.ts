@@ -13,6 +13,7 @@ const base = {
   hasReceiveAddress: true,
   hasSendAddress: true,
   hasAmount: true,
+  hasInsufficientBalance: false,
   isLoadingRates: false,
   hasRates: true,
   hasRatesError: false,
@@ -62,6 +63,21 @@ describe('getInputCta', () => {
 
   it('swaps normally with a connected wallet', () => {
     expect(getInputCta(base)).toEqual({ text: 'Swap', disabled: false, action: 'quote' })
+  })
+
+  it('blocks a wallet swap when the sell amount exceeds the balance', () => {
+    const cta = getInputCta({ ...base, hasInsufficientBalance: true })
+    expect(cta).toEqual({ text: 'Insufficient balance', disabled: true, action: 'none' })
+  })
+
+  it('ignores the connected wallet balance on a deposit route', () => {
+    const cta = getInputCta({ ...base, isDepositRoute: true, hasInsufficientBalance: true })
+    expect(cta.action).toBe('deposit')
+  })
+
+  it('asks to connect before reporting an insufficient balance', () => {
+    const cta = getInputCta({ ...base, ...noWallet, hasInsufficientBalance: true })
+    expect(cta.action).toBe('connect')
   })
 
   it('offers a deposit on a chain the widget cannot sign for', () => {

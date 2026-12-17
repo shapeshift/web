@@ -75,6 +75,7 @@ export type Asset = {
   name: string
   precision: number
   icon?: string
+  icons?: string[]
   color?: string
   networkName?: string
   networkIcon?: string

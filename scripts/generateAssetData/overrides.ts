@@ -3,7 +3,7 @@ import type { Asset } from '@shapeshiftoss/types'
 
 const fox: Partial<Asset> = {
   color: '#3761F9',
-  icon: '/fox-token-logo.png',
+  icon: 'https://coin-images.coingecko.com/coins/images/9988/large/fox_token.png?1728373561',
 }
 
 export const overrideAssets: Record<AssetId, Partial<Asset>> = {

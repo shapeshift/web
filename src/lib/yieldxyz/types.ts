@@ -210,7 +210,7 @@ export type YieldRewardRate = {
 }
 
 export type YieldStatistics = {
-  tvlUsd: string
+  tvlUsd: string | null
   tvl: string
   tvlRaw?: string
   uniqueUsers?: number | null

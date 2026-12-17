@@ -44,6 +44,7 @@ import { YieldFilters } from '@/pages/Yields/components/YieldFilters'
 import { YieldItem, YieldItemSkeleton } from '@/pages/Yields/components/YieldItem'
 import { YieldOpportunityStats } from '@/pages/Yields/components/YieldOpportunityStats'
 import { YieldTable } from '@/pages/Yields/components/YieldTable'
+import { YieldTvl } from '@/pages/Yields/components/YieldTvl'
 import { ViewToggle } from '@/pages/Yields/components/YieldViewHelpers'
 import { useYieldDisplayInfo } from '@/pages/Yields/hooks/useYieldDisplayInfo'
 import { useYieldFilters } from '@/pages/Yields/hooks/useYieldFilters'
@@ -626,13 +627,10 @@ export const YieldsList = memo(() => {
           return a === b ? 0 : a > b ? 1 : -1
         },
         cell: ({ row }) => {
-          const tvlUserCurrency = bnOrZero(row.original.statistics?.tvlUsd)
-            .times(userCurrencyToUsdRate)
-            .toFixed()
           return (
             <Box>
               <Text fontWeight='semibold' fontSize='sm'>
-                <Amount.Fiat value={tvlUserCurrency} abbreviated />
+                <YieldTvl tvlUsd={row.original.statistics?.tvlUsd} />
               </Text>
               <Text fontSize='xs' color='text.subtle'>
                 TVL

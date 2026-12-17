@@ -320,6 +320,7 @@ export type ProviderDto = {
   id: string
   name: string
   logoURI: string
+  type: 'protocol' | 'validator_provider'
   description?: string
   documentation?: string
   website?: string

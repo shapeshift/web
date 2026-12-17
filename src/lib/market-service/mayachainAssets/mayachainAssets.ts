@@ -11,14 +11,8 @@ export class MayachainAssetsMarketService implements MarketService {
 
   constructor(private readonly findBtcMarketData: () => Promise<MarketData | null>) {}
 
-  async findAll() {
-    try {
-      const marketData = await this.findByAssetId({ assetId: mayachainAssetId })
-      return marketData ? { [mayachainAssetId]: marketData } : {}
-    } catch (e) {
-      console.warn(e)
-      return {}
-    }
+  findAll() {
+    return Promise.resolve({})
   }
 
   async findByAssetId({ assetId }: MarketDataArgs): Promise<MarketData | null> {

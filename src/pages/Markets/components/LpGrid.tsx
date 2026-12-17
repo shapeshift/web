@@ -38,7 +38,7 @@ export const LpGrid: React.FC<{
     [navigate],
   )
 
-  const { data: portalsAssets, isLoading } = usePortalsAssetsQuery({
+  const { data: portalsAssets, isPending } = usePortalsAssetsQuery({
     chainIds: selectedChainId ? [selectedChainId] : undefined,
     sortBy,
     orderBy,
@@ -93,7 +93,7 @@ export const LpGrid: React.FC<{
     })
   }, [limit, orderBy, sortBy, portalsAssets])
 
-  if (isLoading) {
+  if (isPending) {
     return (
       <div ref={ref}>
         <LoadingGrid />

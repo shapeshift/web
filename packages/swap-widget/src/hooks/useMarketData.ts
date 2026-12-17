@@ -1,8 +1,10 @@
-import { adapters } from '@shapeshiftoss/caip'
+import { adapters, btcAssetId, mayachainAssetId } from '@shapeshiftoss/caip'
 import { BigAmount, bn, isFulfilled, isRejected } from '@shapeshiftoss/utils'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 import type { AssetId } from '../types'
+import { fetchMayanodeBtcPool, getCacaoUsdPrice } from '../utils/cacaoPrice'
 
 const MARKET_DATA_STALE_TIME = 10 * 60 * 1000
 const MARKET_DATA_GC_TIME = 60 * 60 * 1000
@@ -108,11 +110,30 @@ const fetchMarketDataByCoingeckoIds = async (coingeckoIds: string[]): Promise<Ma
   )
 
 export const useAllMarketData = (): { data: MarketDataById | undefined } => {
-  const { data } = useQuery({
+  const { data: topMarketData } = useQuery({
     queryKey: ['topMarketData'],
     queryFn: fetchTopMarketData,
     ...marketDataQueryOptions,
   })
+
+  const { data: mayanodeBtcPool } = useQuery({
+    queryKey: ['mayanodeBtcPool'],
+    queryFn: fetchMayanodeBtcPool,
+    ...marketDataQueryOptions,
+  })
+
+  // CoinGecko no longer lists CACAO, so price it against BTC in MAYAChain's deepest pool
+  const data = useMemo(() => {
+    const btcUsdPrice = topMarketData?.[btcAssetId]?.price
+    const price =
+      mayanodeBtcPool && btcUsdPrice ? getCacaoUsdPrice(mayanodeBtcPool, btcUsdPrice) : undefined
+    if (!topMarketData || !price) return topMarketData
+
+    return {
+      ...topMarketData,
+      [mayachainAssetId]: { price, marketCap: '0', volume: '0', changePercent24Hr: 0 },
+    }
+  }, [topMarketData, mayanodeBtcPool])
 
   return { data }
 }
@@ -125,7 +146,7 @@ export const useMarketData = (assetIds: AssetId[]): { data: MarketDataById } => 
     if (!allMarketData) return []
 
     const ids = assetIds
-      .filter(assetId => !allMarketData[assetId])
+      .filter(assetId => assetId !== mayachainAssetId && !allMarketData[assetId])
       .map(assetId => adapters.assetIdToCoingecko(assetId))
       .filter((id): id is string => !!id)
 

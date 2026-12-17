@@ -95,6 +95,16 @@ vi.mock('./thorchainAssets/thorchainAssets', () => ({
   }),
 }))
 
+vi.mock('./mayachainAssets/mayachainAssets', () => ({
+  MayachainAssetsMarketService: vi.fn().mockImplementation(function () {
+    return {
+      findAll: vi.fn().mockResolvedValue({}),
+      findByAssetId: vi.fn().mockResolvedValue(null),
+      findPriceHistoryByAssetId: vi.fn().mockResolvedValue([]),
+    }
+  }),
+}))
+
 describe('market service', () => {
   beforeAll(async () => {
     await initAssetService()

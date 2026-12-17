@@ -1,10 +1,18 @@
 import { adapters, btcAssetId, mayachainAssetId } from '@shapeshiftoss/caip'
-import { BigAmount, bn, isFulfilled, isRejected } from '@shapeshiftoss/utils'
+import {
+  BigAmount,
+  bn,
+  fetchMayanodeBtcPool,
+  getCacaoUsdPrice,
+  isFulfilled,
+  isRejected,
+} from '@shapeshiftoss/utils'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import type { AssetId } from '../types'
-import { fetchMayanodeBtcPool, getCacaoUsdPrice } from '../utils/cacaoPrice'
+
+const MAYANODE_URL = 'https://api.mayachain.shapeshift.com/lcd'
 
 const MARKET_DATA_STALE_TIME = 10 * 60 * 1000
 const MARKET_DATA_GC_TIME = 60 * 60 * 1000
@@ -118,7 +126,7 @@ export const useAllMarketData = (): { data: MarketDataById | undefined } => {
 
   const { data: mayanodeBtcPool } = useQuery({
     queryKey: ['mayanodeBtcPool'],
-    queryFn: fetchMayanodeBtcPool,
+    queryFn: () => fetchMayanodeBtcPool(MAYANODE_URL),
     ...marketDataQueryOptions,
   })
 
@@ -146,7 +154,7 @@ export const useMarketData = (assetIds: AssetId[]): { data: MarketDataById } => 
     if (!allMarketData) return []
 
     const ids = assetIds
-      .filter(assetId => assetId !== mayachainAssetId && !allMarketData[assetId])
+      .filter(assetId => !allMarketData[assetId])
       .map(assetId => adapters.assetIdToCoingecko(assetId))
       .filter((id): id is string => !!id)
 

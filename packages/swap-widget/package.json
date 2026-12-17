@@ -48,7 +48,8 @@
   ],
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "MIGRATION.md"
   ],
   "scripts": {
     "clean": "rm -rf dist node_modules",

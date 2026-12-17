@@ -30,6 +30,8 @@ An embeddable React widget that enables multi-chain token swaps using ShapeShift
 npm install @shapeshiftoss/swap-widget
 ```
 
+Upgrading from an earlier version? See the [migration guide](./MIGRATION.md).
+
 ### Peer Dependencies
 
 The widget relies on React, wagmi/viem, React Query, and Reown AppKit (used internally for wallet

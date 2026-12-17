@@ -140,6 +140,7 @@ export const InputStep = ({
     text: buttonText,
     disabled: isButtonDisabled,
     action: buttonAction,
+    isError: isButtonError,
   } = useMemo(() => {
     const drivingAmount = displayValues.isExactOutput
       ? context.buyAmountBaseUnit
@@ -156,6 +157,8 @@ export const InputStep = ({
       hasReceiveAddress: !!receiveAddress,
       hasSendAddress: !!sendAddress,
       hasAmount: !!drivingAmount && drivingAmount !== '0',
+      isLoadingBalance: displayValues.isSellBalanceLoading,
+      hasInsufficientBalance: displayValues.hasInsufficientBalance,
       isLoadingRates: displayValues.isLoadingRates,
       hasRates: !!displayValues.rates?.length,
       hasRatesError: !!displayValues.ratesError,
@@ -173,6 +176,8 @@ export const InputStep = ({
     context.sellAmount,
     displayValues.isExactOutput,
     context.buyAmountBaseUnit,
+    displayValues.isSellBalanceLoading,
+    displayValues.hasInsufficientBalance,
     displayValues.isLoadingRates,
     displayValues.ratesError,
     displayValues.rates,
@@ -442,7 +447,9 @@ export const InputStep = ({
       )}
 
       <button
-        className={`ssw-action-btn ${buttonAction === 'redirect' ? 'ssw-secondary' : ''}`}
+        className={`ssw-action-btn ${buttonAction === 'redirect' ? 'ssw-secondary' : ''} ${
+          isButtonError ? 'ssw-error' : ''
+        }`}
         disabled={isButtonDisabled || isQuoting}
         onClick={() => onButtonClick(buttonAction)}
         type='button'

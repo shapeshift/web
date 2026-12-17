@@ -41,6 +41,7 @@ export type SwapDisplayValues = {
   buyAmount: string | undefined
   isExactOutput: boolean
   sellAmountBaseUnit: string | undefined
+  hasInsufficientBalance: boolean
   sellChainNativeAsset: ShapeshiftAsset | undefined
   networkFeeDisplay: string | undefined
   sellUsdValue: string
@@ -139,6 +140,11 @@ export const useSwapDisplayValues = ({
     ? displayRate?.sellAmountCryptoBaseUnit
     : context.sellAmountBaseUnit
 
+  const hasInsufficientBalance =
+    !!sellAmountBaseUnit &&
+    !!sellAssetBalance?.balance &&
+    bn(sellAmountBaseUnit).gt(sellAssetBalance.balance)
+
   const sellChainNativeAsset = useMemo(() => getBaseAsset(sellAsset.chainId), [sellAsset.chainId])
 
   const assetIdsForPrices = useMemo(() => {
@@ -211,6 +217,7 @@ export const useSwapDisplayValues = ({
       buyAmount,
       isExactOutput,
       sellAmountBaseUnit,
+      hasInsufficientBalance,
       sellChainNativeAsset,
       networkFeeDisplay,
       sellUsdValue,
@@ -236,6 +243,7 @@ export const useSwapDisplayValues = ({
       buyAmount,
       isExactOutput,
       sellAmountBaseUnit,
+      hasInsufficientBalance,
       sellChainNativeAsset,
       networkFeeDisplay,
       sellUsdValue,

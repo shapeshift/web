@@ -1,5 +1,5 @@
 import type { AssetId } from '@shapeshiftoss/caip'
-import { isNft } from '@shapeshiftoss/caip'
+import { btcAssetId, isNft } from '@shapeshiftoss/caip'
 import type {
   FindAllMarketArgs,
   HistoryData,
@@ -12,6 +12,7 @@ import isEmpty from 'lodash/isEmpty'
 import type { MarketService } from './api'
 import { CoinCapMarketService } from './coincap/coincap'
 import { CoinGeckoMarketService } from './coingecko/coingecko'
+import { MayachainAssetsMarketService } from './mayachainAssets/mayachainAssets'
 import { PortalsMarketService } from './portals/portals'
 import { ThorchainAssetsMarketService } from './thorchainAssets/thorchainAssets'
 import { ZerionMarketService } from './zerion/zerion'
@@ -31,6 +32,7 @@ export class MarketServiceManager {
       new CoinCapMarketService(),
       new PortalsMarketService(),
       new ThorchainAssetsMarketService(),
+      new MayachainAssetsMarketService(() => this.findByAssetId({ assetId: btcAssetId })),
       new ZerionMarketService(),
       // TODO: Debank market provider
     ]

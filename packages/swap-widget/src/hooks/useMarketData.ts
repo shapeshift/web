@@ -154,7 +154,7 @@ export const useMarketData = (assetIds: AssetId[]): { data: MarketDataById } => 
     if (!allMarketData) return []
 
     const ids = assetIds
-      .filter(assetId => assetId !== mayachainAssetId && !allMarketData[assetId])
+      .filter(assetId => !allMarketData[assetId])
       .map(assetId => adapters.assetIdToCoingecko(assetId))
       .filter((id): id is string => !!id)
 

@@ -7,19 +7,15 @@
     "clean": "rm -rf dist node_modules",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "start": "serve dist"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@reown/appkit": "^1.8.17",
     "@reown/appkit-adapter-wagmi": "^1.8.17",
     "@shapeshiftoss/address-validation": "workspace:^",
-    "@wagmi/core": "^2.22.1",
     "@shapeshiftoss/types": "workspace:^",
+    "@wagmi/core": "^2.22.1",
     "viem": "^2.43.5",
     "wagmi": "^2.19.5"
-  },
-  "devDependencies": {
-    "serve": "^14.2.6"
   }
 }

@@ -1,5 +1,6 @@
 import type { MigrationManifest } from 'redux-persist'
 
+import { addTxIndexesByAccountId } from './addTxIndexesByAccountId'
 import { clearAction } from './clearAction'
 import { clearAddressBook } from './clearAddressBook'
 import { clearAssets } from './clearAssets'
@@ -24,6 +25,7 @@ export const clearTxHistoryMigrations = {
   7: clearTxHistory,
   8: clearTxHistory,
   9: clearTxHistory,
+  10: addTxIndexesByAccountId,
 } as unknown as Omit<MigrationManifest, '_persist'>
 
 export const clearOpportunitiesMigrations = {

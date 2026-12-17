@@ -45,7 +45,7 @@ export const ConfigBar = ({ config }: ConfigBarProps): React.JSX.Element => (
     </HStack>
     {config.partnerCode && (
       <HStack spacing={2}>
-        <Label>Code</Label>
+        <Label>Partner Code</Label>
         <Value>{config.partnerCode}</Value>
       </HStack>
     )}

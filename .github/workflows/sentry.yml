@@ -55,6 +55,9 @@ jobs:
           fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
+      - name: Cache OpenAPI generator jar
+        uses: ./.github/actions/cache-openapi-jar
+
       - name: Build Web
         # The commit hash must match the deployed build, which is built from the merge commit on main
         run: |

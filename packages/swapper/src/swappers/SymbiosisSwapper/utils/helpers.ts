@@ -257,13 +257,6 @@ export const symbiosisErrorToTradeQuoteError = (message: string | undefined): Tr
   return TradeQuoteError.QueryFailed
 }
 
-// A mined Tron call that did not succeed (REVERT, OUT_OF_ENERGY, ...) never reaches Symbiosis, which answers not found for it
-export const isTronSourceTxFailed = (tx: { ret?: { contractRet?: string }[] }): boolean => {
-  const contractRet = tx.ret?.[0]?.contractRet
-
-  return contractRet !== undefined && contractRet !== 'SUCCESS'
-}
-
 export const getSymbiosisTradeStatus = ({
   response,
   buySymbiosisChainId,

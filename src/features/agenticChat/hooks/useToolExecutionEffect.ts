@@ -1,4 +1,4 @@
-import produce from 'immer'
+import { produce } from 'immer'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { agenticChatSlice } from '@/state/slices/agenticChatSlice/agenticChatSlice'

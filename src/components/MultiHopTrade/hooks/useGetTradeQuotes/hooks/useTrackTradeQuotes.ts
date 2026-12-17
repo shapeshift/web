@@ -85,8 +85,6 @@ const getMixPanelDataFromApiQuotes = (
   }
 }
 
-const mixpanel = getMixPanel()
-
 export const useTrackTradeQuotes = () => {
   const sortedTradeQuotes = useAppSelector(selectSortedTradeQuotes)
   const hasTrackedQuotesRef = useRef(false)
@@ -94,6 +92,8 @@ export const useTrackTradeQuotes = () => {
 
   useEffect(() => {
     if (!activeTrade) return
+
+    const mixpanel = getMixPanel()
 
     if (
       mixpanel &&

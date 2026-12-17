@@ -1,15 +1,16 @@
+import type { ChainId } from '@shapeshiftoss/caip'
 import { fromAccountId } from '@shapeshiftoss/caip'
 import { isGridPlus, isMetaMask } from '@shapeshiftoss/hdwallet-core/wallet'
 import { isLedger } from '@shapeshiftoss/hdwallet-ledger'
 import { isMetaMaskNativeMultichain } from '@shapeshiftoss/hdwallet-metamask-multichain'
 import { isTrezor } from '@shapeshiftoss/hdwallet-trezor'
 import type { AccountMetadataById } from '@shapeshiftoss/types'
+import type { NotifyOnChangeProps, UseQueryResult } from '@tanstack/react-query'
 import { useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { getAccountIdsWithActivityAndMetadata } from '@/components/Modals/ManageAccounts/helpers'
 import { usePlugins } from '@/context/PluginProvider/PluginProvider'
-import { chainScansKnownTokens, useAssetService } from '@/hooks/useAssetService/useAssetService'
 import { useIsSnapInstalled } from '@/hooks/useIsSnapInstalled/useIsSnapInstalled'
 import { useWallet } from '@/hooks/useWallet/useWallet'
 import { walletSupportsChain } from '@/hooks/useWalletSupportsChain/useWalletSupportsChain'
@@ -18,12 +19,24 @@ import { selectWalletRdns } from '@/state/slices/localWalletSlice/selectors'
 import { portfolio } from '@/state/slices/portfolioSlice/portfolioSlice'
 import { store, useAppDispatch, useAppSelector } from '@/state/store'
 
+type DiscoveryResult = { isDegraded?: boolean; chainId?: ChainId }
+
+// Many components read the discovery status, so the per-chain results are combined into one shared, structurally stable value
+const combineDiscoveryResults = (results: UseQueryResult<DiscoveryResult>[]) => ({
+  isLoading: results.some(result => result.isLoading),
+  isFetching: results.some(result => result.isFetching),
+  degradedChainIds: results.flatMap(result =>
+    result.data?.isDegraded ? [result.data.chainId] : [],
+  ),
+})
+
+const DISCOVERY_NOTIFY_ON_CHANGE_PROPS: NotifyOnChangeProps = ['data', 'isLoading', 'isFetching']
+
 export const useDiscoverAccounts = () => {
   const dispatch = useAppDispatch()
   const { isSnapInstalled } = useIsSnapInstalled()
   const { deviceId, wallet } = useWallet().state
   const { supportedChains } = usePlugins()
-  const { isPending: isAssetServicePending } = useAssetService()
   const connectedRdns = useAppSelector(selectWalletRdns)
 
   const shouldSkipAutoDiscovery = useMemo(() => {
@@ -168,9 +181,8 @@ export const useDiscoverAccounts = () => {
         },
         staleTime: Infinity,
         gcTime: Infinity,
-        // Discovering before the asset service loads pins an empty token list, cached forever
-        enabled:
-          Boolean(wallet && deviceId) && !(isAssetServicePending && chainScansKnownTokens(chainId)),
+        notifyOnChangeProps: DISCOVERY_NOTIFY_ON_CHANGE_PROPS,
+        enabled: Boolean(wallet && deviceId),
       })),
     [
       dispatch,
@@ -180,47 +192,11 @@ export const useDiscoverAccounts = () => {
       supportedChainIds,
       connectedRdns,
       shouldSkipAutoDiscovery,
-      isAssetServicePending,
     ],
   )
 
-  const accountsDiscoveryQueries = useQueries({
+  return useQueries({
     queries,
+    combine: combineDiscoveryResults,
   })
-
-  // Gated-off queries are idle, so without this consumers act on chains we haven't discovered yet
-  const { isLoading, isFetching } = useMemo(() => {
-    const isAwaitingAssetService =
-      Boolean(wallet && deviceId) &&
-      !shouldSkipAutoDiscovery &&
-      isAssetServicePending &&
-      supportedChainIds.some(chainScansKnownTokens)
-
-    return {
-      isLoading: isAwaitingAssetService || accountsDiscoveryQueries.some(query => query.isLoading),
-      isFetching:
-        isAwaitingAssetService || accountsDiscoveryQueries.some(query => query.isFetching),
-    }
-  }, [
-    accountsDiscoveryQueries,
-    deviceId,
-    isAssetServicePending,
-    shouldSkipAutoDiscovery,
-    supportedChainIds,
-    wallet,
-  ])
-
-  const degradedChainIds = useMemo(() => {
-    return accountsDiscoveryQueries
-      .filter(query => query.data?.isDegraded)
-      .map(query => {
-        return query.data?.chainId
-      })
-  }, [accountsDiscoveryQueries])
-
-  return {
-    isLoading,
-    isFetching,
-    degradedChainIds,
-  }
 }

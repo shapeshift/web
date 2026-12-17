@@ -38,6 +38,9 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Cache OpenAPI generator jar
+        uses: ./.github/actions/cache-openapi-jar
+
       - name: Generate Unchained Client
         run: pnpm --filter @shapeshiftoss/unchained-client generate
 
@@ -77,6 +80,9 @@ jobs:
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Cache OpenAPI generator jar
+        uses: ./.github/actions/cache-openapi-jar
 
       - name: Generate Unchained Client
         run: pnpm --filter @shapeshiftoss/unchained-client generate

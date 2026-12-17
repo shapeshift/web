@@ -10,7 +10,7 @@ import {
   getEvmRateNetworkFeeCryptoBaseUnit,
 } from '../../../utils/evm'
 import type { KyberBuildData, KyberRouteSummary } from '../types'
-import { KYBER_ROUTER_ADDRESS } from './constants'
+import { KYBER_GAS_LIMIT_BUFFER, KYBER_ROUTER_ADDRESS } from './constants'
 
 type BaseArgs = {
   sellAmountCryptoBaseUnit: string
@@ -71,6 +71,7 @@ export async function getKyberStepData(
       from,
       stateOverride: { sellAsset, sellAmountCryptoBaseUnit, spenderAddress },
       providerGasLimit: build.gas,
+      gasLimitBuffer: KYBER_GAS_LIMIT_BUFFER,
     })
 
     const stepData: KyberQuoteStepData = { transactionData, networkFeeCryptoBaseUnit }

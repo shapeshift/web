@@ -7,6 +7,7 @@ import { TxStatus } from '@shapeshiftoss/unchained-client'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { useNotificationToast } from '../useNotificationToast'
+import { resolveBtcRbfConfirmation } from './btcRbfConfirmation'
 
 import { useActionCenterContext } from '@/components/Layout/Header/ActionCenter/ActionCenterContext'
 import { GenericTransactionNotification } from '@/components/Layout/Header/ActionCenter/components/Notifications/GenericTransactionNotification'
@@ -20,7 +21,8 @@ import { getTonTransactionStatus, isTonChainAdapter } from '@/lib/utils/ton'
 import { getTronTransactionStatus } from '@/lib/utils/tron'
 import { actionSlice } from '@/state/slices/actionSlice/actionSlice'
 import { selectPendingWalletSendActions } from '@/state/slices/actionSlice/selectors'
-import { ActionStatus, isGenericTransactionAction } from '@/state/slices/actionSlice/types'
+import type { GenericTransactionAction } from '@/state/slices/actionSlice/types'
+import { ActionStatus } from '@/state/slices/actionSlice/types'
 import { portfolioApi } from '@/state/slices/portfolioSlice/portfolioSlice'
 import { selectTxs } from '@/state/slices/selectors'
 import { txHistory } from '@/state/slices/txHistorySlice/txHistorySlice'
@@ -82,35 +84,10 @@ export const useSendActionSubscriber = () => {
           transactionMetadata: {
             ...action.transactionMetadata,
             message: 'modals.send.youHaveSent',
+            replacedByTxHash: undefined,
           },
         }),
       )
-
-      if (action.transactionMetadata.replacesTxHash) {
-        const originalAction = Object.values(allActions).find(
-          candidate =>
-            isGenericTransactionAction(candidate) &&
-            candidate.transactionMetadata.txHash === action.transactionMetadata.replacesTxHash,
-        )
-        if (
-          originalAction &&
-          originalAction.status === ActionStatus.Pending &&
-          isGenericTransactionAction(originalAction)
-        ) {
-          dispatch(
-            actionSlice.actions.upsertAction({
-              ...originalAction,
-              status: ActionStatus.Replaced,
-              updatedAt: Date.now(),
-              transactionMetadata: {
-                ...originalAction.transactionMetadata,
-                message: 'transactionHistory.replaced',
-                replacedByTxHash: txHash,
-              },
-            }),
-          )
-        }
-      }
 
       refetchSecondClassAccounts(action)
 
@@ -139,7 +116,25 @@ export const useSendActionSubscriber = () => {
         },
       })
     },
-    [allActions, dispatch, refetchSecondClassAccounts, toast, isDrawerOpen, openActionCenter],
+    [dispatch, refetchSecondClassAccounts, toast, isDrawerOpen, openActionCenter],
+  )
+
+  const replaceAction = useCallback(
+    (action: GenericTransactionAction, replacedByTxHash: string) => {
+      dispatch(
+        actionSlice.actions.upsertAction({
+          ...action,
+          status: ActionStatus.Replaced,
+          updatedAt: Date.now(),
+          transactionMetadata: {
+            ...action.transactionMetadata,
+            message: 'transactionHistory.replaced',
+            replacedByTxHash,
+          },
+        }),
+      )
+    },
+    [dispatch],
   )
 
   const failAction = useCallback(
@@ -190,6 +185,23 @@ export const useSendActionSubscriber = () => {
 
   useEffect(() => {
     pendingSendActions.forEach(action => {
+      const rbfConfirmation = resolveBtcRbfConfirmation(action, allActions, txs)
+      if (rbfConfirmation) {
+        const { confirmedTxHash, confirmedAction, replacedActions, droppedTxHashes } =
+          rbfConfirmation
+        if (confirmedAction && confirmedAction.status !== ActionStatus.Complete) {
+          completeAction(confirmedAction)
+        }
+        replacedActions.forEach(replacedAction => replaceAction(replacedAction, confirmedTxHash))
+        dispatch(
+          txHistory.actions.removeTxs({
+            chainId: action.transactionMetadata.chainId,
+            txids: droppedTxHashes,
+          }),
+        )
+        return
+      }
+
       const { accountId, txHash } = action.transactionMetadata
       const accountAddress = fromAccountId(accountId).account
       const chainId = fromAccountId(accountId).chainId
@@ -404,7 +416,7 @@ export const useSendActionSubscriber = () => {
 
       completeAction(action)
     })
-  }, [txs, pendingSendActions, completeAction, failAction, dispatch])
+  }, [txs, pendingSendActions, allActions, completeAction, replaceAction, failAction, dispatch])
 
   useEffect(() => {
     const intervals = pollingIntervalsRef.current

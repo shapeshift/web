@@ -124,7 +124,7 @@
 
 .ssw-slippage-warning {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--ssw-radius-sm);
@@ -136,7 +136,6 @@
 
 .ssw-slippage-warning svg {
   flex-shrink: 0;
-  margin-top: 1px;
 }
 
 .ssw-slippage-warning.ssw-error {

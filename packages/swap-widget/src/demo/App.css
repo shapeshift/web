@@ -401,6 +401,11 @@ body,
   font-family: monospace;
 }
 
+.demo-color-text--empty {
+  border-color: color-mix(in srgb, var(--demo-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--demo-accent) 8%, var(--demo-bg));
+}
+
 .demo-color-text:focus {
   outline: none;
   border-color: var(--demo-accent);

@@ -1,18 +1,21 @@
-import { fromAssetId, isAssetReference, solanaChainId } from '@shapeshiftoss/caip'
+import { fromAssetId, isAssetReference, solanaChainId, tronChainId } from '@shapeshiftoss/caip'
 import type { Asset } from '@shapeshiftoss/types'
 import type { Result } from '@sniptt/monads'
 import { Err, Ok } from '@sniptt/monads'
+import { PublicKey, TransactionInstruction } from '@solana/web3.js'
 import { zeroAddress } from 'viem'
 
 import type { SwapErrorRight } from '../../../types'
 import { TradeQuoteError } from '../../../types'
 import { makeSwapErrorRight } from '../../../utils'
+import { TRON_PLACEHOLDER_ADDRESS } from '../../../utils/tron'
 import {
   ACROSS_SOLANA_NATIVE_TOKEN_ADDRESS,
   chainIdToAcrossChainId,
   DEFAULT_ACROSS_EVM_USER_ADDRESS,
   DEFAULT_ACROSS_SOLANA_USER_ADDRESS,
 } from '../constant'
+import type { AcrossSolanaInstruction } from './types'
 
 export const getAcrossAssetAddress = (assetId: string): string => {
   const { chainId, assetReference } = fromAssetId(assetId)
@@ -24,17 +27,16 @@ export const getAcrossAssetAddress = (assetId: string): string => {
 
 export const getDefaultUserAddress = (chainId: string): string => {
   if (chainId === solanaChainId) return DEFAULT_ACROSS_SOLANA_USER_ADDRESS
+  if (chainId === tronChainId) return TRON_PLACEHOLDER_ADDRESS
   return DEFAULT_ACROSS_EVM_USER_ADDRESS
 }
 
 export const assertValidTrade = ({
   sellAsset,
   buyAsset,
-  isSolanaEnabled,
 }: {
   sellAsset: Asset
   buyAsset: Asset
-  isSolanaEnabled: boolean
 }): Result<{ sellAcrossChainId: number; buyAcrossChainId: number }, SwapErrorRight> => {
   if (sellAsset.chainId === buyAsset.chainId) {
     return Err(
@@ -66,24 +68,18 @@ export const assertValidTrade = ({
     )
   }
 
-  // Solana origins need a post-broadcast execution submission, which isn't wired yet
-  if (sellAsset.chainId === solanaChainId) {
-    return Err(
-      makeSwapErrorRight({
-        message: 'Across does not support Solana as a source chain',
-        code: TradeQuoteError.UnsupportedChain,
-      }),
-    )
-  }
-
-  if (buyAsset.chainId === solanaChainId && !isSolanaEnabled) {
-    return Err(
-      makeSwapErrorRight({
-        message: 'Across Solana routes are not enabled',
-        code: TradeQuoteError.UnsupportedChain,
-      }),
-    )
-  }
-
   return Ok({ sellAcrossChainId, buyAcrossChainId })
 }
+
+export const convertAcrossSolanaInstruction = (
+  instruction: AcrossSolanaInstruction,
+): TransactionInstruction =>
+  new TransactionInstruction({
+    programId: new PublicKey(instruction.programId),
+    keys: instruction.accounts.map(({ address, role }) => ({
+      pubkey: new PublicKey(address),
+      isSigner: role === 'readonly_signer' || role === 'writable_signer',
+      isWritable: role === 'writable' || role === 'writable_signer',
+    })),
+    data: Buffer.from(instruction.data, 'base64'),
+  })

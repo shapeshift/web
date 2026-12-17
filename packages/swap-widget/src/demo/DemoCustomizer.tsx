@@ -255,13 +255,16 @@ ${formatColors(lightColors, 'light')}
       <h3 className='demo-customizer-title'>Customize Widget</h3>
 
       <div className='demo-customizer-section'>
-        <span className='demo-customizer-label'>Partner Code</span>
+        <label className='demo-customizer-label' htmlFor='demo-partner-code'>
+          Partner Code
+        </label>
         <input
           type='text'
+          id='demo-partner-code'
           value={partnerCode}
           onChange={e => setPartnerCode(e.target.value)}
-          placeholder='your-partner-code'
-          className='demo-color-text'
+          placeholder='e.g. mypartnercode'
+          className={`demo-color-text${partnerCode.trim() ? '' : ' demo-color-text--empty'}`}
           style={{ width: '100%' }}
         />
         <a

@@ -18,14 +18,18 @@ import type { evm } from '@shapeshiftoss/common-api'
 import { viemClientByChainId } from '@shapeshiftoss/contracts'
 import type { EvmChainId, RootBip44Params } from '@shapeshiftoss/types'
 import { TransferType, TxStatus } from '@shapeshiftoss/unchained-client'
+import { isRejected } from '@shapeshiftoss/utils'
 import chunk from 'lodash/chunk'
 import PQueue from 'p-queue'
 import type { Address, Hex, PublicClient } from 'viem'
 import {
+  decodeFunctionResult,
+  encodeFunctionData,
   erc20Abi,
   getAddress,
   isAddress,
   isAddressEqual,
+  multicall3Abi,
   parseEventLogs,
   TransactionReceiptNotFoundError,
   zeroAddress,
@@ -188,41 +192,64 @@ export abstract class SecondClassEvmAdapter<T extends EvmChainId> extends EvmBas
     const multicallAddress = this.viemClient.chain?.contracts?.multicall3?.address
     if (!multicallAddress) return this.getTokenBalancesIndividually(address, knownTokens)
 
-    const results = (
-      await Promise.all(
-        chunk(knownTokens, BATCH_SIZE).map(batch =>
-          this.requestQueue.add(
-            () =>
-              this.viemClient.multicall({
-                contracts: batch.map(token => ({
-                  address: getAddress(token.contractAddress),
-                  abi: erc20Abi,
-                  functionName: 'balanceOf' as const,
-                  args: [address],
+    // The client's multicall batching schedules every call of a multicall one by one, so the balance reads go straight to aggregate3
+    const balanceOfCallData = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: 'balanceOf',
+      args: [address],
+    })
+
+    const batches = chunk(knownTokens, BATCH_SIZE)
+    const batchResults = await Promise.allSettled(
+      batches.map(batch =>
+        this.requestQueue.add(
+          () =>
+            this.viemClient.readContract({
+              address: multicallAddress,
+              abi: multicall3Abi,
+              functionName: 'aggregate3',
+              args: [
+                batch.map(token => ({
+                  target: getAddress(token.contractAddress),
+                  allowFailure: true,
+                  callData: balanceOfCallData,
                 })),
-                allowFailure: true,
-                multicallAddress,
-                batchSize: 0,
-              }),
-            { throwOnTimeout: true },
-          ),
+              ],
+            }),
+          { throwOnTimeout: true },
         ),
-      )
-    ).flat()
+      ),
+    )
 
-    return knownTokens.flatMap((token, i) => {
-      const result = results[i]
-      if (result.status !== 'success') return []
+    // A failed batch only drops the balances of its own tokens, as viem's multicall did with allowFailure
+    return batches.flatMap((batch, i) => {
+      const batchResult = batchResults[i]
+      if (isRejected(batchResult)) return []
 
-      return [
-        {
-          assetId: token.assetId,
-          balance: result.result.toString(),
-          symbol: token.symbol,
-          name: token.name,
-          precision: token.precision,
-        },
-      ]
+      return batch.flatMap((token, j) => {
+        const { success, returnData } = batchResult.value[j]
+        if (!success) return []
+
+        try {
+          const balance = decodeFunctionResult({
+            abi: erc20Abi,
+            functionName: 'balanceOf',
+            data: returnData,
+          })
+
+          return [
+            {
+              assetId: token.assetId,
+              balance: balance.toString(),
+              symbol: token.symbol,
+              name: token.name,
+              precision: token.precision,
+            },
+          ]
+        } catch {
+          return []
+        }
+      })
     })
   }
 

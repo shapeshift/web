@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSlice, prepareAutoBatched } from '@reduxjs/toolkit'
 import { createApi } from '@reduxjs/toolkit/query/react'
 import type { AccountId, ChainId } from '@shapeshiftoss/caip'
 import { fromAccountId } from '@shapeshiftoss/caip'
@@ -37,8 +37,10 @@ export const portfolio = createSlice({
     clear: create.reducer(() => {
       return initialState
     }),
-    setIsPortfolioGetAccountLoading: create.reducer(
-      (state, { payload }: { payload: { accountId: AccountId; isLoading: boolean } }) => {
+    // Every account fetch sets this, so subscribers are notified once per frame rather than once per account
+    setIsPortfolioGetAccountLoading: create.preparedReducer(
+      prepareAutoBatched<{ accountId: AccountId; isLoading: boolean }>(),
+      (state, { payload }) => {
         state.isPortfolioGetAccountLoadingByAccountId[payload.accountId] = payload.isLoading
       },
     ),

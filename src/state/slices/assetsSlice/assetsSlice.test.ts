@@ -191,6 +191,23 @@ describe('assetsSlice', () => {
       expect(state.runtimeAssetIds).toEqual([])
     })
 
+    it('keeps every runtime asset when the asset data is unchanged', () => {
+      const loaded = setGeneratedAssets(initialState, [ethereum], 'v1')
+      const withPlaceholder = assets.reducer(
+        loaded,
+        assets.actions.addPlaceholderAssets({
+          byId: { [fox.assetId]: foxPlaceholder },
+          ids: [fox.assetId],
+        }),
+      )
+
+      const state = setGeneratedAssets(withPlaceholder, [ethereum], 'v1')
+
+      expect(state.ids).toEqual([ethereum.assetId, fox.assetId])
+      expect(state.byId[fox.assetId]).toEqual(foxPlaceholder)
+      expect(state.runtimeAssetIds).toEqual([fox.assetId])
+    })
+
     it('stops tracking a custom asset the generated data now covers', () => {
       const withCustomFox = assets.reducer(
         initialState,

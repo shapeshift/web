@@ -75,7 +75,9 @@ import { solana } from '@shapeshiftoss/swap-widget/solana'
 
 const CHAIN_TYPES = [solana]
 
-export const Swap = () => <SwapWidget walletConnectProjectId="..." chainTypes={CHAIN_TYPES} />
+function App() {
+  return <SwapWidget walletConnectProjectId="..." chainTypes={CHAIN_TYPES} />
+}
 ```
 
 A chain whose type isn't enabled behaves like any other chain the widget can't sign for. You can

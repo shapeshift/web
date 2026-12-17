@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getCacaoUsdPrice } from '../cacaoPrice'
+import { getCacaoUsdPrice } from './cacaoPrice'
 
 describe('getCacaoUsdPrice', () => {
   it('prices CACAO (10dp) against the pool asset (8dp) at its usd price', () => {

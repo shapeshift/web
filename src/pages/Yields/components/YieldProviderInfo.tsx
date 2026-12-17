@@ -11,7 +11,7 @@ import {
   Link,
   Text,
 } from '@chakra-ui/react'
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { useTranslate } from 'react-polyglot'
 
 import { Display } from '@/components/Display'
@@ -21,17 +21,22 @@ type YieldProviderInfoProps = {
   providerName: string
   providerLogoURI?: string
   providerWebsite?: string
+  providerDescription?: string
 }
 
 export const YieldProviderInfo = memo(
-  ({ providerId, providerName, providerLogoURI, providerWebsite }: YieldProviderInfoProps) => {
+  ({
+    providerId,
+    providerName,
+    providerLogoURI,
+    providerWebsite,
+    providerDescription,
+  }: YieldProviderInfoProps) => {
     const translate = useTranslate()
 
     const descriptionKey = `yieldXYZ.providerDescriptions.${providerId}`
-    const description = useMemo(() => {
-      const translated = translate(descriptionKey)
-      return translated !== descriptionKey ? translated : null
-    }, [translate, descriptionKey])
+    const translated = translate(descriptionKey)
+    const description = translated !== descriptionKey ? translated : providerDescription
 
     if (!description) return null
 

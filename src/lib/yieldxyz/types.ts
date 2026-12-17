@@ -210,7 +210,7 @@ export type YieldRewardRate = {
 }
 
 export type YieldStatistics = {
-  tvlUsd: string
+  tvlUsd: string | null
   tvl: string
   tvlRaw?: string
   uniqueUsers?: number | null
@@ -320,6 +320,7 @@ export type ProviderDto = {
   id: string
   name: string
   logoURI: string
+  type: 'protocol' | 'validator_provider'
   description?: string
   documentation?: string
   website?: string

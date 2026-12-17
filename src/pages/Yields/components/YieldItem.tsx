@@ -28,6 +28,7 @@ import { getYieldDisplayName } from '@/lib/yieldxyz/getYieldDisplayName'
 import type { AugmentedYieldDto } from '@/lib/yieldxyz/types'
 import { resolveYieldInputAssetIcon } from '@/lib/yieldxyz/utils'
 import { GradientApy } from '@/pages/Yields/components/GradientApy'
+import { YieldTvl } from '@/pages/Yields/components/YieldTvl'
 import { useYieldProviders } from '@/react-queries/queries/yieldxyz/useYieldProviders'
 import { selectUserCurrencyToUsdRate } from '@/state/slices/selectors'
 import { useAppSelector } from '@/state/store'
@@ -84,7 +85,7 @@ export const YieldItem = memo(
         return {
           apy: y.rewardRate.total,
           apyLabel: y.rewardRate.rateType,
-          tvlUsd: y.statistics?.tvlUsd ?? '0',
+          tvlUsd: y.statistics?.tvlUsd,
           providers: [{ id: y.providerId, logo: data.providerIcon }],
           chainIds: y.chainId ? [y.chainId] : [],
           count: 1,
@@ -94,9 +95,9 @@ export const YieldItem = memo(
       }
       const yields = data.yields
       const maxApy = Math.max(0, ...yields.map(y => y.rewardRate.total))
-      const totalTvlUsd = yields
-        .reduce((acc, y) => acc.plus(bnOrZero(y.statistics?.tvlUsd)), bnOrZero(0))
-        .toFixed()
+      const totalTvlUsd = yields.some(y => y.statistics?.tvlUsd)
+        ? yields.reduce((acc, y) => acc.plus(bnOrZero(y.statistics?.tvlUsd)), bnOrZero(0)).toFixed()
+        : undefined
       const providerIds = [...new Set(yields.map(y => y.providerId))]
       const chainIds = [...new Set(yields.map(y => y.chainId).filter(Boolean))] as string[]
 
@@ -113,7 +114,6 @@ export const YieldItem = memo(
     })()
 
     const apyFormatted = `${(stats.apy * 100).toFixed(2)}%`
-    const tvlUserCurrency = bnOrZero(stats.tvlUsd).times(userCurrencyToUsdRate).toFixed()
     const userBalanceUserCurrency = userBalanceUsd
       ? userBalanceUsd.times(userCurrencyToUsdRate).toFixed()
       : undefined
@@ -228,7 +228,7 @@ export const YieldItem = memo(
             {translate('yieldXYZ.tvl')}
           </StatLabel>
           <StatNumber fontSize='md' fontWeight='semibold'>
-            <Amount.Fiat value={tvlUserCurrency} abbreviated />
+            <YieldTvl tvlUsd={stats.tvlUsd} />
           </StatNumber>
         </>
       )
@@ -362,7 +362,7 @@ export const YieldItem = memo(
                   {translate('yieldXYZ.tvl')}
                 </Text>
                 <Text fontWeight='medium'>
-                  <Amount.Fiat value={tvlUserCurrency} abbreviated />
+                  <YieldTvl tvlUsd={stats.tvlUsd} />
                 </Text>
               </Box>
               <Box textAlign='right'>
@@ -426,7 +426,7 @@ export const YieldItem = memo(
                   {translate('yieldXYZ.tvl')}
                 </Text>
                 <Text fontSize='sm'>
-                  <Amount.Fiat value={tvlUserCurrency} abbreviated />
+                  <YieldTvl tvlUsd={stats.tvlUsd} />
                 </Text>
               </Box>
               <Box minW='120px' display={{ base: 'none', lg: 'block' }}>

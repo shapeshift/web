@@ -13,6 +13,7 @@ const base = {
   hasReceiveAddress: true,
   hasSendAddress: true,
   hasAmount: true,
+  isLoadingBalance: false,
   hasInsufficientBalance: false,
   isLoadingRates: false,
   hasRates: true,
@@ -78,6 +79,16 @@ describe('getInputCta', () => {
       action: 'none',
       isError: true,
     })
+  })
+
+  it('waits for the wallet balance before allowing a swap', () => {
+    const cta = getInputCta({ ...base, isLoadingBalance: true })
+    expect(cta).toEqual({ text: 'Loading balance…', disabled: true, action: 'none' })
+  })
+
+  it('does not wait for the wallet balance on a deposit route', () => {
+    const cta = getInputCta({ ...base, isDepositRoute: true, isLoadingBalance: true })
+    expect(cta.action).toBe('deposit')
   })
 
   it('ignores the connected wallet balance on a deposit route', () => {

@@ -1,6 +1,6 @@
 import { adapters } from '@shapeshiftoss/caip'
 import { BigAmount, bn, isFulfilled, isRejected } from '@shapeshiftoss/utils'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import type { AssetId } from '../types'
 
@@ -102,6 +102,11 @@ const fetchTopMarketData = async (): Promise<MarketDataById> => {
   return toMarketDataById([...firstPage.value, ...remainingMarkets])
 }
 
+const fetchMarketDataByCoingeckoIds = async (coingeckoIds: string[]): Promise<MarketDataById> =>
+  toMarketDataById(
+    await fetchMarkets({ ids: coingeckoIds.join(','), per_page: String(coingeckoIds.length) }),
+  )
+
 export const useAllMarketData = (): { data: MarketDataById | undefined } => {
   const { data } = useQuery({
     queryKey: ['topMarketData'],
@@ -115,12 +120,32 @@ export const useAllMarketData = (): { data: MarketDataById | undefined } => {
 export const useMarketData = (assetIds: AssetId[]): { data: MarketDataById } => {
   const { data: allMarketData } = useAllMarketData()
 
+  // The top-markets snapshot only covers the largest caps, so look up the rest by id
+  const missingCoingeckoIds = (() => {
+    if (!allMarketData) return []
+
+    const ids = assetIds
+      .filter(assetId => !allMarketData[assetId])
+      .map(assetId => adapters.assetIdToCoingecko(assetId))
+      .filter((id): id is string => !!id)
+
+    return [...new Set(ids)].sort()
+  })()
+
+  const { data: missingMarketData } = useQuery({
+    queryKey: ['marketDataByCoingeckoIds', missingCoingeckoIds],
+    queryFn: () => fetchMarketDataByCoingeckoIds(missingCoingeckoIds),
+    enabled: missingCoingeckoIds.length > 0,
+    placeholderData: keepPreviousData,
+    ...marketDataQueryOptions,
+  })
+
   const filteredData = (() => {
     if (!allMarketData) return {}
 
     const result: MarketDataById = {}
     for (const assetId of assetIds) {
-      const marketData = allMarketData[assetId]
+      const marketData = allMarketData[assetId] ?? missingMarketData?.[assetId]
       if (marketData) result[assetId] = marketData
     }
     return result

@@ -24,7 +24,7 @@ export const AssetGridWithData = ({
   sortBy?: SortOptionsKeys
 }) => {
   'use no memo'
-  const { ref, inView } = useInView()
+  const { ref, inView } = useInView({ triggerOnce: true })
   const dataQuery = CATEGORY_TO_QUERY_HOOK[category]
 
   const {

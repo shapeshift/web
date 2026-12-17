@@ -28,7 +28,7 @@ export const LpGrid: React.FC<{
   orderBy?: OrderDirection
   sortBy?: SortOptionsKeys
 }> = ({ selectedChainId, limit, orderBy, sortBy }) => {
-  const { ref, inView } = useInView()
+  const { ref, inView } = useInView({ triggerOnce: true })
   const navigate = useNavigate()
 
   const handleCardClick = useCallback(

@@ -75,7 +75,7 @@ import { solana } from '@shapeshiftoss/swap-widget/solana'
 
 const CHAIN_TYPES = [solana]
 
-<SwapWidget walletConnectProjectId="..." chainTypes={CHAIN_TYPES} />
+export const Swap = () => <SwapWidget walletConnectProjectId="..." chainTypes={CHAIN_TYPES} />
 ```
 
 A chain whose type isn't enabled behaves like any other chain the widget can't sign for. You can
@@ -225,7 +225,7 @@ ShapeShift.
 | `showPoweredBy`          | `boolean`                                       | `true`             | Show the "Powered by ShapeShift" footer.                                                                  |
 | `showConnectButton`      | `boolean`                                       | `true`             | Show the built-in Connect button in the widget header.                                                   |
 | `ratesRefetchInterval`   | `number`                                        | `15000`            | How often (ms) to refetch swap rates.                                                                    |
-| `chainTypes`             | `SwapWidgetChainType[]`                         | all (`/core`: none) | Chain types the widget signs for besides EVM. Read when the widget first initializes AppKit. See [Choosing chain types](#choosing-chain-types). |
+| `chainTypes`             | `SwapWidgetChainType[]`                         | all (`/core`: none) | Chain types the widget signs for besides EVM. Only chain types AppKit was created with can sign, so adding one later has no effect. See [Choosing chain types](#choosing-chain-types). |
 | `onSwapSuccess`          | `(txHash: string) => void`                      | –                  | Called when a swap transaction succeeds.                                                                  |
 | `onSwapError`            | `(error: Error) => void`                        | –                  | Called when a swap fails, or when its outcome can no longer be tracked.                                   |
 

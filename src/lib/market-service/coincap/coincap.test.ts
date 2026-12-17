@@ -109,6 +109,19 @@ describe('coincap market service', () => {
       mocks.get.mockResolvedValue({ data: { data: [btc] } })
       await coinMarketService.findAll()
       expect(mocks.get).toHaveBeenCalledTimes(10)
+      const offsets = mocks.get.mock.calls.map(([url]) => new URL(url).searchParams.get('offset'))
+      expect(offsets).toEqual([
+        '0',
+        '250',
+        '500',
+        '750',
+        '1000',
+        '1250',
+        '1500',
+        '1750',
+        '2000',
+        '2250',
+      ])
     })
 
     it('can use override args', async () => {

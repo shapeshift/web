@@ -158,11 +158,11 @@ export const useSwapHandlers = ({
       if (action !== 'connect') return
 
       const snap = actorRef.getSnapshot()
-      if (snap.context.isSellAssetUtxo && !bitcoin.isConnected) {
+      if (snap.context.isSellAssetUtxo && bitcoin?.isConnected === false) {
         openAppKit({ namespace: 'bip122' })
         return
       }
-      if (snap.context.isSellAssetSolana && !solana.isConnected) {
+      if (snap.context.isSellAssetSolana && solana?.isConnected === false) {
         openAppKit({ namespace: 'solana' })
         return
       }
@@ -172,8 +172,8 @@ export const useSwapHandlers = ({
     },
     [
       actorRef,
-      bitcoin.isConnected,
-      solana.isConnected,
+      bitcoin?.isConnected,
+      solana?.isConnected,
       evm.isConnected,
       openAppKit,
       allowShapeshiftRedirect,

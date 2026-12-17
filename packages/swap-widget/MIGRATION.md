@@ -50,8 +50,9 @@ Then uninstall the peers of the chain types you dropped:
 
 Keep in mind:
 
-- Define `chainTypes` once, outside render. AppKit's adapters are set when AppKit is first
-  created, so adding a chain type later has no effect, while removing one turns its signing off.
+- Define `chainTypes` once, outside render. A chain type signs only if AppKit has its adapter, and
+  AppKit's adapters are set when it is created: adding a chain type whose adapter AppKit lacks has
+  no effect, while removing one turns its signing off.
 - With several widgets on one page, the first one to create AppKit decides which chain types any
   of them can sign for. Mount the one with the most chain types first, or create AppKit yourself
   with every adapter you need.

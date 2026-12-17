@@ -7,6 +7,7 @@ import type {
   MarketDataArgs,
   PriceHistoryArgs,
 } from '@shapeshiftoss/types'
+import isEmpty from 'lodash/isEmpty'
 
 import type { MarketService } from './api'
 import { CoinCapMarketService } from './coincap/coincap'
@@ -38,20 +39,16 @@ export class MarketServiceManager {
   }
 
   async findAll(args: FindAllMarketArgs): Promise<MarketCapResult> {
-    let result: MarketCapResult | null = null
-    // Go through market providers listed above and look for market data for all assets.
-    // Once data is found, exit the loop and return result. If no data is found for any
-    // provider, throw an error.
-    for (let i = 0; i < this.marketProviders.length && !result; i++) {
+    for (const provider of this.marketProviders) {
       try {
-        result = await this.marketProviders[i].findAll(args)
-        if (result && Object.keys(result).length === 0) result = null
+        const result = await provider.findAll(args)
+        if (!isEmpty(result)) return result
       } catch (e) {
         console.warn(e, '')
       }
     }
-    if (!result) throw new Error('Cannot find market service provider for market data.')
-    return result
+
+    throw new Error('Cannot find market service provider for market data.')
   }
 
   async findByAssetId({ assetId }: MarketDataArgs) {

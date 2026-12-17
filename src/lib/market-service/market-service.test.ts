@@ -1,7 +1,7 @@
 import { btcAssetId, ethAssetId, tcyAssetId } from '@shapeshiftoss/caip'
-import type { FindAllMarketArgs, MarketCapResult } from '@shapeshiftoss/types'
+import type { MarketCapResult } from '@shapeshiftoss/types'
 import { HistoryTimeframe } from '@shapeshiftoss/types'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { CoinGeckoMarketService } from './coingecko/coingecko'
 import {
@@ -79,9 +79,7 @@ vi.mock('./zerion/zerion', () => ({
 }))
 
 const mockTcyBulkMarketData: MarketCapResult = { [tcyAssetId]: mockTcyMarketData }
-const mockThorchainAssetsFindAll = vi
-  .fn<() => Promise<MarketCapResult>>()
-  .mockResolvedValue(mockTcyBulkMarketData)
+const mockThorchainAssetsFindAll = vi.fn().mockImplementation(() => mockTcyBulkMarketData)
 const mockThorchainAssetsFindByAssetId = vi.fn().mockImplementation(() => mockTcyMarketData)
 const mockThorchainAssetsFindPriceHistoryByAssetId = vi
   .fn()
@@ -103,18 +101,6 @@ describe('market service', () => {
   })
 
   describe('findAll', () => {
-    beforeEach((): void => {
-      for (const mock of [
-        mockCoingeckoFindAll,
-        mockCoincapFindAll,
-        mockPortalsFindAll,
-        mockZerionFindAll,
-      ]) {
-        mock.mockReset().mockResolvedValue(mockCGFindAllData)
-      }
-      mockThorchainAssetsFindAll.mockReset().mockResolvedValue(mockTcyBulkMarketData)
-    })
-
     it('can return from first market service and skip the next', async () => {
       const marketServiceManager = new MarketServiceManager()
       const findAllArgs = { count: Number() }
@@ -134,34 +120,23 @@ describe('market service', () => {
       expect(result).toEqual(mockCGFindAllData)
     })
 
-    it('falls back when a provider returns an empty market map', async (): Promise<void> => {
-      mockCoingeckoFindAll.mockResolvedValueOnce({})
-      const manager: MarketServiceManager = new MarketServiceManager()
-      const args: FindAllMarketArgs = { count: 250 }
-
-      expect(await manager.findAll(args)).toEqual(mockCGFindAllData)
-      expect(mockCoincapFindAll).toHaveBeenCalledWith(args)
-    })
-
-    it('skips multiple empty providers before using available market data', async (): Promise<void> => {
+    it('skips providers that return an empty market map', async () => {
       mockCoingeckoFindAll.mockResolvedValueOnce({})
       mockCoincapFindAll.mockResolvedValueOnce({})
       mockPortalsFindAll.mockResolvedValueOnce({})
-      const manager: MarketServiceManager = new MarketServiceManager()
-
-      expect(await manager.findAll({ count: 250 })).toEqual(mockTcyBulkMarketData)
-      expect(mockThorchainAssetsFindAll).toHaveBeenCalled()
+      const marketServiceManager = new MarketServiceManager()
+      const result = await marketServiceManager.findAll({ count: Number() })
+      expect(result).toEqual(mockTcyBulkMarketData)
     })
 
-    it('errors when every provider returns an empty market map', async (): Promise<void> => {
+    it('errors when every provider returns an empty market map', async () => {
       mockCoingeckoFindAll.mockResolvedValueOnce({})
       mockCoincapFindAll.mockResolvedValueOnce({})
       mockPortalsFindAll.mockResolvedValueOnce({})
       mockThorchainAssetsFindAll.mockResolvedValueOnce({})
       mockZerionFindAll.mockResolvedValueOnce({})
-      const manager: MarketServiceManager = new MarketServiceManager()
-
-      await expect(manager.findAll({ count: 250 })).rejects.toThrow(
+      const marketServiceManager = new MarketServiceManager()
+      await expect(marketServiceManager.findAll({ count: Number() })).rejects.toThrow(
         'Cannot find market service provider for market data.',
       )
     })

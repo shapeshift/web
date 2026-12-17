@@ -14,6 +14,7 @@ import { useSolanaSigning } from '../hooks/useSolanaSigning'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { Asset, AssetId, ChainId } from '../types'
 import { isWidgetSupportedChainId, isWidgetSwappableChainId } from '../types'
+import { AssetIcon } from './AssetIcon'
 
 const VISIBLE_BUFFER = 10
 
@@ -451,16 +452,7 @@ export const TokenSelectModal = ({
                         type='button'
                       >
                         <div className='ssw-token-icon-wrapper'>
-                          {asset.icon ? (
-                            <img src={asset.icon} alt={asset.symbol} className='ssw-token-icon' />
-                          ) : (
-                            <div
-                              className='ssw-token-icon-placeholder'
-                              style={{ backgroundColor: asset.color ?? '#888' }}
-                            >
-                              {asset.symbol?.charAt(0) ?? '?'}
-                            </div>
-                          )}
+                          <AssetIcon asset={asset} placeholderColor={asset.color ?? '#888'} />
                           {chainInfo?.icon && (
                             <img
                               src={chainInfo.icon}

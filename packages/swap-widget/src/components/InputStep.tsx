@@ -10,6 +10,7 @@ import { shouldUseDepositFlow } from '../utils/depositFlow'
 import { cryptoToFiat } from '../utils/fiatConversion'
 import type { InputCtaAction } from '../utils/inputCta'
 import { getInputCta, getSecondaryCta } from '../utils/inputCta'
+import { AssetIcon } from './AssetIcon'
 import { QuoteSelector } from './QuoteSelector'
 import { ReceiveAddressRow } from './ReceiveAddressRow'
 import { RefundAddressRow } from './RefundAddressRow'
@@ -222,17 +223,7 @@ export const InputStep = ({
               onClick={() => onOpenTokenModal('sell')}
               type='button'
             >
-              {context.sellAsset.icon ? (
-                <img
-                  src={context.sellAsset.icon}
-                  alt={context.sellAsset.symbol}
-                  className='ssw-token-icon'
-                />
-              ) : (
-                <div className='ssw-token-icon-placeholder'>
-                  {context.sellAsset.symbol.charAt(0)}
-                </div>
-              )}
+              <AssetIcon asset={context.sellAsset} />
               <div className='ssw-token-info'>
                 <span className='ssw-token-symbol'>{context.sellAsset.symbol}</span>
                 <span className='ssw-token-chain'>
@@ -344,17 +335,7 @@ export const InputStep = ({
               disabled={isBuyAssetLocked}
               type='button'
             >
-              {context.buyAsset.icon ? (
-                <img
-                  src={context.buyAsset.icon}
-                  alt={context.buyAsset.symbol}
-                  className='ssw-token-icon'
-                />
-              ) : (
-                <div className='ssw-token-icon-placeholder'>
-                  {context.buyAsset.symbol.charAt(0)}
-                </div>
-              )}
+              <AssetIcon asset={context.buyAsset} />
               <div className='ssw-token-info'>
                 <span className='ssw-token-symbol'>{context.buyAsset.symbol}</span>
                 <span className='ssw-token-chain'>

@@ -225,6 +225,29 @@
   object-fit: contain;
 }
 
+.ssw-pair-icon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ssw-pair-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ssw-pair-icon-left {
+  clip-path: inset(0 50% 0 0);
+}
+
+.ssw-pair-icon-right {
+  clip-path: inset(0 0 0 50%);
+}
+
 .ssw-token-icon-placeholder {
   width: 32px;
   height: 32px;

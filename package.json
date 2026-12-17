@@ -234,7 +234,7 @@
     "retry-axios": "^2.6.0",
     "scale-ts": "1.6.1",
     "scroll-into-view-if-needed": "^3.0.10",
-    "semver": "^7.7.2",
+    "semver": "^7.8.6",
     "styled-components": "^6.0.7",
     "tronweb": "6.1.0",
     "use-long-press": "^3.3.0",

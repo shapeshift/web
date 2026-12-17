@@ -1,8 +1,7 @@
 import { createContext, useContext } from 'react'
 
-import type { UseBitcoinSigningResult } from '../hooks/useBitcoinSigning'
+import type { BitcoinWallet, SolanaWallet } from '../chainTypes/types'
 import type { UseEvmSigningResult } from '../hooks/useEvmSigning'
-import type { UseSolanaSigningResult } from '../hooks/useSolanaSigning'
 
 export type SwapWalletContextValue = {
   // The connected wallet address, or the deposit flow's refund address
@@ -17,8 +16,10 @@ export type SwapWalletContextValue = {
   customReceiveAddress: string
   setCustomReceiveAddress: (address: string) => void
   evm: UseEvmSigningResult
-  bitcoin: UseBitcoinSigningResult
-  solana: UseSolanaSigningResult
+  // Absent when the integrator didn't enable the chain type
+  bitcoin: BitcoinWallet | undefined
+  solana: SolanaWallet | undefined
+  canSignSellChain: boolean
 }
 
 const SwapWalletContext = createContext<SwapWalletContextValue | null>(null)

@@ -58,14 +58,14 @@ export const InputStep = ({
     evm,
     bitcoin,
     solana,
+    canSignSellChain,
   } = useSwapWallet()
 
   const buyChainId = context.buyAsset.chainId
-  const hasAnyWalletAddress = !!evm.address || !!bitcoin.address || !!solana.address
+  const hasAnyWalletAddress = !!evm.address || !!bitcoin?.address || !!solana?.address
   const hasActiveWallet = !!receiveAddress || hasAnyWalletAddress || isReceiveAddressResolving
 
-  const isUnsupportedChain =
-    !context.isSellAssetEvm && !context.isSellAssetUtxo && !context.isSellAssetSolana
+  const isUnsupportedChain = !canSignSellChain
 
   const supportsDepositRoute = isExternalPaymentSellChainId(context.sellAsset.chainId)
   const sellChainName = getChainName(context.sellAsset.chainId)
@@ -129,9 +129,9 @@ export const InputStep = ({
   const isSellChainTypeConnected = context.isSellAssetEvm
     ? evm.isConnected
     : context.isSellAssetUtxo
-    ? bitcoin.isConnected
+    ? !!bitcoin?.isConnected
     : context.isSellAssetSolana
-    ? solana.isConnected
+    ? !!solana?.isConnected
     : false
 
   const needsAnAddress =

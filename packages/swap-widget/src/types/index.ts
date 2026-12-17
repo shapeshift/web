@@ -36,8 +36,8 @@ import {
 import type { TransactionData } from '@shapeshiftoss/types'
 import { BigAmount } from '@shapeshiftoss/utils'
 
-export type { BitcoinConnector } from '@reown/appkit-adapter-bitcoin'
-export type { Provider as SolanaProvider } from '@reown/appkit-adapter-solana/react'
+import type { SwapWidgetChainType } from '../chainTypes/types'
+
 export type { AssetId, ChainId }
 
 export { erc20Abi as ERC20_ABI } from 'viem'
@@ -183,6 +183,7 @@ export type SwapWidgetProps = ReceiveAddressProps &
     walletConnectProjectId?: string
     ratesRefetchInterval?: number
     isBuyAssetLocked?: boolean
+    chainTypes?: readonly SwapWidgetChainType[]
   }
 
 export type RatesResponse = {
@@ -332,8 +333,10 @@ export const isWidgetExecutableChainId = (chainId: string): boolean =>
   isWidgetExecutableUtxoChainId(chainId) ||
   isWidgetExecutableSolanaChainId(chainId)
 
-// Chains the widget can't sign for that can still be paid through a deposit address
+// Sell chains a deposit address can pay for when the widget can't sign on them
 const EXTERNAL_PAYMENT_SELL_CHAIN_ID_SET: ReadonlySet<string> = new Set([
+  btcChainId,
+  OTHER_CHAIN_IDS.solana,
   bchChainId,
   dogeChainId,
   ltcChainId,

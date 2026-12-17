@@ -5,17 +5,30 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Config } from 'wagmi'
 import { WagmiProvider } from 'wagmi'
 
-import { getActiveWagmiConfig, initializeAppKit, isAppKitInitialized } from '../config/appkit'
+import type { SwapWidgetChainType } from '../chainTypes/types'
+import {
+  getActiveWagmiConfig,
+  getAppKitChainTypes,
+  initializeAppKit,
+  isAppKitInitialized,
+} from '../config/appkit'
 import { truncateAddress } from '../types'
 
 const queryClient = new QueryClient()
 
+const NO_CHAIN_TYPES: readonly SwapWidgetChainType[] = []
+
 type AppKitWalletProviderProps = {
   projectId?: string
+  chainTypes?: readonly SwapWidgetChainType[]
   children: ReactNode
 }
 
-export const AppKitWalletProvider = ({ projectId, children }: AppKitWalletProviderProps) => {
+export const AppKitWalletProvider = ({
+  projectId,
+  chainTypes = NO_CHAIN_TYPES,
+  children,
+}: AppKitWalletProviderProps) => {
   // Seed from the SDK singleton so a host-initialized AppKit is picked up on the
   // first render (no flash of null) when it was created before the widget mounts.
   const [wagmiConfig, setWagmiConfig] = useState<Config | undefined>(() =>
@@ -25,18 +38,27 @@ export const AppKitWalletProvider = ({ projectId, children }: AppKitWalletProvid
   useEffect(() => {
     // Self-init only when no AppKit exists yet. If the host already called
     // createAppKit, we hook into that shared instance rather than creating a second.
-    if (projectId && !isAppKitInitialized()) initializeAppKit(projectId)
+    if (projectId && !isAppKitInitialized()) initializeAppKit(projectId, chainTypes)
     if (isAppKitInitialized()) setWagmiConfig(getActiveWagmiConfig())
-  }, [projectId])
+  }, [projectId, chainTypes])
 
   if (!wagmiConfig) return null
+
+  const enabledChainTypes = getAppKitChainTypes(chainTypes)
 
   // We always own the WagmiProvider / QueryClient — built from the wagmi config we
   // read off the shared AppKit singleton (whether self-init or host-owned). This is
   // what lets a host integrate by calling createAppKit() alone, wrapping nothing.
   return (
     <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        {enabledChainTypes.reduce(
+          (wrapped, { WalletProvider }) => (
+            <WalletProvider>{wrapped}</WalletProvider>
+          ),
+          children,
+        )}
+      </QueryClientProvider>
     </WagmiProvider>
   )
 }

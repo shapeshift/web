@@ -7,6 +7,7 @@ An embeddable React widget that enables multi-chain token swaps using ShapeShift
 ## Table of Contents
 
 - [Installation](#installation)
+  - [Choosing chain types](#choosing-chain-types)
 - [Quick Start](#quick-start)
 - [Wallet Connection](#wallet-connection)
 - [Props Reference](#props-reference)
@@ -32,20 +33,54 @@ npm install @shapeshiftoss/swap-widget
 ### Peer Dependencies
 
 The widget relies on React, wagmi/viem, React Query, and Reown AppKit (used internally for wallet
-connection). The widget initializes AppKit with the EVM, Bitcoin, and Solana adapters at load, so all
-of these peers are required — install them alongside the package:
+connection). These peers are always required:
 
 ```bash
 npm install react react-dom \
   wagmi @wagmi/core viem \
   @tanstack/react-query \
-  @reown/appkit @reown/appkit-adapter-wagmi \
-  @reown/appkit-adapter-bitcoin @reown/appkit-adapter-solana \
-  @solana/wallet-adapter-phantom @solana/wallet-adapter-solflare @solana/web3.js
+  @reown/appkit @reown/appkit-adapter-wagmi
+```
+
+Bitcoin and Solana wallet support each need their own peers. The default entry point
+(`@shapeshiftoss/swap-widget`) signs for EVM, Bitcoin and Solana, so it needs all of them:
+
+```bash
+npm install @reown/appkit-adapter-bitcoin \
+  @reown/appkit-adapter-solana \
+  @solana/web3.js
 ```
 
 - **React 18 or 19** is supported (`^18.0.0 || ^19.0.0`).
 - **viem 2.55 or later** is required (`^2.55.0`).
+
+### Choosing chain types
+
+To leave out Bitcoin or Solana wallet support, and its peers, import the widget from
+`@shapeshiftoss/swap-widget/core` instead. On its own it signs for EVM chains only. Pass the chain
+types you want through the `chainTypes` prop. Each one has its own subpath and needs only its own
+peers:
+
+| Chain type     | Import                                                         | Peers                                             |
+| -------------- | -------------------------------------------------------------- | ------------------------------------------------- |
+| EVM (built in) | `import { SwapWidget } from '@shapeshiftoss/swap-widget/core'` | the required peers above                          |
+| UTXO (Bitcoin) | `import { utxo } from '@shapeshiftoss/swap-widget/utxo'`       | `@reown/appkit-adapter-bitcoin`                   |
+| Solana         | `import { solana } from '@shapeshiftoss/swap-widget/solana'`   | `@reown/appkit-adapter-solana`, `@solana/web3.js` |
+
+```tsx
+import { SwapWidget } from '@shapeshiftoss/swap-widget/core'
+import { solana } from '@shapeshiftoss/swap-widget/solana'
+
+const CHAIN_TYPES = [solana]
+
+<SwapWidget walletConnectProjectId="..." chainTypes={CHAIN_TYPES} />
+```
+
+A chain whose type isn't enabled behaves like any other chain the widget can't sign for. You can
+still buy it to an address you enter. Selling it uses an [externally paid route](#externally-paid-swaps)
+when one is quoted, and otherwise redirects to ShapeShift (see `allowShapeshiftRedirect`). The
+utilities, hooks and types are exported from both entry points; `isWidgetExecutableChainId` and
+`isWidgetSwappableChainId` describe the default entry point, with every chain type enabled.
 
 ### Import the stylesheet
 
@@ -139,7 +174,8 @@ and provides the `WagmiProvider` / `QueryClient` it needs — you don't wrap it 
   ```
 
   If you also register Bitcoin or Solana adapters, add those networks to the `createAppKit` list only.
-  `WagmiAdapter` takes EVM chains.
+  `WagmiAdapter` takes EVM chains. With the `/core` entry point, also pass the matching
+  [`chainTypes`](#choosing-chain-types) so the widget signs for them.
 
 The header shows a built-in **Connect** button by default; set `showConnectButton={false}` to hide it
 and drive connection from your own UI.
@@ -187,6 +223,7 @@ ShapeShift.
 | `showPoweredBy`          | `boolean`                                       | `true`             | Show the "Powered by ShapeShift" footer.                                                                  |
 | `showConnectButton`      | `boolean`                                       | `true`             | Show the built-in Connect button in the widget header.                                                   |
 | `ratesRefetchInterval`   | `number`                                        | `15000`            | How often (ms) to refetch swap rates.                                                                    |
+| `chainTypes`             | `SwapWidgetChainType[]`                         | all (`/core`: none) | Chain types the widget signs for besides EVM. Read when the widget first initializes AppKit. See [Choosing chain types](#choosing-chain-types). |
 | `onSwapSuccess`          | `(txHash: string) => void`                      | –                  | Called when a swap transaction succeeds.                                                                  |
 | `onSwapError`            | `(error: Error) => void`                        | –                  | Called when a swap fails, or when its outcome can no longer be tracked.                                   |
 
@@ -563,6 +600,7 @@ import type {
   Chain,
   ChainId,
   ReceiveAddressProps,
+  SwapWidgetChainType,
   SwapWidgetFilters,
   SwapWidgetProps,
   ThemeConfig,

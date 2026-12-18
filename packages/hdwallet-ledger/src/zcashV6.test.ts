@@ -3,6 +3,7 @@ import { splitTransaction } from '@ledgerhq/hw-app-btc/lib/splitTransaction'
 import type { Transaction } from '@ledgerhq/hw-app-btc/lib/types'
 import { splitTransaction as splitTransactionEsm } from '@ledgerhq/hw-app-btc/lib-es/splitTransaction'
 import Transport from '@ledgerhq/hw-transport'
+import { ZCASH_UPGRADE_ACTIVATION_HEIGHT } from '@shapeshiftoss/hdwallet-core'
 import { createHash } from 'crypto'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -77,7 +78,10 @@ const mockTransport = () => {
   return { transport, send }
 }
 
-const createSpendingTransaction = async (previous: Transaction) => {
+const createSpendingTransaction = async (
+  previous: Transaction,
+  blockHeight = ZCASH_UPGRADE_ACTIVATION_HEIGHT,
+) => {
   const { transport, send } = mockTransport()
   const fixture = shieldedOutputFixture
   const tx = Object.assign(previous, {
@@ -91,7 +95,7 @@ const createSpendingTransaction = async (previous: Transaction) => {
     additionals,
     expiryHeight: Buffer.alloc(4),
     useTrustedInputForSegwit: false,
-    blockHeight: 3543405,
+    blockHeight,
   })
   return { hex, calls: send.mock.calls }
 }
@@ -115,18 +119,21 @@ describe('Zcash spending transaction version guards', () => {
     },
   )
 
-  it('streams shielded-funded output 1 and serializes v5 with the spending branch', async () => {
+  it.each([
+    [3543405, '050000800a27a726d90a1977'],
+    [ZCASH_UPGRADE_ACTIVATION_HEIGHT, '050000800a27a7269230e142'],
+  ] as const)('streams and serializes the v5 spending header at %i', async (height, header) => {
     const previous = splitTransaction(shieldedOutputFixture.hex, true, true, additionals)
-    const { hex, calls } = await createSpendingTransaction(previous)
+    const { hex, calls } = await createSpendingTransaction(previous, height)
     const bytes = Buffer.from(hex, 'hex')
     expect(bytes.readUInt32LE(0)).toBe(0x80000005)
     expect(bytes.readUInt32LE(4)).toBe(0x26a7270a)
-    expect(bytes.readUInt32LE(8)).toBe(0x77190ad9)
+    expect(hex.slice(0, 24)).toBe(header)
     expect(bytes.subarray(12, 20)).toEqual(Buffer.alloc(8))
     const headers = calls.filter(([, ins, p1]) => ins === 0x44 && p1 === 0)
     expect(headers).toHaveLength(2)
     headers.forEach(([, , , , data]) => {
-      expect(data?.subarray(0, 12).toString('hex')).toBe('050000800a27a726d90a1977')
+      expect(data?.subarray(0, 12).toString('hex')).toBe(header)
     })
     const fixture = shieldedOutputFixture
     const amount = Buffer.alloc(8)

@@ -156,7 +156,7 @@
     "@walletconnect/utils": "^2.20.2",
     "@xstate/react": "5.0.5",
     "ai": "^6.0.39",
-    "axios": "^1.13.5",
+    "axios": "^1.20.0",
     "axios-cache-interceptor": "^1.11.1",
     "bech32": "^2.0.0",
     "bech32-v1": "npm:bech32@1.1.4",

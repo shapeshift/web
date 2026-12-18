@@ -48,6 +48,30 @@ describe.each([
     expect(() => split(shieldedOutputFixture.hex.slice(0, -2), true, true, additionals)).toThrow()
   })
 
+  it('rejects a negative Ironwood proof length', () => {
+    const tx = Buffer.from(shieldedOutputFixture.hex, 'hex')
+    const { ironwood } = split(
+      shieldedOutputFixture.hex,
+      true,
+      true,
+      additionals,
+    ) as Transaction & {
+      ironwood: NonNullable<Transaction['orchard']>
+    }
+    const authorizationSize = (ironwood.vActions.length + 1) * 64
+    const proofLengthOffset =
+      tx.length - authorizationSize - ironwood.proofs.length - ironwood.sizeProofs.length
+    const negativeLength = Buffer.from('feffffffff', 'hex')
+    const malformed = Buffer.concat([
+      tx.subarray(0, proofLengthOffset),
+      negativeLength,
+      tx.subarray(proofLengthOffset + ironwood.sizeProofs.length),
+    ])
+    expect(() => split(malformed.toString('hex'), true, true, additionals)).toThrow(
+      'Invalid Zcash proof length',
+    )
+  })
+
   it('rejects trailing bytes after a v5 bundle', () => {
     expect(() => split(`${fixtures[0].hex}00`, true, true, additionals)).toThrow(
       'Invalid Zcash bundle length',

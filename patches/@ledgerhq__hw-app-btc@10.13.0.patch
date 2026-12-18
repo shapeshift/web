@@ -133,7 +133,7 @@ index de0c1eea030480e16387f715c875ac986b013624..3593e42df79b3e69dfe750fc51de5393
          throw new Error("getTrustedInputBIP143: missing tx");
      }
 diff --git a/lib/splitTransaction.js b/lib/splitTransaction.js
-index 30aa0ec41156fef5035aed6c53368cbd99e80073..5b15ef40c6eebd3ab14bec71800a8daeb63f1929 100644
+index 30aa0ec41156fef5035aed6c53368cbd99e80073..3139963ec5f148cdea20ec8aa6ddc603eea19fde 100644
 --- a/lib/splitTransaction.js
 +++ b/lib/splitTransaction.js
 @@ -20,10 +20,16 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
@@ -251,6 +251,16 @@ index 30aa0ec41156fef5035aed6c53368cbd99e80073..5b15ef40c6eebd3ab14bec71800a8dae
      offset += varint[1];
      let orchard;
      if (nActionsOrchard > 0) {
+@@ -292,6 +326,9 @@ function splitOrchardPart(transaction, offset) {
+         varint = (0, varint_1.getVarint)(transaction, offset);
+         const sizeProofsOrchard = transaction.subarray(offset, offset + varint[1]);
+         offset += varint[1];
++        if (varint[0] < 0 || varint[0] > transaction.length - offset) {
++            throw new Error("Invalid Zcash proof length");
++        }
+         // proof field
+         const proofsOrchard = transaction.subarray(offset, offset + varint[0]);
+         offset += varint[0];
 diff --git a/lib-es/constants.d.ts b/lib-es/constants.d.ts
 index 87e601d5301554320e6de0109844251506ec478a..ec83d84a05c427b6d70b2c85f447d846a7cf876d 100644
 --- a/lib-es/constants.d.ts
@@ -386,7 +396,7 @@ index 05a31908bbe08dabf89ccd3bb8cd847cffc63a1d..df659c4b314786f0a47df9c157cb1934
          throw new Error("getTrustedInputBIP143: missing tx");
      }
 diff --git a/lib-es/splitTransaction.js b/lib-es/splitTransaction.js
-index cead50a1857019265f6ddde20fbf6c410b41ceb9..c5f3233b06c39a6b4c35f5b82b629308288ea328 100644
+index cead50a1857019265f6ddde20fbf6c410b41ceb9..d128a3d759232ce3ef10203ba7a978904cb4a30d 100644
 --- a/lib-es/splitTransaction.js
 +++ b/lib-es/splitTransaction.js
 @@ -17,10 +17,16 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
@@ -504,3 +514,13 @@ index cead50a1857019265f6ddde20fbf6c410b41ceb9..c5f3233b06c39a6b4c35f5b82b629308
      offset += varint[1];
      let orchard;
      if (nActionsOrchard > 0) {
+@@ -288,6 +322,9 @@ function splitOrchardPart(transaction, offset) {
+         varint = getVarint(transaction, offset);
+         const sizeProofsOrchard = transaction.subarray(offset, offset + varint[1]);
+         offset += varint[1];
++        if (varint[0] < 0 || varint[0] > transaction.length - offset) {
++            throw new Error("Invalid Zcash proof length");
++        }
+         // proof field
+         const proofsOrchard = transaction.subarray(offset, offset + varint[0]);
+         offset += varint[0];

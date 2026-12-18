@@ -932,6 +932,12 @@ importers:
         specifier: 2.55.11
         version: 2.55.11(bufferutil@4.1.0)(typescript@5.2.2)(utf-8-validate@6.0.6)(zod@3.25.76)
     devDependencies:
+      '@shapeshiftoss/bitcoinjs-lib':
+        specifier: 7.0.0-shapeshift.3
+        version: 7.0.0-shapeshift.3(typescript@5.8.2)
+      '@shapeshiftoss/hdwallet-native':
+        specifier: workspace:^
+        version: link:../hdwallet-native
       '@types/bs58check':
         specifier: ^2.1.0
         version: 2.1.2

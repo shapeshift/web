@@ -58,6 +58,8 @@
     "viem": "2.55.11"
   },
   "devDependencies": {
+    "@shapeshiftoss/bitcoinjs-lib": "7.0.0-shapeshift.3",
+    "@shapeshiftoss/hdwallet-native": "workspace:^",
     "@types/bs58check": "^2.1.0",
     "@types/lodash": "^4.14.178",
     "@types/node-polyglot": "^2.4.2"

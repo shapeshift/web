@@ -23,6 +23,7 @@ const DGUB = [0x02, 0xfa, 0xca, 0xfd]
 type UtxoRules = {
   base58Versions: number[][]
   segwitPrefix?: string
+  texPrefix?: string
   xpubVersions: number[][]
 }
 
@@ -48,6 +49,7 @@ const UTXO_RULES = new Map<string, UtxoRules>([
         [0x1c, 0xb8],
         [0x1c, 0xbd],
       ],
+      texPrefix: 'tex',
       xpubVersions: [XPUB],
     },
   ],
@@ -82,6 +84,19 @@ const isValidSegwitAddress = (address: string, prefix: string): boolean => {
 
   return version === 1 && decoded.variant === 'bech32m' && program.length === 32
 }
+
+// A P2PKH hash that must be paid from transparent inputs
+// https://zips.z.cash/zip-0320
+const isValidTexAddress = (address: string, prefix: string): boolean => {
+  const decoded = decodeBech32(address)
+  if (!decoded || decoded.variant !== 'bech32m' || decoded.prefix !== prefix) return false
+
+  return wordsToBytes(decoded.words)?.length === HASH160_LENGTH
+}
+
+const isValidBech32Address = (address: string, rules: UtxoRules): boolean =>
+  (!!rules.segwitPrefix && isValidSegwitAddress(address, rules.segwitPrefix)) ||
+  (!!rules.texPrefix && isValidTexAddress(address, rules.texPrefix))
 
 const CASHADDR_PREFIX = 'bitcoincash'
 const CASHADDR_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
@@ -145,7 +160,7 @@ export const isValidUtxoAddress = (chainReference: string, address: string): boo
 
   if (isValidBase58Address(address, rules.base58Versions)) return true
 
-  if (rules.segwitPrefix) return isValidSegwitAddress(address, rules.segwitPrefix)
+  if (isValidBech32Address(address, rules)) return true
 
   if (chainReference === BITCOIN_CASH) return !!parseCashAddr(address)
 
@@ -158,8 +173,8 @@ export const normalizeUtxoAddress = (chainReference: string, address: string): s
     if (payload) return `${CASHADDR_PREFIX}:${payload}`
   }
 
-  const segwitPrefix = UTXO_RULES.get(chainReference)?.segwitPrefix
-  if (segwitPrefix && isValidSegwitAddress(address, segwitPrefix)) return address.toLowerCase()
+  const rules = UTXO_RULES.get(chainReference)
+  if (rules && isValidBech32Address(address, rules)) return address.toLowerCase()
 
   return address
 }

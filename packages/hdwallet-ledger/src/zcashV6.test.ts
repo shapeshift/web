@@ -1,8 +1,10 @@
 import { createTransaction, getDefaultVersions } from '@ledgerhq/hw-app-btc/lib/createTransaction'
+import { getTrustedInput } from '@ledgerhq/hw-app-btc/lib/getTrustedInput'
 import { serializeTransactionOutputs } from '@ledgerhq/hw-app-btc/lib/serializeTransaction'
 import { splitTransaction } from '@ledgerhq/hw-app-btc/lib/splitTransaction'
 import type { Transaction } from '@ledgerhq/hw-app-btc/lib/types'
 import { createTransaction as createTransactionEsm } from '@ledgerhq/hw-app-btc/lib-es/createTransaction'
+import { getTrustedInput as getTrustedInputEsm } from '@ledgerhq/hw-app-btc/lib-es/getTrustedInput'
 import { splitTransaction as splitTransactionEsm } from '@ledgerhq/hw-app-btc/lib-es/splitTransaction'
 import Transport from '@ledgerhq/hw-transport'
 import * as core from '@shapeshiftoss/hdwallet-core'
@@ -46,6 +48,12 @@ describe.each([
     expect(() => split(shieldedOutputFixture.hex.slice(0, -2), true, true, additionals)).toThrow()
   })
 
+  it('rejects trailing bytes after a v5 bundle', () => {
+    expect(() => split(`${fixtures[0].hex}00`, true, true, additionals)).toThrow(
+      'Invalid Zcash bundle length',
+    )
+  })
+
   it('rejects unsupported v7 parents before parsing them as Bitcoin', () => {
     expect(() => split('0700008020a38787', true, true, additionals)).toThrow('v5 or v6')
   })
@@ -63,6 +71,30 @@ describe.each([
     expect(() =>
       split(hex.slice(0, 8) + '0a27a726' + hex.slice(16), true, true, additionals),
     ).toThrow('unexpected Zcash v6 version group id')
+  })
+})
+
+describe.each([
+  ['lib', splitTransaction, getTrustedInput],
+  ['lib-es', splitTransactionEsm, getTrustedInputEsm],
+] as const)('Zcash funding output streaming (%s)', (_, split, getTrusted) => {
+  it('splits output scripts that exceed one APDU', async () => {
+    const previous = split(fixtures[0].hex, true, true, additionals)
+    const script = Buffer.alloc(300, 0x51)
+    previous.outputs![0].script = script
+    const transport = new Transport()
+    const exchange = vi
+      .spyOn(transport, 'exchange')
+      .mockResolvedValue(Buffer.concat([Buffer.alloc(56), Buffer.from('9000', 'hex')]))
+    await getTrusted(transport, 0, previous, additionals)
+    const payloads = exchange.mock.calls.map(([apdu]) => apdu.subarray(5))
+    expect(Math.max(...payloads.map(payload => payload.length))).toBeLessThanOrEqual(255)
+    const output = Buffer.concat([
+      previous.outputs![0].amount,
+      Buffer.from('fd2c01', 'hex'),
+      script,
+    ])
+    expect(Buffer.concat(payloads).includes(output)).toBe(true)
   })
 })
 

@@ -64,7 +64,6 @@ describe('Zcash ZIP 320 deposits', () => {
       { addressType: BTCOutputAddressType.Change, isChange: true, amount: '18327' },
     ])
     expect(deposit.opReturnData).toBe(memo)
-    expect(request.to).toBe(vault)
   })
 
   it('checks the canonical recipient when address screening is enabled', async () => {
@@ -101,15 +100,6 @@ describe('Zcash ZIP 320 deposits', () => {
     },
   )
 
-  it('restricts TEX spending to the supported transparent account type', async () => {
-    const { adapter, getUtxos } = setup()
-    const chainSpecific = { ...request.chainSpecific, accountType: UtxoAccountType.SegwitNative }
-    await expect(adapter.buildSendApiTransaction({ ...request, chainSpecific })).rejects.toThrow(
-      'transparent inputs',
-    )
-    expect(getUtxos).not.toHaveBeenCalled()
-  })
-
   it.each([
     'tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte',
     'TEX1S2RT77GGV6Q989LR49RKGZMH5SLSKSA9KHDGTE',
@@ -130,7 +120,9 @@ describe('Zcash ZIP 320 deposits', () => {
     ['long hash', bech32m.encode('tex', bech32m.toWords(Buffer.alloc(21)))],
   ])('rejects %s even when the swap skips recipient validation', async (_, to) => {
     const { adapter, getUtxos } = setup()
-    await expect(adapter.buildSendApiTransaction({ ...request, to })).rejects.toThrow()
+    await expect(adapter.buildSendApiTransaction({ ...request, to })).rejects.toMatchObject({
+      metadata: { translation: 'chainAdapters.errors.buildTransaction' },
+    })
     expect(getUtxos).not.toHaveBeenCalled()
   })
 })

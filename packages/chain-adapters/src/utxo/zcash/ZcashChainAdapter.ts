@@ -6,6 +6,7 @@ import * as unchained from '@shapeshiftoss/unchained-client'
 import { bech32m } from 'bech32'
 import { encode } from 'bs58check'
 
+import { ErrorHandler } from '../../error/ErrorHandler'
 import type { UtxoBuildSendApiTxInput } from '../../types'
 import { ChainAdapterDisplayName } from '../../types'
 import type { ChainAdapterArgs as BaseChainAdapterArgs } from '../UtxoBaseAdapter'
@@ -14,6 +15,17 @@ import { UtxoBaseAdapter } from '../UtxoBaseAdapter'
 const SUPPORTED_CHAIN_IDS = [KnownChainIds.ZcashMainnet]
 const DEFAULT_CHAIN_ID = KnownChainIds.ZcashMainnet
 const SUPPORTED_ACCOUNT_TYPES = [UtxoAccountType.P2pkh]
+
+const MAINNET_P2PKH_VERSION_BYTES = [0x1c, 0xb8]
+
+// https://zips.z.cash/zip-0320
+const toTransparentAddress = (tex: string): string => {
+  const { prefix, words } = bech32m.decode(tex)
+  const hash = bech32m.fromWords(words)
+  if (prefix !== 'tex' || hash.length !== 20) throw new Error('Invalid mainnet Zcash TEX address')
+
+  return encode(Buffer.from([...MAINNET_P2PKH_VERSION_BYTES, ...hash]))
+}
 
 export interface ChainAdapterArgs extends BaseChainAdapterArgs {
   mayaMidgardUrl: string
@@ -49,18 +61,11 @@ export class ChainAdapter extends UtxoBaseAdapter<KnownChainIds.ZcashMainnet> {
   ) {
     if (!/^tex/i.test(input.to)) return super.buildSendApiTransaction(input)
 
-    // https://zips.z.cash/zip-0320 requires transparent inputs. This adapter only spends P2PKH UTXOs.
-    if (input.chainSpecific.accountType !== UtxoAccountType.P2pkh) {
-      throw new Error('Zcash TEX destinations require transparent inputs')
+    try {
+      return await super.buildSendApiTransaction({ ...input, to: toTransparentAddress(input.to) })
+    } catch (err) {
+      return ErrorHandler(err, { translation: 'chainAdapters.errors.buildTransaction' })
     }
-
-    const { prefix, words } = bech32m.decode(input.to)
-    const hash = bech32m.fromWords(words)
-    if (prefix !== 'tex' || hash.length !== 20) throw new Error('Invalid mainnet Zcash TEX address')
-
-    // The same key hash pays the same script using the mainnet t1 encoding.
-    const to = encode(Buffer.from([0x1c, 0xb8, ...hash]))
-    return await super.buildSendApiTransaction({ ...input, to })
   }
 
   getDisplayName() {

@@ -230,59 +230,108 @@ describe.each([
     )
   })
 
-  it('rejects truncated tokens and refuses the unauthenticated fallback', async () => {
+  it('rejects truncated tokens', async () => {
     const previous = split(fixture.hex, true, true, additionals)
     await expect(
       createSpendingTransaction(create, previous, undefined, token.subarray(0, 48)),
     ).rejects.toThrow('does not match the selected UTXO')
-    await expect(
-      createSpendingTransaction(create, previous, undefined, token, false),
-    ).rejects.toThrow('requires a trusted input')
   })
+
+  it('signs from host-built inputs without streaming the parent when trusted inputs are off', async () => {
+    const previous = split(fixture.hex, true, true, additionals)
+    const { hex, calls } = await createSpendingTransaction(
+      create,
+      previous,
+      undefined,
+      undefined,
+      false,
+    )
+    expect(calls.some(([, ins]) => ins === 0x42)).toBe(false)
+    expect(Buffer.from(hex, 'hex').subarray(21, 57)).toEqual(expectedInput.subarray(0, 36))
+    const expectedPacket = Buffer.concat([
+      Buffer.from([2]),
+      expectedInput,
+      Buffer.from([fixture.vout[1].script.length / 2]),
+    ])
+    const inputPackets = calls.filter(
+      ([, ins, p1, , data]) => ins === 0x44 && p1 === 0x80 && data?.equals(expectedPacket),
+    )
+    expect(inputPackets).toHaveLength(2)
+  })
+
+  it.each([true, false])(
+    'rejects an input without an expected outpoint (trusted %s)',
+    async trusted => {
+      const { transport } = mockTransport()
+      await expect(
+        create(transport, {
+          inputs: [[split(fixture.hex, true, true, additionals), 1, undefined, undefined]],
+          associatedKeysets: ["44'/133'/0'/0/0"],
+          outputScriptHex: '0101000000000000000151',
+          additionals,
+          expiryHeight: Buffer.alloc(4),
+          useTrustedInputForSegwit: trusted,
+          blockHeight: core.ZCASH_UPGRADE_ACTIVATION_HEIGHT,
+        }),
+      ).rejects.toThrow('missing its expected outpoint and amount')
+    },
+  )
 })
 
-it('authenticates each input in the Ledger wallet adapter, including nonzero output indexes', async () => {
-  const wallet = { btcSupportsSecureTransfer: async () => false } as core.BTCWallet
-  const call = vi.fn(async (_coin, method, ...args) => {
-    if (method === 'splitTransaction') {
-      return {
-        success: true,
-        payload: splitTransaction(...(args as Parameters<typeof splitTransaction>)),
+it.each([
+  [undefined, true],
+  ['3.12.0', true],
+  ['2.4.2', false],
+])(
+  'builds each input in the Ledger wallet adapter for app %s (trusted inputs %s)',
+  async (appVersion, trusted) => {
+    const wallet = { btcSupportsSecureTransfer: async () => false } as core.BTCWallet
+    const call = vi.fn(async (_coin, method, ...args) => {
+      if (method === 'splitTransaction') {
+        return {
+          success: true,
+          payload: splitTransaction(...(args as Parameters<typeof splitTransaction>)),
+        }
       }
-    }
-    if (method === 'serializeTransactionOutputs') {
-      return { success: true, payload: serializeTransactionOutputs(args[0]) }
-    }
-    if (method !== 'createPaymentTransaction') throw new Error('Unexpected Ledger method')
-    const [request] = args
-    expect(request.useTrustedInputForSegwit).toBe(true)
-    expect(request.blockHeight).toBe(core.ZCASH_UPGRADE_ACTIVATION_HEIGHT)
-    expect(request.inputs).toHaveLength(2)
-    expect(request.inputs[0][0].expectedZcashInput).toEqual(expectedInput)
-    expect(request.inputs[1][0].expectedZcashInput.readUInt32LE(32)).toBe(0)
-    expect(request.inputs[1][0].expectedZcashInput.readBigUInt64LE(36)).toBe(
-      BigInt(fixture.vout[0].value),
-    )
-    return { success: true, payload: 'signed' }
-  })
-  const inputs = [1, 0].map(vout => ({
-    txid: fixture.txid,
-    hex: fixture.hex,
-    vout,
-    amount: fixture.vout[vout].value,
-    addressNList: core.bip32ToAddressNList("m/44'/133'/0'/0/0"),
-    scriptType: core.BTCInputScriptType.SpendAddress,
-  }))
-  const signed = await btcSignTx(wallet, { call } as unknown as LedgerTransport, {
-    coin: 'Zcash',
-    inputs,
-    outputs: [
+      if (method === 'serializeTransactionOutputs') {
+        return { success: true, payload: serializeTransactionOutputs(args[0]) }
+      }
+      if (method !== 'createPaymentTransaction') throw new Error('Unexpected Ledger method')
+      const [request] = args
+      expect(request.useTrustedInputForSegwit).toBe(trusted)
+      expect(request.blockHeight).toBe(core.ZCASH_UPGRADE_ACTIVATION_HEIGHT)
+      expect(request.inputs).toHaveLength(2)
+      expect(request.inputs[0][0].expectedZcashInput).toEqual(expectedInput)
+      expect(request.inputs[1][0].expectedZcashInput.readUInt32LE(32)).toBe(0)
+      expect(request.inputs[1][0].expectedZcashInput.readBigUInt64LE(36)).toBe(
+        BigInt(fixture.vout[0].value),
+      )
+      return { success: true, payload: 'signed' }
+    })
+    const inputs = [1, 0].map(vout => ({
+      txid: fixture.txid,
+      hex: fixture.hex,
+      vout,
+      amount: fixture.vout[vout].value,
+      addressNList: core.bip32ToAddressNList("m/44'/133'/0'/0/0"),
+      scriptType: core.BTCInputScriptType.SpendAddress,
+    }))
+    const signed = await btcSignTx(
+      wallet,
+      { call } as unknown as LedgerTransport,
       {
-        address: 't1dnLP9idTyuJmxP7E6MsBf3SxgB6gPnXM7',
-        amount: '100000',
-        addressType: core.BTCOutputAddressType.Spend,
+        coin: 'Zcash',
+        inputs,
+        outputs: [
+          {
+            address: 't1dnLP9idTyuJmxP7E6MsBf3SxgB6gPnXM7',
+            amount: '100000',
+            addressType: core.BTCOutputAddressType.Spend,
+          },
+        ],
       },
-    ],
-  })
-  expect(signed.serializedTx).toBe('signed')
-})
+      appVersion,
+    )
+    expect(signed.serializedTx).toBe('signed')
+  },
+)

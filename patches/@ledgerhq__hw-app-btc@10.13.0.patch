@@ -33,7 +33,7 @@ index 95c0eae2aefb17da82e558d51258173f654e61f3..0948bd765004fa6978dd0cbb09e412ad
      // https://github.com/zcash/zcash/releases/tag/v6.10.0
      NU6_1: 3146400,
 diff --git a/lib/createTransaction.js b/lib/createTransaction.js
-index 555bb89273a7474b89055460d73bb1a4701c3f01..a571361bcbd02100431f08f981d3bb9fbe3a4b29 100644
+index 555bb89273a7474b89055460d73bb1a4701c3f01..546bf5dfbfc34c8fbea8922dac2237d758ca015e 100644
 --- a/lib/createTransaction.js
 +++ b/lib/createTransaction.js
 @@ -25,8 +25,20 @@ const defaultsSignTransaction = {
@@ -58,22 +58,24 @@ index 555bb89273a7474b89055460d73bb1a4701c3f01..a571361bcbd02100431f08f981d3bb9f
          branchId.writeUInt32LE(0x4dec4df0, 0);
      }
      else if (blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU6) {
-@@ -147,10 +159,19 @@ async function createTransaction(transport, arg) {
+@@ -147,10 +159,21 @@ async function createTransaction(transport, arg) {
      // first pass on inputs to get trusted inputs
      for (const input of inputs) {
          if (!resuming) {
 -            if (isZcash) {
 -                input[0].consensusBranchId = (0, exports.getZcashBranchId)(input[4]);
++            if (isZcash && !input[0].expectedZcashInput) {
++                throw new Error("Zcash input is missing its expected outpoint and amount");
++            }
 +            // The parent header commits to its original branch, even for unconfirmed inputs.
-+            if (isZcash && (!useTrustedInputForSegwit || !input[0].consensusBranchId)) {
-+                throw new Error("Zcash requires a trusted input with a funding branch ID");
++            if (isZcash && useTrustedInputForSegwit && !input[0].consensusBranchId) {
++                throw new Error("Zcash trusted input requires a funding branch ID");
              }
              const trustedInput = await getTrustedInputCall(transport, input[1], input[0], additionals);
-+            if (isZcash) {
++            if (isZcash && useTrustedInputForSegwit) {
 +                // Ledger returns a 4-byte prefix, outpoint, amount and 8-byte MAC.
 +                const token = Buffer.from(trustedInput, "hex");
-+                if (token.length !== 56 || !input[0].expectedZcashInput ||
-+                    !token.subarray(4, 48).equals(input[0].expectedZcashInput)) {
++                if (token.length !== 56 || !token.subarray(4, 48).equals(input[0].expectedZcashInput)) {
 +                    throw new Error("Zcash trusted input does not match the selected UTXO");
 +                }
 +            }
@@ -115,6 +117,21 @@ index 849fd55874a0ff579713a22c314b28ca2fa403a7..ef56315f8336b361f116c48b481c2828
      }
      const endData = [];
      if (nExpiryHeight && nExpiryHeight.length > 0) {
+diff --git a/lib/getTrustedInputBIP143.js b/lib/getTrustedInputBIP143.js
+index de0c1eea030480e16387f715c875ac986b013624..3593e42df79b3e69dfe750fc51de53935d821636 100644
+--- a/lib/getTrustedInputBIP143.js
++++ b/lib/getTrustedInputBIP143.js
+@@ -4,6 +4,10 @@ exports.getTrustedInputBIP143 = void 0;
+ const sha256_1 = require("@noble/hashes/sha256");
+ const serializeTransaction_1 = require("./serializeTransaction");
+ function getTrustedInputBIP143(transport, indexLookup, transaction, additionals = []) {
++    // Zcash app 2.x signs from the host's ZIP 244 outpoint and amount without reading the parent.
++    if (additionals.includes("zcash") && transaction?.expectedZcashInput) {
++        return transaction.expectedZcashInput.toString("hex");
++    }
+     if (!transaction) {
+         throw new Error("getTrustedInputBIP143: missing tx");
+     }
 diff --git a/lib/splitTransaction.js b/lib/splitTransaction.js
 index 30aa0ec41156fef5035aed6c53368cbd99e80073..5b15ef40c6eebd3ab14bec71800a8daeb63f1929 100644
 --- a/lib/splitTransaction.js
@@ -269,7 +286,7 @@ index f5193c271bc13950aecb3b75c2bca69ed57248bd..52f10be1226be6fa34bebeb140530f56
      // https://github.com/zcash/zcash/releases/tag/v6.10.0
      NU6_1: 3146400,
 diff --git a/lib-es/createTransaction.js b/lib-es/createTransaction.js
-index 0f6fccd341f39e166167d81ad68da19dc944db78..3792bdba986eaff934e84f642136be2fbd9eaa54 100644
+index 0f6fccd341f39e166167d81ad68da19dc944db78..901f7853ead7949b11039bccb391912e45578fc5 100644
 --- a/lib-es/createTransaction.js
 +++ b/lib-es/createTransaction.js
 @@ -22,8 +22,20 @@ const defaultsSignTransaction = {
@@ -294,22 +311,24 @@ index 0f6fccd341f39e166167d81ad68da19dc944db78..3792bdba986eaff934e84f642136be2f
          branchId.writeUInt32LE(0x4dec4df0, 0);
      }
      else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6) {
-@@ -142,10 +154,19 @@ export async function createTransaction(transport, arg) {
+@@ -142,10 +154,21 @@ export async function createTransaction(transport, arg) {
      // first pass on inputs to get trusted inputs
      for (const input of inputs) {
          if (!resuming) {
 -            if (isZcash) {
 -                input[0].consensusBranchId = getZcashBranchId(input[4]);
++            if (isZcash && !input[0].expectedZcashInput) {
++                throw new Error("Zcash input is missing its expected outpoint and amount");
++            }
 +            // The parent header commits to its original branch, even for unconfirmed inputs.
-+            if (isZcash && (!useTrustedInputForSegwit || !input[0].consensusBranchId)) {
-+                throw new Error("Zcash requires a trusted input with a funding branch ID");
++            if (isZcash && useTrustedInputForSegwit && !input[0].consensusBranchId) {
++                throw new Error("Zcash trusted input requires a funding branch ID");
              }
              const trustedInput = await getTrustedInputCall(transport, input[1], input[0], additionals);
-+            if (isZcash) {
++            if (isZcash && useTrustedInputForSegwit) {
 +                // Ledger returns a 4-byte prefix, outpoint, amount and 8-byte MAC.
 +                const token = Buffer.from(trustedInput, "hex");
-+                if (token.length !== 56 || !input[0].expectedZcashInput ||
-+                    !token.subarray(4, 48).equals(input[0].expectedZcashInput)) {
++                if (token.length !== 56 || !token.subarray(4, 48).equals(input[0].expectedZcashInput)) {
 +                    throw new Error("Zcash trusted input does not match the selected UTXO");
 +                }
 +            }
@@ -351,6 +370,21 @@ index 07312b6a997fcfdefe7ecfa37c450701e2ccd208..a5be83c2dc928af30e0e8e9eae94344d
      }
      const endData = [];
      if (nExpiryHeight && nExpiryHeight.length > 0) {
+diff --git a/lib-es/getTrustedInputBIP143.js b/lib-es/getTrustedInputBIP143.js
+index 05a31908bbe08dabf89ccd3bb8cd847cffc63a1d..df659c4b314786f0a47df9c157cb19346e4f21c3 100644
+--- a/lib-es/getTrustedInputBIP143.js
++++ b/lib-es/getTrustedInputBIP143.js
+@@ -1,6 +1,10 @@
+ import { sha256 } from "@noble/hashes/sha256";
+ import { serializeTransaction } from "./serializeTransaction";
+ export function getTrustedInputBIP143(transport, indexLookup, transaction, additionals = []) {
++    // Zcash app 2.x signs from the host's ZIP 244 outpoint and amount without reading the parent.
++    if (additionals.includes("zcash") && transaction?.expectedZcashInput) {
++        return transaction.expectedZcashInput.toString("hex");
++    }
+     if (!transaction) {
+         throw new Error("getTrustedInputBIP143: missing tx");
+     }
 diff --git a/lib-es/splitTransaction.js b/lib-es/splitTransaction.js
 index cead50a1857019265f6ddde20fbf6c410b41ceb9..c5f3233b06c39a6b4c35f5b82b629308288ea328 100644
 --- a/lib-es/splitTransaction.js

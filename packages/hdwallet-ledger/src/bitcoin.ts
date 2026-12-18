@@ -173,10 +173,14 @@ Parameters
    * expiryHeight is an optional Buffer for zec overwinter / sapling Txs
    * useTrustedInputForSegwit trust inputs for segwit transactions
  */
+// Zcash app 2.x, the last for the original Nano S, cannot read v6 parents and signs from host-built inputs.
+const isLegacyZcashApp = (appVersion?: string) => Number.parseInt(appVersion ?? '') < 3
+
 export async function btcSignTx(
   wallet: core.BTCWallet,
   transport: LedgerTransport,
   msg: core.BTCSignTxLedger,
+  appVersion?: string,
 ): Promise<core.BTCSignedTx> {
   const supportsSecureTransfer = await wallet.btcSupportsSecureTransfer()
   const slip44 = core.mustBeDefined(core.slip44ByCoin(msg.coin))
@@ -310,8 +314,8 @@ export async function btcSignTx(
       return []
     })(),
     segwit,
-    // Ledger Zcash requires device-authenticated inputs even for transparent P2PKH.
-    useTrustedInputForSegwit: msg.coin === 'Zcash' || segwit,
+    // Zcash app 3.x requires device-authenticated inputs even for transparent P2PKH.
+    useTrustedInputForSegwit: (msg.coin === 'Zcash' && !isLegacyZcashApp(appVersion)) || segwit,
     blockHeight: msg.coin === 'Zcash' ? ZCASH_UPGRADE_ACTIVATION_HEIGHT : undefined,
     expiryHeight: msg.coin === 'Zcash' ? Buffer.alloc(4) : undefined,
   }

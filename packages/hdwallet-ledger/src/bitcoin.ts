@@ -1,6 +1,5 @@
 import ecc from '@bitcoinerlab/secp256k1'
 import type { CreateTransactionArg } from '@ledgerhq/hw-app-btc/lib/createTransaction'
-import type { Transaction } from '@ledgerhq/hw-app-btc/lib/types'
 import * as bitcoin from '@shapeshiftoss/bitcoinjs-lib'
 import type { BTCInputScriptType } from '@shapeshiftoss/hdwallet-core'
 import * as core from '@shapeshiftoss/hdwallet-core'
@@ -14,20 +13,21 @@ import {
 import Base64 from 'base64-js'
 import * as bchAddr from 'bchaddrjs'
 import * as bitcoinMsg from 'bitcoinjs-message'
-import zip from 'lodash/zip'
 
 import { currencies } from './currencies'
 import type { LedgerTransport } from './transport'
 import { handleError, networksUtil, translateScriptType } from './utils'
 
-type ZcashInput = core.BTCSignTxInputLedger & {
-  txid?: string
-  blockHeight?: number
-}
-
-type ZcashLedgerTransaction = Transaction & {
-  _customZcashTxId?: string
-  _customZcashAmount?: string
+// Match the outpoint and amount in Ledger's authenticated response before signing.
+const expectedZcashInput = (input: core.BTCSignTxInputLedger & { txid?: string }) => {
+  if (!input.txid || !/^[a-f0-9]{64}$/i.test(input.txid) || !input.amount) {
+    throw new Error('Missing or invalid Zcash input txid or amount')
+  }
+  const expected = Buffer.alloc(44)
+  Buffer.from(input.txid, 'hex').reverse().copy(expected)
+  expected.writeUInt32LE(input.vout, 32)
+  expected.writeBigUInt64LE(BigInt(input.amount), 36)
+  return expected
 }
 
 export const supportedCoins = [
@@ -189,10 +189,8 @@ export async function btcSignTx(
     forkCoin,
   })
 
-  const indexes: number[] = []
-  const txs: Transaction[] = []
+  const inputs: CreateTransactionArg['inputs'] = []
   const associatedKeysets: string[] = []
-  const blockHeights: (number | undefined)[] = [] // For Zcash: blockHeight of each input
   let segwit = false
 
   for (const output of msg.outputs) {
@@ -285,51 +283,18 @@ export async function btcSignTx(
     )
     handleError(tx, transport, 'splitTransaction failed')
 
-    // Collect blockHeight for this input to pass as 5th parameter for Zcash
-    const zcashInput = msg.inputs[i] as ZcashInput
-    if (msg.coin === 'Zcash' && zcashInput.blockHeight) {
-      blockHeights.push(zcashInput.blockHeight)
-    } else {
-      blockHeights.push(undefined)
+    if (msg.coin === 'Zcash') {
+      const input = msg.inputs[i]
+      if (!tx.payload.consensusBranchId || !tx.payload.outputs?.[vout]) {
+        throw new Error('Unsupported Zcash funding transaction or missing output')
+      }
+      Object.assign(tx.payload, {
+        expectedZcashInput: expectedZcashInput(input),
+      })
     }
 
-    indexes.push(vout)
-    txs.push(tx.payload)
+    inputs.push([tx.payload, vout, undefined, msg.inputs[i].sequence])
     associatedKeysets.push(keySet)
-  }
-
-  if (txs.length !== indexes.length) throw new Error('tx/index array length mismatch')
-
-  // Build sequences from input.sequence values when provided.
-  // Undefined entries cause Ledger to use DEFAULT_SEQUENCE (0xffffffff).
-  const sequences: (number | undefined)[] = msg.inputs.map(input => input.sequence)
-
-  // Build inputs array with 5 parameters: [tx, index, redeemScript, sequence, blockHeight]
-  // For Zcash, the blockHeight (5th param) is CRITICAL - Ledger uses it to calculate consensusBranchId
-  // for each input's signature validation
-  const inputs =
-    msg.coin === 'Zcash'
-      ? (Array.from({ length: txs.length }, (_, i) => [
-          txs[i],
-          indexes[i],
-          undefined,
-          sequences[i],
-          blockHeights[i],
-        ]) as [Transaction, number, undefined, number | undefined, number | undefined][])
-      : (zip(txs, indexes, [], sequences) as [Transaction, number, undefined, number | undefined][])
-
-  // ZCASH MONKEY PATCH ACTIVATION:
-  // We attach the correct TXID and Amount to the transaction object so our patched getTrustedInputBIP143 can find it.
-  if (msg.coin === 'Zcash') {
-    inputs.forEach((input, i) => {
-      const tx = input[0] as ZcashLedgerTransaction
-      const zcashInput = msg.inputs[i] as ZcashInput
-      if (tx && zcashInput) {
-        // Access txid via casting since it's not in the shared Ledger interface anymore
-        tx._customZcashTxId = zcashInput.txid
-        tx._customZcashAmount = zcashInput.amount
-      }
-    })
   }
 
   const txArgs: CreateTransactionArg = {
@@ -345,17 +310,9 @@ export async function btcSignTx(
       return []
     })(),
     segwit,
-    useTrustedInputForSegwit: Boolean(segwit),
-    // For Zcash, pass the current network blockHeight so Ledger uses correct consensus branch ID.
-    // Use the highest confirmed input blockHeight, or fall back to the active upgrade's activation
-    // height so Ledger derives ZCASH_CONSENSUS_BRANCH_ID even when spending unconfirmed outputs.
-    blockHeight:
-      msg.coin === 'Zcash'
-        ? Math.max(
-            ...blockHeights.filter((h): h is number => h !== undefined && h > 0),
-            ZCASH_UPGRADE_ACTIVATION_HEIGHT,
-          )
-        : undefined,
+    // Ledger Zcash requires device-authenticated inputs even for transparent P2PKH.
+    useTrustedInputForSegwit: msg.coin === 'Zcash' || segwit,
+    blockHeight: msg.coin === 'Zcash' ? ZCASH_UPGRADE_ACTIVATION_HEIGHT : undefined,
     expiryHeight: msg.coin === 'Zcash' ? Buffer.alloc(4) : undefined,
   }
 

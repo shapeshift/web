@@ -496,13 +496,13 @@ importers:
         version: 6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4)
       react-router-breadcrumbs-hoc:
         specifier: ^4.1.0
-        version: 4.1.0(react-router-dom@6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
+        version: 4.1.0(react-router-dom@6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4)
       react-router-dom:
-        specifier: ^6.30.0
-        version: 6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: ^6.30.6
+        version: 6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       react-scan:
         specifier: ^0.3.3
-        version: 0.3.6(@types/react@19.1.2)(react-dom@19.2.4(react@19.2.4))(react-router-dom@6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-router@6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4))(react@19.2.4)(rollup@4.71.1)
+        version: 0.3.6(@types/react@19.1.2)(react-dom@19.2.4(react@19.2.4))(react-router-dom@6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-router@6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4))(react@19.2.4)(rollup@4.71.1)
       react-table:
         specifier: ^7.8.0
         version: 7.8.0(react@19.2.4)
@@ -5522,8 +5522,8 @@ packages:
     resolution: {integrity: sha512-vDbaOzF7yT2Qs4vO6XV1MHcJv+3dgR1sT+l3B8xxOVhUC336prMvqrvsLL/9Dnw2xr6Qhz4J0dmS0llNAbnUmQ==}
     engines: {node: '>=14.0.0'}
 
-  '@remix-run/router@1.23.2':
-    resolution: {integrity: sha512-Ic6m2U/rMjTkhERIa/0ZtXJP17QUi2CbWE7cqx4J58M8aA3QTfW+2UlQ4psvTX9IO1RfNVhK3pcpdjej7L+t2w==}
+  '@remix-run/router@1.23.4':
+    resolution: {integrity: sha512-q7j5geK7xs3UJSdm9/iytUNclBnLmYx1EnSeCFXHPeutdqgIMeFeHtUZgS3EhlKxdBEAu8OwtJCwmLrEzpSs7Q==}
     engines: {node: '>=14.0.0'}
 
   '@reown/appkit-adapter-bitcoin@1.8.18':
@@ -14045,8 +14045,8 @@ packages:
       react: '>=16.8'
       react-router-dom: '>=5'
 
-  react-router-dom@6.30.3:
-    resolution: {integrity: sha512-pxPcv1AczD4vso7G4Z3TKcvlxK7g7TNt3/FNGMhfqyntocvYKj+GCatfigGDjbLozC4baguJ0ReCigoDJXb0ag==}
+  react-router-dom@6.30.6:
+    resolution: {integrity: sha512-0RHKZz7wwffvkU+2MFVT2NnjK44ssLEV+m0CAJaS2Ksmorrwj7WxH00jO0SOCW26/tINUnJHToXblDs33I38YQ==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       react: '>=16.8'
@@ -20056,7 +20056,7 @@ snapshots:
       '@cosmjs/encoding': 0.29.5
       '@cosmjs/proto-signing': 0.29.5
       '@cosmjs/stargate': 0.29.5(bufferutil@4.2.0)(utf-8-validate@5.0.10)
-      bn.js: 5.2.3
+      bn.js: 5.2.5
       cosmjs-types: 0.5.2
       google-protobuf: 3.21.4
       osmojs: 0.37.0(bufferutil@4.2.0)(utf-8-validate@5.0.10)
@@ -22186,7 +22186,7 @@ snapshots:
 
   '@remix-run/router@1.23.1': {}
 
-  '@remix-run/router@1.23.2': {}
+  '@remix-run/router@1.23.4': {}
 
   '@reown/appkit-adapter-bitcoin@1.8.18(@types/react@19.1.2)(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(immer@10.2.0)(react@19.2.4)(typescript@5.2.2)(use-sync-external-store@1.4.0(react@19.2.4))(utf-8-validate@5.0.10)(valtio@2.1.7(@types/react@19.1.2)(react@19.2.4))(zod@4.3.6)':
     dependencies:
@@ -39417,14 +39417,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.1.2
 
-  react-router-breadcrumbs-hoc@4.1.0(react-router-dom@6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4):
+  react-router-breadcrumbs-hoc@4.1.0(react-router-dom@6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react@19.2.4):
     dependencies:
       react: 19.2.4
-      react-router-dom: 6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      react-router-dom: 6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
 
-  react-router-dom@6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
+  react-router-dom@6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
     dependencies:
-      '@remix-run/router': 1.23.2
+      '@remix-run/router': 1.23.4
       react: 19.2.4
       react-dom: 19.2.4(react@19.2.4)
       react-router: 6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4)
@@ -39434,7 +39434,7 @@ snapshots:
       '@remix-run/router': 1.23.1
       react: 19.2.4
 
-  react-scan@0.3.6(@types/react@19.1.2)(react-dom@19.2.4(react@19.2.4))(react-router-dom@6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-router@6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4))(react@19.2.4)(rollup@4.71.1):
+  react-scan@0.3.6(@types/react@19.1.2)(react-dom@19.2.4(react@19.2.4))(react-router-dom@6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))(react-router@6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4))(react@19.2.4)(rollup@4.71.1):
     dependencies:
       '@babel/core': 7.29.0
       '@babel/generator': 7.29.1
@@ -39457,7 +39457,7 @@ snapshots:
       tsx: 4.21.0
     optionalDependencies:
       react-router: 6.30.2(patch_hash=2f48bbfed228db1edcc3e6da58f5dd6480824e45b14bcb9265c58332aa857bec)(react@19.2.4)
-      react-router-dom: 6.30.3(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      react-router-dom: 6.30.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       unplugin: 2.1.0
     transitivePeerDependencies:
       - '@types/react'

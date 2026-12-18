@@ -299,8 +299,10 @@ describe('zcash', () => {
     expectAll(zecChainId, [TEX, TEX.toUpperCase()], true)
   })
 
-  it('normalizes TEX addresses to lowercase', () => {
-    expect(normalizeAddress(zecChainId, TEX.toUpperCase())).toBe(TEX)
+  it('normalizes TEX addresses to the t1 address of the same hash', () => {
+    for (const address of [TEX, TEX.toUpperCase()]) {
+      expect(normalizeAddress(zecChainId, address)).toBe('t1JZHcqnibJxTv35jNahwsq86VPwZ4fE567')
+    }
   })
 
   it('rejects TEX addresses with the wrong prefix, length, checksum or padding', () => {

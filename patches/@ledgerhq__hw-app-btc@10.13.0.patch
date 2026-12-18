@@ -1,11 +1,12 @@
 diff --git a/lib/constants.d.ts b/lib/constants.d.ts
-index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf099df59a87 100644
+index 87e601d5301554320e6de0109844251506ec478a..ec83d84a05c427b6d70b2c85f447d846a7cf876d 100644
 --- a/lib/constants.d.ts
 +++ b/lib/constants.d.ts
-@@ -11,6 +11,9 @@ export declare const OP_EQUALVERIFY = 136;
+@@ -11,6 +11,10 @@ export declare const OP_EQUALVERIFY = 136;
  export declare const OP_CHECKSIG = 172;
  export declare const OP_RETURN = 106;
  export declare const ZCASH_ACTIVATION_HEIGHTS: {
++    NU8: number;
 +    NU7: number;
 +    NU6_3: number;
 +    NU6_2: number;
@@ -13,13 +14,15 @@ index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf09
      NU6: number;
      NU5: number;
 diff --git a/lib/constants.js b/lib/constants.js
-index 95c0eae2aefb17da82e558d51258173f654e61f3..d8107f2f36773644f347c036aa4413dd060416e2 100644
+index 95c0eae2aefb17da82e558d51258173f654e61f3..0948bd765004fa6978dd0cbb09e412addfb5986d 100644
 --- a/lib/constants.js
 +++ b/lib/constants.js
-@@ -22,6 +22,12 @@ exports.OP_RETURN = 0x6a;
+@@ -22,6 +22,14 @@ exports.OP_RETURN = 0x6a;
  exports.ZCASH_ACTIVATION_HEIGHTS = {
      // https://zcash.readthedocs.io/en/latest/rtd_pages/nu_dev_guide.html
      //
++    // https://zips.z.cash/zip-0280
++    NU8: 3685000,
 +    // https://zips.z.cash/zip-0259
 +    NU7: 3543405,
 +    // https://zips.z.cash/zip-0258
@@ -30,16 +33,19 @@ index 95c0eae2aefb17da82e558d51258173f654e61f3..d8107f2f36773644f347c036aa4413dd
      // https://github.com/zcash/zcash/releases/tag/v6.10.0
      NU6_1: 3146400,
 diff --git a/lib/createTransaction.js b/lib/createTransaction.js
-index 555bb89273a7474b89055460d73bb1a4701c3f01..b3046a9a017b52c1c97ec12ae5ffc1d59c4deae5 100644
+index 555bb89273a7474b89055460d73bb1a4701c3f01..97c48cf772e254684ded331320572baa59f2af52 100644
 --- a/lib/createTransaction.js
 +++ b/lib/createTransaction.js
-@@ -25,8 +25,17 @@ const defaultsSignTransaction = {
+@@ -25,8 +25,20 @@ const defaultsSignTransaction = {
  };
  const getZcashBranchId = (blockHeight) => {
      const branchId = Buffer.alloc(4);
 -    if (!blockHeight || blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU6_1) {
-+    if (!blockHeight || blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU7) {
++    if (!blockHeight || blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU8) {
          // NOTE: null and undefined should default to latest version
++        branchId.writeUInt32LE(0x42e13092, 0);
++    }
++    else if (blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU7) {
 +        branchId.writeUInt32LE(0x77190ad9, 0);
 +    }
 +    else if (blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU6_3) {
@@ -78,13 +84,14 @@ index de0c1eea030480e16387f715c875ac986b013624..bfd806d08e55ae47c5f50870b9abeb2f
          throw new Error("getTrustedInputBIP143: missing tx");
      }
 diff --git a/lib-es/constants.d.ts b/lib-es/constants.d.ts
-index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf099df59a87 100644
+index 87e601d5301554320e6de0109844251506ec478a..ec83d84a05c427b6d70b2c85f447d846a7cf876d 100644
 --- a/lib-es/constants.d.ts
 +++ b/lib-es/constants.d.ts
-@@ -11,6 +11,9 @@ export declare const OP_EQUALVERIFY = 136;
+@@ -11,6 +11,10 @@ export declare const OP_EQUALVERIFY = 136;
  export declare const OP_CHECKSIG = 172;
  export declare const OP_RETURN = 106;
  export declare const ZCASH_ACTIVATION_HEIGHTS: {
++    NU8: number;
 +    NU7: number;
 +    NU6_3: number;
 +    NU6_2: number;
@@ -92,13 +99,15 @@ index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf09
      NU6: number;
      NU5: number;
 diff --git a/lib-es/constants.js b/lib-es/constants.js
-index f5193c271bc13950aecb3b75c2bca69ed57248bd..29b66d2427417f5928264951ecee591faf66152c 100644
+index f5193c271bc13950aecb3b75c2bca69ed57248bd..52f10be1226be6fa34bebeb140530f560470ce93 100644
 --- a/lib-es/constants.js
 +++ b/lib-es/constants.js
-@@ -19,6 +19,12 @@ export const OP_RETURN = 0x6a;
+@@ -19,6 +19,14 @@ export const OP_RETURN = 0x6a;
  export const ZCASH_ACTIVATION_HEIGHTS = {
      // https://zcash.readthedocs.io/en/latest/rtd_pages/nu_dev_guide.html
      //
++    // https://zips.z.cash/zip-0280
++    NU8: 3685000,
 +    // https://zips.z.cash/zip-0259
 +    NU7: 3543405,
 +    // https://zips.z.cash/zip-0258
@@ -109,16 +118,19 @@ index f5193c271bc13950aecb3b75c2bca69ed57248bd..29b66d2427417f5928264951ecee591f
      // https://github.com/zcash/zcash/releases/tag/v6.10.0
      NU6_1: 3146400,
 diff --git a/lib-es/createTransaction.js b/lib-es/createTransaction.js
-index 0f6fccd341f39e166167d81ad68da19dc944db78..0cb5ae220233a0f15dcdfc330755a413dc6a1d80 100644
+index 0f6fccd341f39e166167d81ad68da19dc944db78..117cd83997535f82f6dc285fff5274997198d12b 100644
 --- a/lib-es/createTransaction.js
 +++ b/lib-es/createTransaction.js
-@@ -22,8 +22,17 @@ const defaultsSignTransaction = {
+@@ -22,8 +22,20 @@ const defaultsSignTransaction = {
  };
  export const getZcashBranchId = (blockHeight) => {
      const branchId = Buffer.alloc(4);
 -    if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_1) {
-+    if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU7) {
++    if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU8) {
          // NOTE: null and undefined should default to latest version
++        branchId.writeUInt32LE(0x42e13092, 0);
++    }
++    else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU7) {
 +        branchId.writeUInt32LE(0x77190ad9, 0);
 +    }
 +    else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_3) {

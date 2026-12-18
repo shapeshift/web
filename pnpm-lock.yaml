@@ -55,7 +55,7 @@ patchedDependencies:
     hash: 4214515c36a0bb955f62f20fefed1ccf057aa1d452ca41df28201db0f9b83441
     path: patches/@bithighlander-bitcoin-cash-js-lib-npm-5.2.1-92e8f8436e.patch
   '@ledgerhq/hw-app-btc@10.13.0':
-    hash: 46cc06c8e2cf25cec3efb07e8215a88bc7d5740e30a7feb311f3ea688a097c4a
+    hash: 4e1f7293dea6d2421b939f5165ac4f16f974540fa2f4cde1db190e70a2b9c48a
     path: patches/@ledgerhq__hw-app-btc@10.13.0.patch
   '@mysten/sui@2.31.2':
     hash: 0fb03898f4328593ecac375f7494f3860b574781bf56a6bfcf5357f7758ad4dd
@@ -1338,7 +1338,7 @@ importers:
         version: 0.6.9(react-redux@9.2.0(@types/react@19.1.2)(react@18.3.1)(redux@5.0.1))(react@18.3.1)
       '@ledgerhq/hw-app-btc':
         specifier: 10.13.0
-        version: 10.13.0(patch_hash=46cc06c8e2cf25cec3efb07e8215a88bc7d5740e30a7feb311f3ea688a097c4a)
+        version: 10.13.0(patch_hash=4e1f7293dea6d2421b939f5165ac4f16f974540fa2f4cde1db190e70a2b9c48a)
       '@ledgerhq/hw-app-cosmos':
         specifier: 6.32.9
         version: 6.32.9
@@ -1414,7 +1414,7 @@ importers:
     dependencies:
       '@ledgerhq/hw-app-btc':
         specifier: 10.13.0
-        version: 10.13.0(patch_hash=46cc06c8e2cf25cec3efb07e8215a88bc7d5740e30a7feb311f3ea688a097c4a)
+        version: 10.13.0(patch_hash=4e1f7293dea6d2421b939f5165ac4f16f974540fa2f4cde1db190e70a2b9c48a)
       '@ledgerhq/hw-app-eth':
         specifier: 7.0.0
         version: 7.0.0(react-redux@9.2.0(@types/react@19.1.2)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
@@ -1438,7 +1438,7 @@ importers:
     dependencies:
       '@ledgerhq/hw-app-btc':
         specifier: 10.13.0
-        version: 10.13.0(patch_hash=46cc06c8e2cf25cec3efb07e8215a88bc7d5740e30a7feb311f3ea688a097c4a)
+        version: 10.13.0(patch_hash=4e1f7293dea6d2421b939f5165ac4f16f974540fa2f4cde1db190e70a2b9c48a)
       '@ledgerhq/hw-app-cosmos':
         specifier: 6.32.9
         version: 6.32.9
@@ -20191,7 +20191,7 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@ledgerhq/hw-app-btc@10.13.0(patch_hash=46cc06c8e2cf25cec3efb07e8215a88bc7d5740e30a7feb311f3ea688a097c4a)':
+  '@ledgerhq/hw-app-btc@10.13.0(patch_hash=4e1f7293dea6d2421b939f5165ac4f16f974540fa2f4cde1db190e70a2b9c48a)':
     dependencies:
       '@ledgerhq/hw-transport': 6.31.13
       '@ledgerhq/logs': 6.13.0

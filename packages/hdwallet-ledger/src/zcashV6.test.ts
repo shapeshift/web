@@ -303,7 +303,7 @@ describe.each([
 })
 
 it.each([
-  [undefined, true],
+  ['', true],
   ['3.12.0', true],
   ['2.4.2', false],
 ])(

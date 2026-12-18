@@ -174,13 +174,13 @@ Parameters
    * useTrustedInputForSegwit trust inputs for segwit transactions
  */
 // Zcash app 2.x, the last for the original Nano S, cannot read v6 parents and signs from host-built inputs.
-const isLegacyZcashApp = (appVersion?: string) => Number.parseInt(appVersion ?? '') < 3
+const isLegacyZcashApp = (appVersion: string) => Number.parseInt(appVersion) < 3
 
 export async function btcSignTx(
   wallet: core.BTCWallet,
   transport: LedgerTransport,
   msg: core.BTCSignTxLedger,
-  appVersion?: string,
+  appVersion: string,
 ): Promise<core.BTCSignedTx> {
   const supportsSecureTransfer = await wallet.btcSupportsSecureTransfer()
   const slip44 = core.mustBeDefined(core.slip44ByCoin(msg.coin))

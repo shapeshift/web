@@ -17,6 +17,7 @@ import {
   hyperEvmChainId,
   katanaChainId,
   ltcChainId,
+  mantleChainId,
   mayachainChainId,
   megaethChainId,
   monadChainId,
@@ -263,6 +264,7 @@ export const EVM_CHAIN_IDS = {
   elysium: elysiumChainId,
   robinhood: robinhoodChainId,
   arc: arcChainId,
+  mantle: mantleChainId,
 } as const
 
 export const UTXO_CHAIN_IDS = {

@@ -8,6 +8,7 @@ import {
   hyperEvm,
   katana,
   mainnet,
+  mantle,
   megaeth,
   monad,
   optimism,
@@ -87,6 +88,7 @@ export const VIEM_CHAINS_BY_ID: Record<number, Chain> = {
   [elysium.id]: elysium,
   [robinhood.id]: robinhood,
   [arc.id]: arc,
+  [mantle.id]: mantle,
 }
 
 export const addChainToWallet = async (client: WalletClient, chain: Chain): Promise<void> => {

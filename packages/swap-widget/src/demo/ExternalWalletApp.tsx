@@ -23,12 +23,10 @@ import { createAppKit, useAppKit, useAppKitAccount } from '@reown/appkit/react'
 import { BitcoinAdapter } from '@reown/appkit-adapter-bitcoin'
 import { SolanaAdapter } from '@reown/appkit-adapter-solana/react'
 import { WagmiAdapter } from '@reown/appkit-adapter-wagmi'
-import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom'
-import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { SwapWidget } from '../components/SwapWidget'
 import { arc, elysium } from '../constants/viemChains'
+import { SwapWidget } from '../index'
 import { truncateAddress } from '../types'
 import { DemoCustomizer, useDemoTheme } from './DemoCustomizer'
 import { useIntegratorConfig } from './useIntegratorConfig'
@@ -255,9 +253,7 @@ const initAppKit = (projectId: string): void => {
   })
 
   const bitcoinAdapter = new BitcoinAdapter()
-  const solanaAdapter = new SolanaAdapter({
-    wallets: [new PhantomWalletAdapter(), new SolflareWalletAdapter()] as any,
-  })
+  const solanaAdapter = new SolanaAdapter()
 
   createAppKit({
     adapters: [wagmiAdapter, bitcoinAdapter, solanaAdapter],

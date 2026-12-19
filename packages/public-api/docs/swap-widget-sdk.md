@@ -15,10 +15,18 @@ Install the peer dependencies alongside it (React, wagmi/viem, React Query, and 
 ```bash
 npm install react react-dom wagmi @wagmi/core viem \
   @tanstack/react-query \
-  @reown/appkit @reown/appkit-adapter-wagmi \
-  @reown/appkit-adapter-bitcoin @reown/appkit-adapter-solana \
-  @solana/wallet-adapter-phantom @solana/wallet-adapter-solflare @solana/web3.js
+  @reown/appkit @reown/appkit-adapter-wagmi
 ```
+
+The default entry point also signs for Bitcoin and Solana, which need these peers:
+
+```bash
+npm install @reown/appkit-adapter-bitcoin @reown/appkit-adapter-solana \
+  @solana/web3.js
+```
+
+To skip them, import from `@shapeshiftoss/swap-widget/core` and opt into chain types one at a time. See
+[Choosing chain types](https://github.com/shapeshift/web/blob/develop/packages/swap-widget/README.md#choosing-chain-types).
 
 Import the stylesheet once (required for the widget to render correctly):
 

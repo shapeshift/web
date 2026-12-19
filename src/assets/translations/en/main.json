@@ -3534,7 +3534,11 @@
       "yearn": "Yearn is a decentralized suite of products helping individuals, DAOs, and other protocols earn yield on their digital assets. Multiply audited by top-tier security firms, live since 2020, with $0.2M in bug bounty incentives.",
       "spark": "Spark is a decentralized lending protocol powered by the Sky (formerly MakerDAO) ecosystem, allowing users to borrow DAI and other stablecoins at competitive rates. Runs an Immunefi program with up to $5M maximum bounty.",
       "rocket-pool": "Rocket Pool is a decentralized Ethereum liquid staking protocol that issues rETH. Multiply audited by top-tier security firms, live since 2021, with $0.5M in bug bounty incentives.",
-      "drift": "Drift is a decentralized perpetuals exchange and lending platform built on Solana. Runs an Immunefi program with up to $0.5M maximum bounty."
+      "drift": "Drift is a decentralized perpetuals exchange and lending platform built on Solana. Runs an Immunefi program with up to $0.5M maximum bounty.",
+      "benqi": "Benqi is a liquid staking and lending protocol on Avalanche. Staking AVAX mints sAVAX, which earns staking rewards while staying usable across DeFi.",
+      "mantle": "Mantle's mETH Protocol is an Ethereum liquid staking protocol. Staking ETH mints mETH, which earns staking rewards while staying usable across DeFi.",
+      "figment": "Figment is an institutional staking provider running validators across many proof-of-stake networks.",
+      "luganodes": "Luganodes is an institutional staking provider running validators across many proof-of-stake networks."
     },
     "otherYields": "Other %{symbol} Yields",
     "availableToDeposit": "Available to Deposit",

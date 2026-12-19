@@ -25,7 +25,7 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
   const context = SwapMachineCtx.useSelector(s => s.context)
   const actorRef = SwapMachineCtx.useActorRef()
 
-  const { sendAddress, receiveAddress } = useSwapWallet()
+  const { sendAddress, receiveAddress, canSignSellChain } = useSwapWallet()
 
   const quotingRef = useRef(false)
 
@@ -39,7 +39,7 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
     const fetchQuote = async () => {
       try {
         const isExactOutput = !!context.buyAmountBaseUnit
-        const activeRate = getActiveRate(rates, context.selectedRate, context.sellAsset.chainId)
+        const activeRate = getActiveRate(rates, context.selectedRate, canSignSellChain)
         const rateToUse = context.isDepositFlow
           ? pickDepositRate(rates, context.quote?.swapperName ?? activeRate?.swapperName)
           : activeRate

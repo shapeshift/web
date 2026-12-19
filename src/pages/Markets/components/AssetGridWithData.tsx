@@ -24,14 +24,10 @@ export const AssetGridWithData = ({
   sortBy?: SortOptionsKeys
 }) => {
   'use no memo'
-  const { ref, inView } = useInView()
+  const { ref, inView } = useInView({ triggerOnce: true })
   const dataQuery = CATEGORY_TO_QUERY_HOOK[category]
 
-  const {
-    data: marketCapData,
-    isLoading: isMarketCapDataLoading,
-    isPending: isMarketCapDataPending,
-  } = dataQuery({
+  const { data: marketCapData, isPending: isMarketCapDataPending } = dataQuery({
     enabled: inView,
     orderBy,
     sortBy,
@@ -42,7 +38,7 @@ export const AssetGridWithData = ({
       <AssetsGrid
         assetIds={marketCapData?.ids ?? []}
         selectedChainId={selectedChainId}
-        isLoading={isMarketCapDataLoading || isMarketCapDataPending}
+        isLoading={isMarketCapDataPending}
         limit={limit}
         showSparkline={showSparkline}
         showMarketCap={showMarketCap}

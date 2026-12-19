@@ -15,6 +15,7 @@ export const SUPPORTED_CHAIN_IDS: readonly KnownChainIds[] = [
   KnownChainIds.GnosisMainnet,
   KnownChainIds.HyperEvmMainnet,
   KnownChainIds.KatanaMainnet,
+  KnownChainIds.MantleMainnet,
   KnownChainIds.MegaEthMainnet,
   KnownChainIds.MonadMainnet,
   KnownChainIds.OptimismMainnet,

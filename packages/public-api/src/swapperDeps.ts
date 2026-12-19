@@ -143,6 +143,10 @@ const evmAdapters: Record<ChainId, adapters.EvmChainAdapter> = {
     rpcUrl: env.VITE_KATANA_NODE_URL,
     getKnownTokens: makeGetKnownTokens(KnownChainIds.KatanaMainnet, 'erc20'),
   }),
+  [KnownChainIds.MantleMainnet]: new adapters.mantle.ChainAdapter({
+    rpcUrl: env.VITE_MANTLE_NODE_URL,
+    getKnownTokens: makeGetKnownTokens(KnownChainIds.MantleMainnet, 'erc20'),
+  }),
   [KnownChainIds.MegaEthMainnet]: new adapters.megaeth.ChainAdapter({
     rpcUrl: env.VITE_MEGAETH_NODE_URL,
     getKnownTokens: makeGetKnownTokens(KnownChainIds.MegaEthMainnet, 'erc20'),

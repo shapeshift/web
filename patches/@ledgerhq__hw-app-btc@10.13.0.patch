@@ -1,11 +1,12 @@
 diff --git a/lib/constants.d.ts b/lib/constants.d.ts
-index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf099df59a87 100644
+index 87e601d5301554320e6de0109844251506ec478a..ec83d84a05c427b6d70b2c85f447d846a7cf876d 100644
 --- a/lib/constants.d.ts
 +++ b/lib/constants.d.ts
-@@ -11,6 +11,9 @@ export declare const OP_EQUALVERIFY = 136;
+@@ -11,6 +11,10 @@ export declare const OP_EQUALVERIFY = 136;
  export declare const OP_CHECKSIG = 172;
  export declare const OP_RETURN = 106;
  export declare const ZCASH_ACTIVATION_HEIGHTS: {
++    NU8: number;
 +    NU7: number;
 +    NU6_3: number;
 +    NU6_2: number;
@@ -13,13 +14,15 @@ index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf09
      NU6: number;
      NU5: number;
 diff --git a/lib/constants.js b/lib/constants.js
-index 95c0eae2aefb17da82e558d51258173f654e61f3..d8107f2f36773644f347c036aa4413dd060416e2 100644
+index 95c0eae2aefb17da82e558d51258173f654e61f3..0948bd765004fa6978dd0cbb09e412addfb5986d 100644
 --- a/lib/constants.js
 +++ b/lib/constants.js
-@@ -22,6 +22,12 @@ exports.OP_RETURN = 0x6a;
+@@ -22,6 +22,14 @@ exports.OP_RETURN = 0x6a;
  exports.ZCASH_ACTIVATION_HEIGHTS = {
      // https://zcash.readthedocs.io/en/latest/rtd_pages/nu_dev_guide.html
      //
++    // https://zips.z.cash/zip-0280
++    NU8: 3685000,
 +    // https://zips.z.cash/zip-0259
 +    NU7: 3543405,
 +    // https://zips.z.cash/zip-0258
@@ -30,16 +33,19 @@ index 95c0eae2aefb17da82e558d51258173f654e61f3..d8107f2f36773644f347c036aa4413dd
      // https://github.com/zcash/zcash/releases/tag/v6.10.0
      NU6_1: 3146400,
 diff --git a/lib/createTransaction.js b/lib/createTransaction.js
-index 555bb89273a7474b89055460d73bb1a4701c3f01..b3046a9a017b52c1c97ec12ae5ffc1d59c4deae5 100644
+index 555bb89273a7474b89055460d73bb1a4701c3f01..546bf5dfbfc34c8fbea8922dac2237d758ca015e 100644
 --- a/lib/createTransaction.js
 +++ b/lib/createTransaction.js
-@@ -25,8 +25,17 @@ const defaultsSignTransaction = {
+@@ -25,8 +25,20 @@ const defaultsSignTransaction = {
  };
  const getZcashBranchId = (blockHeight) => {
      const branchId = Buffer.alloc(4);
 -    if (!blockHeight || blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU6_1) {
-+    if (!blockHeight || blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU7) {
++    if (!blockHeight || blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU8) {
          // NOTE: null and undefined should default to latest version
++        branchId.writeUInt32LE(0x42e13092, 0);
++    }
++    else if (blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU7) {
 +        branchId.writeUInt32LE(0x77190ad9, 0);
 +    }
 +    else if (blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU6_3) {
@@ -52,39 +58,218 @@ index 555bb89273a7474b89055460d73bb1a4701c3f01..b3046a9a017b52c1c97ec12ae5ffc1d5
          branchId.writeUInt32LE(0x4dec4df0, 0);
      }
      else if (blockHeight >= constants_1.ZCASH_ACTIVATION_HEIGHTS.NU6) {
+@@ -147,10 +159,21 @@ async function createTransaction(transport, arg) {
+     // first pass on inputs to get trusted inputs
+     for (const input of inputs) {
+         if (!resuming) {
+-            if (isZcash) {
+-                input[0].consensusBranchId = (0, exports.getZcashBranchId)(input[4]);
++            if (isZcash && !input[0].expectedZcashInput) {
++                throw new Error("Zcash input is missing its expected outpoint and amount");
++            }
++            // The parent header commits to its original branch, even for unconfirmed inputs.
++            if (isZcash && useTrustedInputForSegwit && !input[0].consensusBranchId) {
++                throw new Error("Zcash trusted input requires a funding branch ID");
+             }
+             const trustedInput = await getTrustedInputCall(transport, input[1], input[0], additionals);
++            if (isZcash && useTrustedInputForSegwit) {
++                // Ledger returns a 4-byte prefix, outpoint, amount and 8-byte MAC.
++                const token = Buffer.from(trustedInput, "hex");
++                if (token.length !== 56 || !token.subarray(4, 48).equals(input[0].expectedZcashInput)) {
++                    throw new Error("Zcash trusted input does not match the selected UTXO");
++                }
++            }
+             (0, logs_1.log)("hw", "got trustedInput=" + trustedInput);
+             const sequence = Buffer.alloc(4);
+             sequence.writeUInt32LE(input.length >= 4 && typeof input[3] === "number" ? input[3] : constants_1.DEFAULT_SEQUENCE, 0);
+diff --git a/lib/getTrustedInput.js b/lib/getTrustedInput.js
+index 849fd55874a0ff579713a22c314b28ca2fa403a7..ef56315f8336b361f116c48b481c282889bbcc30 100644
+--- a/lib/getTrustedInput.js
++++ b/lib/getTrustedInput.js
+@@ -86,13 +86,19 @@ async function getTrustedInput(transport, indexLookup, transaction, additionals
+             (0, varint_1.createVarint)(output.script.length),
+             output.script,
+         ]);
+-        await getTrustedInputRaw(transport, data);
++        // APDUs carry at most 255 bytes; the device reassembles longer output scripts.
++        for (let offset = 0; offset < data.length; offset += 255) {
++            await getTrustedInputRaw(transport, data.subarray(offset, offset + 255));
++        }
+     }
+     if (isZcash) {
+         const data = Buffer.concat([
+             (0, varint_1.createVarint)(transaction.sapling?.vSpendsSapling.length || 0),
+             (0, varint_1.createVarint)(transaction.sapling?.vOutputSapling.length || 0),
+             (0, varint_1.createVarint)(transaction.orchard?.vActions.length || 0),
++            ...(transaction.version.readUInt32LE(0) === 0x80000006
++                ? [(0, varint_1.createVarint)(transaction.ironwood?.vActions.length || 0)]
++                : []),
+         ]);
+         await getTrustedInputRaw(transport, data);
+         if (transaction.sapling) {
+@@ -101,6 +107,9 @@ async function getTrustedInput(transport, indexLookup, transaction, additionals
+         if (transaction.orchard) {
+             await sendOrchard(transport, transaction.orchard);
+         }
++        if (transaction.ironwood) {
++            await sendOrchard(transport, transaction.ironwood);
++        }
+     }
+     const endData = [];
+     if (nExpiryHeight && nExpiryHeight.length > 0) {
 diff --git a/lib/getTrustedInputBIP143.js b/lib/getTrustedInputBIP143.js
-index de0c1eea030480e16387f715c875ac986b013624..bfd806d08e55ae47c5f50870b9abeb2fdc75e99d 100644
+index de0c1eea030480e16387f715c875ac986b013624..3593e42df79b3e69dfe750fc51de53935d821636 100644
 --- a/lib/getTrustedInputBIP143.js
 +++ b/lib/getTrustedInputBIP143.js
-@@ -4,6 +4,20 @@ exports.getTrustedInputBIP143 = void 0;
+@@ -4,6 +4,10 @@ exports.getTrustedInputBIP143 = void 0;
  const sha256_1 = require("@noble/hashes/sha256");
  const serializeTransaction_1 = require("./serializeTransaction");
  function getTrustedInputBIP143(transport, indexLookup, transaction, additionals = []) {
-+    // Zcash v5 identifies transactions by their ZIP-244 txid, not by SHA256d of the serialized
-+    // transaction, so use the txid @shapeshiftoss/hdwallet-ledger supplies via _customZcashTxId.
-+    if (additionals &&
-+        additionals.includes("zcash") &&
-+        transaction &&
-+        transaction._customZcashTxId &&
-+        transaction._customZcashAmount) {
-+        const zcashHash = Buffer.from(transaction._customZcashTxId, "hex").reverse();
-+        const zcashIndex = Buffer.alloc(4);
-+        zcashIndex.writeUInt32LE(indexLookup, 0);
-+        const zcashAmount = Buffer.alloc(8);
-+        zcashAmount.writeBigUInt64LE(BigInt(transaction._customZcashAmount));
-+        return Buffer.concat([zcashHash, zcashIndex, zcashAmount]).toString("hex");
++    // Zcash app 2.x signs from the host's ZIP 244 outpoint and amount without reading the parent.
++    if (additionals.includes("zcash") && transaction?.expectedZcashInput) {
++        return transaction.expectedZcashInput.toString("hex");
 +    }
      if (!transaction) {
          throw new Error("getTrustedInputBIP143: missing tx");
      }
+diff --git a/lib/splitTransaction.js b/lib/splitTransaction.js
+index 30aa0ec41156fef5035aed6c53368cbd99e80073..3139963ec5f148cdea20ec8aa6ddc603eea19fde 100644
+--- a/lib/splitTransaction.js
++++ b/lib/splitTransaction.js
+@@ -20,10 +20,16 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
+     const isZcash = additionals.includes("zcash");
+     const transaction = Buffer.from(transactionHex, "hex");
+     const version = transaction.slice(offset, offset + 4);
++    const isZcashv6 = isZcash && version.equals(Buffer.from([0x06, 0x00, 0x00, 0x80]));
+     const overwinter = version.equals(Buffer.from([0x03, 0x00, 0x00, 0x80])) ||
+         version.equals(Buffer.from([0x04, 0x00, 0x00, 0x80])) ||
+-        version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80]));
++        version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80])) ||
++        isZcashv6;
+     const isZcashv5 = isZcash && version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80]));
++    const isZcashv5Plus = isZcashv5 || isZcashv6;
++    if (isZcash && !isZcashv5Plus) {
++        throw new Error("Ledger Zcash requires a v5 or v6 funding transaction");
++    }
+     offset += 4;
+     if (isSegwitSupported &&
+         transaction[offset] === 0 &&
+@@ -36,7 +42,14 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
+         nVersionGroupId = transaction.slice(offset, 4 + offset);
+         offset += 4;
+     }
+-    if (isZcashv5) {
++    if (isZcashv5 && !nVersionGroupId.equals(Buffer.from([0x0a, 0x27, 0xa7, 0x26]))) {
++        throw new Error("splitTransaction: unexpected Zcash v5 version group id");
++    }
++    if (isZcashv6 && !nVersionGroupId.equals(Buffer.from([0x98, 0xb6, 0x84, 0xd8]))) {
++        throw new Error(
++            `splitTransaction: unexpected Zcash v6 version group id ${nVersionGroupId.toString("hex")}`);
++    }
++    if (isZcashv5Plus) {
+         locktime = transaction.slice(offset + 4, offset + 8);
+         nExpiryHeight = transaction.slice(offset + 8, offset + 12);
+         offset += 12;
+@@ -91,10 +104,20 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
+     }
+     let sapling;
+     let orchard;
++    let ironwood;
+     if (hasExtraData) {
+-        if (isZcashv5) {
++        if (isZcashv5Plus) {
+             ({ sapling, offset } = splitSaplingPart(transaction, offset));
+             ({ orchard, offset } = splitOrchardPart(transaction, offset));
++            if (isZcashv6) {
++                // ZIP 229: Ironwood uses the Orchard layout. Anchors are excluded
++                // from v6 txid digests, but still occupy space in the wire format.
++                ({ orchard: ironwood, offset } = splitOrchardPart(transaction, offset));
++                if (sapling) sapling.anchorSapling = Buffer.alloc(0);
++                if (orchard) orchard.anchor = Buffer.alloc(0);
++                if (ironwood) ironwood.anchor = Buffer.alloc(0);
++            }
++            if (offset !== transaction.length) throw new Error("Invalid Zcash bundle length");
+             extraData = transaction.subarray(offset);
+         }
+     }
+@@ -102,16 +125,16 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
+         witnessScript = transaction.slice(offset, -4);
+         locktime = transaction.slice(transaction.length - 4);
+     }
+-    else if (!isZcashv5) {
++    else if (!isZcashv5Plus) {
+         locktime = transaction.slice(offset, offset + 4);
+     }
+     offset += 4;
+-    if ((overwinter || isDecred) && !isZcashv5) {
++    if ((overwinter || isDecred) && !isZcashv5Plus) {
+         nExpiryHeight = transaction.slice(offset, offset + 4);
+         offset += 4;
+     }
+     if (hasExtraData) {
+-        if (!isZcashv5) {
++        if (!isZcashv5Plus) {
+             extraData = transaction.slice(offset);
+         }
+     }
+@@ -149,6 +172,8 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
+         extraData,
+         sapling,
+         orchard,
++        ...(isZcashv5Plus && { consensusBranchId: transaction.subarray(8, 12) }),
++        ...(isZcashv6 && { ironwood }),
+     };
+     (0, logs_1.log)("btc", `splitTransaction ${transactionHex}:\n${(0, debug_1.formatTransactionDebug)(t)}`);
+     return t;
+@@ -160,6 +185,9 @@ exports.splitTransaction = splitTransaction;
+ function splitSaplingPart(transaction, offset) {
+     let varint = (0, varint_1.getVarint)(transaction, offset);
+     const nSpendsSapling = varint[0];
++    if (nSpendsSapling < 0 || nSpendsSapling * 96 > transaction.length - offset) {
++        throw new Error("Invalid Zcash bundle count");
++    }
+     offset += varint[1];
+     const vSpendsSapling = [];
+     for (let i = 0; i < nSpendsSapling; i++) {
+@@ -177,6 +205,9 @@ function splitSaplingPart(transaction, offset) {
+     }
+     varint = (0, varint_1.getVarint)(transaction, offset);
+     const nOutputsSapling = varint[0];
++    if (nOutputsSapling < 0 || nOutputsSapling * 756 > transaction.length - offset) {
++        throw new Error("Invalid Zcash bundle count");
++    }
+     offset += varint[1];
+     const vOutputSapling = [];
+     for (let i = 0; i < nOutputsSapling; i++) {
+@@ -250,6 +281,9 @@ function splitOrchardPart(transaction, offset) {
+     // orchard
+     let varint = (0, varint_1.getVarint)(transaction, offset);
+     const nActionsOrchard = varint[0];
++    if (nActionsOrchard < 0 || nActionsOrchard * 820 > transaction.length - offset) {
++        throw new Error("Invalid Zcash bundle count");
++    }
+     offset += varint[1];
+     let orchard;
+     if (nActionsOrchard > 0) {
+@@ -292,6 +326,9 @@ function splitOrchardPart(transaction, offset) {
+         varint = (0, varint_1.getVarint)(transaction, offset);
+         const sizeProofsOrchard = transaction.subarray(offset, offset + varint[1]);
+         offset += varint[1];
++        if (varint[0] < 0 || varint[0] > transaction.length - offset) {
++            throw new Error("Invalid Zcash proof length");
++        }
+         // proof field
+         const proofsOrchard = transaction.subarray(offset, offset + varint[0]);
+         offset += varint[0];
 diff --git a/lib-es/constants.d.ts b/lib-es/constants.d.ts
-index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf099df59a87 100644
+index 87e601d5301554320e6de0109844251506ec478a..ec83d84a05c427b6d70b2c85f447d846a7cf876d 100644
 --- a/lib-es/constants.d.ts
 +++ b/lib-es/constants.d.ts
-@@ -11,6 +11,9 @@ export declare const OP_EQUALVERIFY = 136;
+@@ -11,6 +11,10 @@ export declare const OP_EQUALVERIFY = 136;
  export declare const OP_CHECKSIG = 172;
  export declare const OP_RETURN = 106;
  export declare const ZCASH_ACTIVATION_HEIGHTS: {
++    NU8: number;
 +    NU7: number;
 +    NU6_3: number;
 +    NU6_2: number;
@@ -92,13 +277,15 @@ index 87e601d5301554320e6de0109844251506ec478a..b2b3d5c70d1e830b24b48876b330bf09
      NU6: number;
      NU5: number;
 diff --git a/lib-es/constants.js b/lib-es/constants.js
-index f5193c271bc13950aecb3b75c2bca69ed57248bd..29b66d2427417f5928264951ecee591faf66152c 100644
+index f5193c271bc13950aecb3b75c2bca69ed57248bd..52f10be1226be6fa34bebeb140530f560470ce93 100644
 --- a/lib-es/constants.js
 +++ b/lib-es/constants.js
-@@ -19,6 +19,12 @@ export const OP_RETURN = 0x6a;
+@@ -19,6 +19,14 @@ export const OP_RETURN = 0x6a;
  export const ZCASH_ACTIVATION_HEIGHTS = {
      // https://zcash.readthedocs.io/en/latest/rtd_pages/nu_dev_guide.html
      //
++    // https://zips.z.cash/zip-0280
++    NU8: 3685000,
 +    // https://zips.z.cash/zip-0259
 +    NU7: 3543405,
 +    // https://zips.z.cash/zip-0258
@@ -109,16 +296,19 @@ index f5193c271bc13950aecb3b75c2bca69ed57248bd..29b66d2427417f5928264951ecee591f
      // https://github.com/zcash/zcash/releases/tag/v6.10.0
      NU6_1: 3146400,
 diff --git a/lib-es/createTransaction.js b/lib-es/createTransaction.js
-index 0f6fccd341f39e166167d81ad68da19dc944db78..0cb5ae220233a0f15dcdfc330755a413dc6a1d80 100644
+index 0f6fccd341f39e166167d81ad68da19dc944db78..901f7853ead7949b11039bccb391912e45578fc5 100644
 --- a/lib-es/createTransaction.js
 +++ b/lib-es/createTransaction.js
-@@ -22,8 +22,17 @@ const defaultsSignTransaction = {
+@@ -22,8 +22,20 @@ const defaultsSignTransaction = {
  };
  export const getZcashBranchId = (blockHeight) => {
      const branchId = Buffer.alloc(4);
 -    if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_1) {
-+    if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU7) {
++    if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU8) {
          // NOTE: null and undefined should default to latest version
++        branchId.writeUInt32LE(0x42e13092, 0);
++    }
++    else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU7) {
 +        branchId.writeUInt32LE(0x77190ad9, 0);
 +    }
 +    else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_3) {
@@ -131,36 +321,85 @@ index 0f6fccd341f39e166167d81ad68da19dc944db78..0cb5ae220233a0f15dcdfc330755a413
          branchId.writeUInt32LE(0x4dec4df0, 0);
      }
      else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6) {
+@@ -142,10 +154,21 @@ export async function createTransaction(transport, arg) {
+     // first pass on inputs to get trusted inputs
+     for (const input of inputs) {
+         if (!resuming) {
+-            if (isZcash) {
+-                input[0].consensusBranchId = getZcashBranchId(input[4]);
++            if (isZcash && !input[0].expectedZcashInput) {
++                throw new Error("Zcash input is missing its expected outpoint and amount");
++            }
++            // The parent header commits to its original branch, even for unconfirmed inputs.
++            if (isZcash && useTrustedInputForSegwit && !input[0].consensusBranchId) {
++                throw new Error("Zcash trusted input requires a funding branch ID");
+             }
+             const trustedInput = await getTrustedInputCall(transport, input[1], input[0], additionals);
++            if (isZcash && useTrustedInputForSegwit) {
++                // Ledger returns a 4-byte prefix, outpoint, amount and 8-byte MAC.
++                const token = Buffer.from(trustedInput, "hex");
++                if (token.length !== 56 || !token.subarray(4, 48).equals(input[0].expectedZcashInput)) {
++                    throw new Error("Zcash trusted input does not match the selected UTXO");
++                }
++            }
+             log("hw", "got trustedInput=" + trustedInput);
+             const sequence = Buffer.alloc(4);
+             sequence.writeUInt32LE(input.length >= 4 && typeof input[3] === "number" ? input[3] : DEFAULT_SEQUENCE, 0);
+diff --git a/lib-es/getTrustedInput.js b/lib-es/getTrustedInput.js
+index 07312b6a997fcfdefe7ecfa37c450701e2ccd208..a5be83c2dc928af30e0e8e9eae94344d0b5b79a2 100644
+--- a/lib-es/getTrustedInput.js
++++ b/lib-es/getTrustedInput.js
+@@ -79,13 +79,19 @@ export async function getTrustedInput(transport, indexLookup, transaction, addit
+             createVarint(output.script.length),
+             output.script,
+         ]);
+-        await getTrustedInputRaw(transport, data);
++        // APDUs carry at most 255 bytes; the device reassembles longer output scripts.
++        for (let offset = 0; offset < data.length; offset += 255) {
++            await getTrustedInputRaw(transport, data.subarray(offset, offset + 255));
++        }
+     }
+     if (isZcash) {
+         const data = Buffer.concat([
+             createVarint(transaction.sapling?.vSpendsSapling.length || 0),
+             createVarint(transaction.sapling?.vOutputSapling.length || 0),
+             createVarint(transaction.orchard?.vActions.length || 0),
++            ...(transaction.version.readUInt32LE(0) === 0x80000006
++                ? [createVarint(transaction.ironwood?.vActions.length || 0)]
++                : []),
+         ]);
+         await getTrustedInputRaw(transport, data);
+         if (transaction.sapling) {
+@@ -94,6 +100,9 @@ export async function getTrustedInput(transport, indexLookup, transaction, addit
+         if (transaction.orchard) {
+             await sendOrchard(transport, transaction.orchard);
+         }
++        if (transaction.ironwood) {
++            await sendOrchard(transport, transaction.ironwood);
++        }
+     }
+     const endData = [];
+     if (nExpiryHeight && nExpiryHeight.length > 0) {
 diff --git a/lib-es/getTrustedInputBIP143.js b/lib-es/getTrustedInputBIP143.js
-index 05a31908bbe08dabf89ccd3bb8cd847cffc63a1d..969c6212797296bebac7095f45fd7648c8052bd6 100644
+index 05a31908bbe08dabf89ccd3bb8cd847cffc63a1d..df659c4b314786f0a47df9c157cb19346e4f21c3 100644
 --- a/lib-es/getTrustedInputBIP143.js
 +++ b/lib-es/getTrustedInputBIP143.js
-@@ -1,6 +1,20 @@
+@@ -1,6 +1,10 @@
  import { sha256 } from "@noble/hashes/sha256";
  import { serializeTransaction } from "./serializeTransaction";
  export function getTrustedInputBIP143(transport, indexLookup, transaction, additionals = []) {
-+    // Zcash v5 identifies transactions by their ZIP-244 txid, not by SHA256d of the serialized
-+    // transaction, so use the txid @shapeshiftoss/hdwallet-ledger supplies via _customZcashTxId.
-+    if (additionals &&
-+        additionals.includes("zcash") &&
-+        transaction &&
-+        transaction._customZcashTxId &&
-+        transaction._customZcashAmount) {
-+        const zcashHash = Buffer.from(transaction._customZcashTxId, "hex").reverse();
-+        const zcashIndex = Buffer.alloc(4);
-+        zcashIndex.writeUInt32LE(indexLookup, 0);
-+        const zcashAmount = Buffer.alloc(8);
-+        zcashAmount.writeBigUInt64LE(BigInt(transaction._customZcashAmount));
-+        return Buffer.concat([zcashHash, zcashIndex, zcashAmount]).toString("hex");
++    // Zcash app 2.x signs from the host's ZIP 244 outpoint and amount without reading the parent.
++    if (additionals.includes("zcash") && transaction?.expectedZcashInput) {
++        return transaction.expectedZcashInput.toString("hex");
 +    }
      if (!transaction) {
          throw new Error("getTrustedInputBIP143: missing tx");
      }
 diff --git a/lib-es/splitTransaction.js b/lib-es/splitTransaction.js
-index cead50a1857019265f6ddde20fbf6c410b41ceb9..e99b9b6fab3e0a9258e4ea1a1be8057d4801ca94 100644
+index cead50a1857019265f6ddde20fbf6c410b41ceb9..d128a3d759232ce3ef10203ba7a978904cb4a30d 100644
 --- a/lib-es/splitTransaction.js
 +++ b/lib-es/splitTransaction.js
-@@ -17,10 +17,13 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
+@@ -17,10 +17,16 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
      const isZcash = additionals.includes("zcash");
      const transaction = Buffer.from(transactionHex, "hex");
      const version = transaction.slice(offset, offset + 4);
@@ -172,14 +411,20 @@ index cead50a1857019265f6ddde20fbf6c410b41ceb9..e99b9b6fab3e0a9258e4ea1a1be8057d
 +        isZcashv6;
      const isZcashv5 = isZcash && version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80]));
 +    const isZcashv5Plus = isZcashv5 || isZcashv6;
++    if (isZcash && !isZcashv5Plus) {
++        throw new Error("Ledger Zcash requires a v5 or v6 funding transaction");
++    }
      offset += 4;
      if (isSegwitSupported &&
          transaction[offset] === 0 &&
-@@ -33,7 +36,11 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
+@@ -33,7 +39,14 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
          nVersionGroupId = transaction.slice(offset, 4 + offset);
          offset += 4;
      }
 -    if (isZcashv5) {
++    if (isZcashv5 && !nVersionGroupId.equals(Buffer.from([0x0a, 0x27, 0xa7, 0x26]))) {
++        throw new Error("splitTransaction: unexpected Zcash v5 version group id");
++    }
 +    if (isZcashv6 && !nVersionGroupId.equals(Buffer.from([0x98, 0xb6, 0x84, 0xd8]))) {
 +        throw new Error(
 +            `splitTransaction: unexpected Zcash v6 version group id ${nVersionGroupId.toString("hex")}`);
@@ -188,7 +433,29 @@ index cead50a1857019265f6ddde20fbf6c410b41ceb9..e99b9b6fab3e0a9258e4ea1a1be8057d
          locktime = transaction.slice(offset + 4, offset + 8);
          nExpiryHeight = transaction.slice(offset + 8, offset + 12);
          offset += 12;
-@@ -99,16 +106,16 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
+@@ -88,10 +101,20 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
+     }
+     let sapling;
+     let orchard;
++    let ironwood;
+     if (hasExtraData) {
+-        if (isZcashv5) {
++        if (isZcashv5Plus) {
+             ({ sapling, offset } = splitSaplingPart(transaction, offset));
+             ({ orchard, offset } = splitOrchardPart(transaction, offset));
++            if (isZcashv6) {
++                // ZIP 229: Ironwood uses the Orchard layout. Anchors are excluded
++                // from v6 txid digests, but still occupy space in the wire format.
++                ({ orchard: ironwood, offset } = splitOrchardPart(transaction, offset));
++                if (sapling) sapling.anchorSapling = Buffer.alloc(0);
++                if (orchard) orchard.anchor = Buffer.alloc(0);
++                if (ironwood) ironwood.anchor = Buffer.alloc(0);
++            }
++            if (offset !== transaction.length) throw new Error("Invalid Zcash bundle length");
+             extraData = transaction.subarray(offset);
+         }
+     }
+@@ -99,16 +122,16 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
          witnessScript = transaction.slice(offset, -4);
          locktime = transaction.slice(transaction.length - 4);
      }
@@ -208,55 +475,52 @@ index cead50a1857019265f6ddde20fbf6c410b41ceb9..e99b9b6fab3e0a9258e4ea1a1be8057d
              extraData = transaction.slice(offset);
          }
      }
-diff --git a/lib/splitTransaction.js b/lib/splitTransaction.js
-index 30aa0ec41156fef5035aed6c53368cbd99e80073..ddce45f43dd4c0e73fee8a242e7169ccc33b1c7f 100644
---- a/lib/splitTransaction.js
-+++ b/lib/splitTransaction.js
-@@ -20,10 +20,13 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
-     const isZcash = additionals.includes("zcash");
-     const transaction = Buffer.from(transactionHex, "hex");
-     const version = transaction.slice(offset, offset + 4);
-+    const isZcashv6 = isZcash && version.equals(Buffer.from([0x06, 0x00, 0x00, 0x80]));
-     const overwinter = version.equals(Buffer.from([0x03, 0x00, 0x00, 0x80])) ||
-         version.equals(Buffer.from([0x04, 0x00, 0x00, 0x80])) ||
--        version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80]));
-+        version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80])) ||
-+        isZcashv6;
-     const isZcashv5 = isZcash && version.equals(Buffer.from([0x05, 0x00, 0x00, 0x80]));
-+    const isZcashv5Plus = isZcashv5 || isZcashv6;
-     offset += 4;
-     if (isSegwitSupported &&
-         transaction[offset] === 0 &&
-@@ -36,7 +39,11 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
-         nVersionGroupId = transaction.slice(offset, 4 + offset);
-         offset += 4;
-     }
--    if (isZcashv5) {
-+    if (isZcashv6 && !nVersionGroupId.equals(Buffer.from([0x98, 0xb6, 0x84, 0xd8]))) {
-+        throw new Error(
-+            `splitTransaction: unexpected Zcash v6 version group id ${nVersionGroupId.toString("hex")}`);
+@@ -146,6 +169,8 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
+         extraData,
+         sapling,
+         orchard,
++        ...(isZcashv5Plus && { consensusBranchId: transaction.subarray(8, 12) }),
++        ...(isZcashv6 && { ironwood }),
+     };
+     log("btc", `splitTransaction ${transactionHex}:\n${formatTransactionDebug(t)}`);
+     return t;
+@@ -156,6 +181,9 @@ export function splitTransaction(transactionHex, isSegwitSupported = false, hasE
+ function splitSaplingPart(transaction, offset) {
+     let varint = getVarint(transaction, offset);
+     const nSpendsSapling = varint[0];
++    if (nSpendsSapling < 0 || nSpendsSapling * 96 > transaction.length - offset) {
++        throw new Error("Invalid Zcash bundle count");
 +    }
-+    if (isZcashv5Plus) {
-         locktime = transaction.slice(offset + 4, offset + 8);
-         nExpiryHeight = transaction.slice(offset + 8, offset + 12);
-         offset += 12;
-@@ -102,16 +109,16 @@ function splitTransaction(transactionHex, isSegwitSupported = false, hasExtraDat
-         witnessScript = transaction.slice(offset, -4);
-         locktime = transaction.slice(transaction.length - 4);
+     offset += varint[1];
+     const vSpendsSapling = [];
+     for (let i = 0; i < nSpendsSapling; i++) {
+@@ -173,6 +201,9 @@ function splitSaplingPart(transaction, offset) {
      }
--    else if (!isZcashv5) {
-+    else if (!isZcashv5Plus) {
-         locktime = transaction.slice(offset, offset + 4);
-     }
-     offset += 4;
--    if ((overwinter || isDecred) && !isZcashv5) {
-+    if ((overwinter || isDecred) && !isZcashv5Plus) {
-         nExpiryHeight = transaction.slice(offset, offset + 4);
-         offset += 4;
-     }
-     if (hasExtraData) {
--        if (!isZcashv5) {
-+        if (!isZcashv5Plus) {
-             extraData = transaction.slice(offset);
-         }
-     }
+     varint = getVarint(transaction, offset);
+     const nOutputsSapling = varint[0];
++    if (nOutputsSapling < 0 || nOutputsSapling * 756 > transaction.length - offset) {
++        throw new Error("Invalid Zcash bundle count");
++    }
+     offset += varint[1];
+     const vOutputSapling = [];
+     for (let i = 0; i < nOutputsSapling; i++) {
+@@ -246,6 +277,9 @@ function splitOrchardPart(transaction, offset) {
+     // orchard
+     let varint = getVarint(transaction, offset);
+     const nActionsOrchard = varint[0];
++    if (nActionsOrchard < 0 || nActionsOrchard * 820 > transaction.length - offset) {
++        throw new Error("Invalid Zcash bundle count");
++    }
+     offset += varint[1];
+     let orchard;
+     if (nActionsOrchard > 0) {
+@@ -288,6 +322,9 @@ function splitOrchardPart(transaction, offset) {
+         varint = getVarint(transaction, offset);
+         const sizeProofsOrchard = transaction.subarray(offset, offset + varint[1]);
+         offset += varint[1];
++        if (varint[0] < 0 || varint[0] > transaction.length - offset) {
++            throw new Error("Invalid Zcash proof length");
++        }
+         // proof field
+         const proofsOrchard = transaction.subarray(offset, offset + varint[0]);
+         offset += varint[0];

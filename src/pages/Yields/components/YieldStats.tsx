@@ -3,16 +3,13 @@ import { memo, useMemo } from 'react'
 import { useTranslate } from 'react-polyglot'
 import { useSearchParams } from 'react-router-dom'
 
-import { Amount } from '@/components/Amount/Amount'
 import { bnOrZero } from '@/lib/bignumber/bignumber'
 import type { AugmentedYieldDto } from '@/lib/yieldxyz/types'
 import { getDefaultValidatorForYield, isStakingYieldType } from '@/lib/yieldxyz/utils'
+import { YieldTvl } from '@/pages/Yields/components/YieldTvl'
 import type { NormalizedYieldBalances } from '@/react-queries/queries/yieldxyz/useAllYieldBalances'
 import { useYieldValidators } from '@/react-queries/queries/yieldxyz/useYieldValidators'
-import {
-  selectMarketDataByAssetIdUserCurrency,
-  selectUserCurrencyToUsdRate,
-} from '@/state/slices/selectors'
+import { selectUsdRateByAssetId } from '@/state/slices/selectors'
 import { useAppSelector } from '@/state/store'
 
 type YieldStatsProps = {
@@ -22,10 +19,9 @@ type YieldStatsProps = {
 
 export const YieldStats = memo(({ yieldItem, balances }: YieldStatsProps) => {
   const translate = useTranslate()
-  const userCurrencyToUsdRate = useAppSelector(selectUserCurrencyToUsdRate)
   const inputTokenAssetId = yieldItem.inputTokens[0]?.assetId ?? ''
-  const inputTokenMarketData = useAppSelector(state =>
-    selectMarketDataByAssetIdUserCurrency(state, inputTokenAssetId),
+  const inputTokenUsdRate = useAppSelector(state =>
+    selectUsdRateByAssetId(state, inputTokenAssetId),
   )
 
   const [searchParams] = useSearchParams()
@@ -58,17 +54,11 @@ export const YieldStats = memo(({ yieldItem, balances }: YieldStatsProps) => {
 
   const validatorTvl =
     selectedValidator && 'tvl' in selectedValidator ? selectedValidator.tvl : undefined
-  const tvl = bnOrZero(yieldItem.statistics?.tvl ?? validatorTvl).toNumber()
+  const tvl = yieldItem.statistics?.tvl ?? validatorTvl
 
-  const tvlUserCurrency = useMemo(
-    () =>
-      yieldItem.statistics?.tvlUsd
-        ? bnOrZero(yieldItem.statistics.tvlUsd).times(userCurrencyToUsdRate).toFixed()
-        : bnOrZero(tvl)
-            .times(bnOrZero(inputTokenMarketData?.price))
-            .toFixed(),
-    [yieldItem.statistics?.tvlUsd, userCurrencyToUsdRate, tvl, inputTokenMarketData?.price],
-  )
+  const tvlUsd =
+    yieldItem.statistics?.tvlUsd ||
+    (tvl && inputTokenUsdRate ? bnOrZero(tvl).times(inputTokenUsdRate).toFixed() : undefined)
 
   const validatorMetadata = useMemo(
     () =>
@@ -86,7 +76,9 @@ export const YieldStats = memo(({ yieldItem, balances }: YieldStatsProps) => {
             <Text fontSize='xs' color='text.subtle' textTransform='uppercase' mb={1}>
               {translate('yieldXYZ.tvl')}
             </Text>
-            <Amount.Fiat value={tvlUserCurrency} abbreviated fontSize='sm' fontWeight='bold' />
+            <Box fontSize='sm' fontWeight='bold'>
+              <YieldTvl tvlUsd={tvlUsd} />
+            </Box>
           </Box>
 
           <Box data-testid='yield-stat-reward-schedule'>

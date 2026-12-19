@@ -10,7 +10,7 @@ const UTXO_FORMATS: Record<string, AddressFormat> = {
   [CHAIN_REFERENCE.BitcoinCashMainnet]: { label: 'Bitcoin Cash', hint: 'bitcoincash:q... or 1...' },
   [CHAIN_REFERENCE.LitecoinMainnet]: { label: 'Litecoin', hint: 'ltc1... or L... or M...' },
   [CHAIN_REFERENCE.DogecoinMainnet]: { label: 'Dogecoin', hint: 'D...' },
-  [CHAIN_REFERENCE.ZcashMainnet]: { label: 'Zcash', hint: 't1... or t3...' },
+  [CHAIN_REFERENCE.ZcashMainnet]: { label: 'Zcash', hint: 't1... or t3... or tex1...' },
 }
 
 const COSMOS_SDK_FORMATS: Record<string, AddressFormat> = {

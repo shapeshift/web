@@ -12,7 +12,7 @@ const ENABLED_SWAPPER_NAMES = new Set<string>(Object.values(SwapperName))
 
 export type UseSwapRatesParams = {
   sellAssetId: AssetId | undefined
-  sellChainId: string
+  canSignSellChain: boolean
   buyAssetId: AssetId | undefined
   allowShapeshiftRedirect: boolean
   sellAmountCryptoBaseUnit: string | undefined
@@ -29,7 +29,7 @@ export const useSwapRates = (
 ): UseQueryResult<TradeRate[]> => {
   const {
     sellAssetId,
-    sellChainId,
+    canSignSellChain,
     buyAssetId,
     allowShapeshiftRedirect,
     sellAmountCryptoBaseUnit,
@@ -53,6 +53,7 @@ export const useSwapRates = (
       slippageTolerancePercentageDecimal,
       allowedSwapperNames,
       allowShapeshiftRedirect,
+      canSignSellChain,
     ],
     queryFn: async (): Promise<TradeRate[]> => {
       if (!sellAssetId || !buyAssetId || !amountCryptoBaseUnit) {
@@ -72,7 +73,7 @@ export const useSwapRates = (
           !rate.error &&
           rate.buyAmountCryptoBaseUnit !== '0' &&
           ENABLED_SWAPPER_NAMES.has(rate.swapperName) &&
-          (allowShapeshiftRedirect || isSwappableRate(sellChainId, rate)),
+          (allowShapeshiftRedirect || isSwappableRate(canSignSellChain, rate)),
       )
 
       if (allowedSwapperNames?.length) {

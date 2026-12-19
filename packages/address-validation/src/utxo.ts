@@ -1,6 +1,12 @@
 import { bytesToHex } from '@noble/hashes/utils'
 
-import { decodeBase58Check, decodeBech32, startsWithBytes, wordsToBytes } from './encoding'
+import {
+  decodeBase58Check,
+  decodeBech32,
+  encodeBase58Check,
+  startsWithBytes,
+  wordsToBytes,
+} from './encoding'
 
 // CAIP-2 references: the first 32 hex digits of each chain's genesis block hash
 const BITCOIN = '000000000019d6689c085ae165831e93'
@@ -23,6 +29,7 @@ const DGUB = [0x02, 0xfa, 0xca, 0xfd]
 type UtxoRules = {
   base58Versions: number[][]
   segwitPrefix?: string
+  texPrefix?: string
   xpubVersions: number[][]
 }
 
@@ -48,6 +55,7 @@ const UTXO_RULES = new Map<string, UtxoRules>([
         [0x1c, 0xb8],
         [0x1c, 0xbd],
       ],
+      texPrefix: 'tex',
       xpubVersions: [XPUB],
     },
   ],
@@ -81,6 +89,16 @@ const isValidSegwitAddress = (address: string, prefix: string): boolean => {
   }
 
   return version === 1 && decoded.variant === 'bech32m' && program.length === 32
+}
+
+// A P2PKH hash that must be paid from transparent inputs
+// https://zips.z.cash/zip-0320
+const decodeTexHash = (address: string, prefix: string): Uint8Array | undefined => {
+  const decoded = decodeBech32(address)
+  if (!decoded || decoded.variant !== 'bech32m' || decoded.prefix !== prefix) return
+
+  const hash = wordsToBytes(decoded.words)
+  if (hash?.length === HASH160_LENGTH) return hash
 }
 
 const CASHADDR_PREFIX = 'bitcoincash'
@@ -147,6 +165,8 @@ export const isValidUtxoAddress = (chainReference: string, address: string): boo
 
   if (rules.segwitPrefix) return isValidSegwitAddress(address, rules.segwitPrefix)
 
+  if (rules.texPrefix) return !!decodeTexHash(address, rules.texPrefix)
+
   if (chainReference === BITCOIN_CASH) return !!parseCashAddr(address)
 
   return false
@@ -158,8 +178,16 @@ export const normalizeUtxoAddress = (chainReference: string, address: string): s
     if (payload) return `${CASHADDR_PREFIX}:${payload}`
   }
 
-  const segwitPrefix = UTXO_RULES.get(chainReference)?.segwitPrefix
-  if (segwitPrefix && isValidSegwitAddress(address, segwitPrefix)) return address.toLowerCase()
+  const rules = UTXO_RULES.get(chainReference)
+  if (!rules) return address
+
+  if (rules.segwitPrefix && isValidSegwitAddress(address, rules.segwitPrefix)) {
+    return address.toLowerCase()
+  }
+
+  // Sanctions lists and swappers know the P2PKH form of the same hash
+  const texHash = rules.texPrefix && decodeTexHash(address, rules.texPrefix)
+  if (texHash) return encodeBase58Check(new Uint8Array([...rules.base58Versions[0], ...texHash]))
 
   return address
 }

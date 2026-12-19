@@ -225,6 +225,29 @@
   object-fit: contain;
 }
 
+.ssw-pair-icon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.ssw-pair-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ssw-pair-icon-left {
+  clip-path: inset(0 50% 0 0);
+}
+
+.ssw-pair-icon-right {
+  clip-path: inset(0 0 0 50%);
+}
+
 .ssw-token-icon-placeholder {
   width: 32px;
   height: 32px;
@@ -605,6 +628,11 @@
   cursor: not-allowed;
 }
 
+.ssw-action-btn.ssw-error:disabled {
+  background: color-mix(in srgb, var(--ssw-error) 6%, var(--ssw-bg-tertiary));
+  color: color-mix(in srgb, var(--ssw-error) 75%, var(--ssw-text-muted));
+}
+
 .ssw-action-btn.ssw-secondary {
   background: color-mix(in srgb, var(--ssw-accent) 15%, var(--ssw-bg-tertiary));
   color: var(--ssw-text-primary);
@@ -922,6 +950,11 @@
   background: transparent;
   border-color: var(--ssw-border);
   color: var(--ssw-text-muted);
+}
+
+.ssw-btn-outline .ssw-action-btn.ssw-error:disabled {
+  border-color: color-mix(in srgb, var(--ssw-error) 30%, var(--ssw-border));
+  color: color-mix(in srgb, var(--ssw-error) 75%, var(--ssw-text-muted));
 }
 
 .ssw-btn-outline .ssw-action-btn.ssw-secondary {

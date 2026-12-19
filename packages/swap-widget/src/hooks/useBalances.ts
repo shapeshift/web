@@ -1,6 +1,4 @@
-import { useAppKitConnection } from '@reown/appkit-adapter-solana/react'
 import { ASSET_NAMESPACE, CHAIN_NAMESPACE, fromAssetId } from '@shapeshiftoss/caip'
-import { Connection, PublicKey } from '@solana/web3.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { getBalance, readContract } from '@wagmi/core'
 import PQueue from 'p-queue'
@@ -9,6 +7,7 @@ import { erc20Abi } from 'viem'
 import { useConfig } from 'wagmi'
 
 import { getBitcoinBalance } from '../api/unchained'
+import { useSolanaWallet } from '../contexts/SolanaWalletContext'
 import type { AssetId } from '../types'
 import {
   formatAmount,
@@ -58,8 +57,6 @@ type ParsedAssetSolana = {
 }
 
 type ParsedAsset = ParsedAssetEvm | ParsedAssetUtxo | ParsedAssetSolana | null
-
-const SOLANA_PUBLIC_RPC = 'https://api.mainnet-beta.solana.com'
 
 const parseAssetIdMultiChain = (assetId: AssetId): ParsedAsset => {
   try {
@@ -334,7 +331,7 @@ export const useSolanaBalance = (
   assetId: AssetId | undefined,
   precision: number = 9,
 ): SingleBalanceResult => {
-  const { connection: walletConnection } = useAppKitConnection()
+  const solanaWallet = useSolanaWallet()
   const parsed = assetId ? parseAssetIdMultiChain(assetId) : null
   const isSolana = parsed?.chainType === 'solana'
   const isNative = isSolana && !('tokenAddress' in parsed && parsed.tokenAddress)
@@ -345,51 +342,16 @@ export const useSolanaBalance = (
       {
         queryKey: ['solanaBalance', address, assetId, isNative],
         queryFn: async () => {
-          if (!address || !assetId || !isSolana) return null
-
-          const connection = walletConnection ?? new Connection(SOLANA_PUBLIC_RPC, 'confirmed')
+          if (!address || !assetId || !isSolana || !solanaWallet) return null
 
           try {
-            const pubKey = new PublicKey(address)
-
-            if (isNative) {
-              const balance = await connection.getBalance(pubKey)
-              return {
-                assetId,
-                balance: balance.toString(),
-                precision,
-              }
-            }
-
-            if (tokenAddress) {
-              const tokenPubKey = new PublicKey(tokenAddress)
-              const tokenAccounts = await connection.getTokenAccountsByOwner(pubKey, {
-                mint: tokenPubKey,
-              })
-
-              if (tokenAccounts.value.length === 0) {
-                return {
-                  assetId,
-                  balance: '0',
-                  precision,
-                }
-              }
-
-              const accountInfo = tokenAccounts.value[0].account.data
-              const balance = accountInfo.slice(64, 72).readBigUInt64LE()
-              return {
-                assetId,
-                balance: balance.toString(),
-                precision,
-              }
-            }
-
-            return null
+            const balance = await solanaWallet.getBalance(address, tokenAddress)
+            return { assetId, balance, precision }
           } catch {
             return null
           }
         },
-        enabled: !!address && !!assetId && isSolana,
+        enabled: !!address && !!assetId && isSolana && !!solanaWallet,
         staleTime: 30_000,
         refetchOnWindowFocus: false,
       },
@@ -546,7 +508,7 @@ export const useMultiChainBalances = (
   assetPrecisions: Record<AssetId, number>,
 ) => {
   const config = useConfig()
-  const { connection: walletConnection } = useAppKitConnection()
+  const solanaWallet = useSolanaWallet()
   const queryClient = useQueryClient()
 
   const groupedAssets = useMemo(() => {
@@ -654,47 +616,16 @@ export const useMultiChainBalances = (
     queries: groupedAssets.solana.map(asset => ({
       queryKey: ['multiChainBalance', 'solana', solanaAddress, asset.assetId, asset.tokenAddress],
       queryFn: async () => {
-        if (!solanaAddress) return null
-
-        const connection = walletConnection ?? new Connection(SOLANA_PUBLIC_RPC, 'confirmed')
+        if (!solanaAddress || !solanaWallet) return null
 
         try {
-          const pubKey = new PublicKey(solanaAddress)
-
-          if (!asset.tokenAddress) {
-            const balance = await connection.getBalance(pubKey)
-            return {
-              assetId: asset.assetId,
-              balance: balance.toString(),
-              precision: asset.precision,
-            }
-          }
-
-          const tokenPubKey = new PublicKey(asset.tokenAddress)
-          const tokenAccounts = await connection.getTokenAccountsByOwner(pubKey, {
-            mint: tokenPubKey,
-          })
-
-          if (tokenAccounts.value.length === 0) {
-            return {
-              assetId: asset.assetId,
-              balance: '0',
-              precision: asset.precision,
-            }
-          }
-
-          const accountInfo = tokenAccounts.value[0].account.data
-          const balance = accountInfo.slice(64, 72).readBigUInt64LE()
-          return {
-            assetId: asset.assetId,
-            balance: balance.toString(),
-            precision: asset.precision,
-          }
+          const balance = await solanaWallet.getBalance(solanaAddress, asset.tokenAddress)
+          return { assetId: asset.assetId, balance, precision: asset.precision }
         } catch {
           return null
         }
       },
-      enabled: !!solanaAddress,
+      enabled: !!solanaAddress && !!solanaWallet,
       staleTime: 30_000,
       refetchOnWindowFocus: false,
     })),

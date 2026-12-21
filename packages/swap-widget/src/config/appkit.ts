@@ -8,6 +8,7 @@ import {
   hyperEvm,
   katana,
   mainnet,
+  mantle,
   megaeth,
   monad,
   optimism,
@@ -41,6 +42,7 @@ const EVM_NETWORKS: readonly AppKitNetwork[] = [
   elysium,
   robinhood,
   arc,
+  mantle,
 ]
 
 // Reown has no artwork for some networks (Monad, MegaETH, ...) and renders a globe;

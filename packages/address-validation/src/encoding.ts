@@ -24,6 +24,8 @@ export const decodeBase58Check = (value: string): Uint8Array | undefined => {
   }
 }
 
+export const encodeBase58Check = (payload: Uint8Array): string => base58check.encode(payload)
+
 export const startsWithBytes = (bytes: Uint8Array, prefix: readonly number[]): boolean =>
   prefix.every((byte, index) => bytes[index] === byte)
 

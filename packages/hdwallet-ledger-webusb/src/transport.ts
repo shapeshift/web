@@ -198,14 +198,12 @@ export class LedgerWebUsbTransport extends LedgerTransport {
 
     try {
       const transport = await getLedgerTransport()
-      const methodInstance: LedgerTransportMethod<T, U> = await translateCoinAndMethod(
-        transport,
-        coin,
-        method,
-      )
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore ts is drunk, stop pls
-      const response = await callsQueue.add(() => methodInstance(...args))
+      const response = await translateCoinAndMethod(transport, coin, method)
+        .then(methodInstance => callsQueue.add(() => methodInstance(...args)))
+        .catch(async e => {
+          await transport.close().catch(() => undefined)
+          throw e
+        })
       await transport.close()
       const result = {
         success: true,
@@ -223,8 +221,6 @@ export class LedgerWebUsbTransport extends LedgerTransport {
         )
       }
 
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore ts is drunk, stop pls
       return result
     } catch (e) {
       console.error(e)

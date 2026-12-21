@@ -100,6 +100,37 @@
   },
   "overrides": [
     {
+      "files": ["packages/swap-widget/src/**/*.{ts,tsx}"],
+      "excludedFiles": [
+        "packages/swap-widget/src/chainTypes/*/**",
+        "packages/swap-widget/src/index.tsx",
+        "packages/swap-widget/src/demo/**"
+      ],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@reown/appkit-adapter-bitcoin",
+                  "@reown/appkit-adapter-solana",
+                  "@reown/appkit-adapter-solana/*",
+                  "@solana/*"
+                ],
+                "allowTypeImports": true,
+                "message": "Optional peer: value imports belong in src/chainTypes/<name>/ so the ./core entry builds without it."
+              },
+              {
+                "group": ["**/chainTypes/*", "!**/chainTypes/types"],
+                "message": "Chain types are opt-in: only the full entry (src/index.tsx) imports them."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.stories.*"],
       "rules": {
         "import/no-anonymous-default-export": "off"

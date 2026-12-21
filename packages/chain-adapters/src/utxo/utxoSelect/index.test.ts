@@ -1,4 +1,4 @@
-import { btcAssetId } from '@shapeshiftoss/caip'
+import { btcAssetId, zecAssetId } from '@shapeshiftoss/caip'
 import { describe, expect, it } from 'vitest'
 
 import { utxoSelect } from './'
@@ -222,5 +222,53 @@ describe('utxoSelect', () => {
       from: '15uud35JNGQboswqGeGGhTttGcX413VGcw',
     })
     expect(result).toEqual(expectedOutput)
+  })
+})
+
+describe('utxoSelect zcash ZIP 317 fees', () => {
+  const zecUtxo = (value: string, vout: number) => ({
+    txid: 'ef935d850e7d596f98c6e24d5f25faa770f6e6d8e5eab94dea3e2154c3643986',
+    vout,
+    value,
+    height: 3685001,
+    confirmations: 2,
+    address: 't1VmmGiyjVNeCjxDZzg7vZmd99WyzVby9yC',
+    path: "m/44'/133'/0'/0/0",
+  })
+
+  const zecInput = {
+    utxos: [zecUtxo('500000', 0)],
+    to: 't1JZHcqnibJxTv35jNahwsq86VPwZ4fE567',
+    satoshiPerByte: '1',
+    value: '100000',
+    assetId: zecAssetId,
+    sendMax: false,
+  }
+
+  it('charges the two grace actions for a payment with change', () => {
+    const result = utxoSelect(zecInput)
+    expect(result.fee).toEqual(2000)
+    expect(result.outputs).toEqual([{ address: zecInput.to, value: 100000 }, { value: 398000 }])
+  })
+
+  it('charges one action per input once inputs exceed the grace actions', () => {
+    const utxos = [zecUtxo('40000', 0), zecUtxo('40000', 1), zecUtxo('40000', 2)]
+    const result = utxoSelect({ ...zecInput, utxos })
+    expect(result.inputs?.length).toEqual(3)
+    expect(result.fee).toEqual(3000)
+    expect(result.outputs?.[1]).toEqual({ value: 17000 })
+  })
+
+  it('charges the memo output of a THORChain deposit', () => {
+    const opReturnData = '=:e:0x1111111111111111111111111111111111111111'
+    const result = utxoSelect({ ...zecInput, opReturnData })
+    expect(result.fee).toEqual(4000)
+    expect(result.outputs?.[1]).toEqual({ value: 396000 })
+  })
+
+  it('deducts the fee from a send max', () => {
+    const result = utxoSelect({ ...zecInput, sendMax: true })
+    expect(result.fee).toEqual(2000)
+    expect(result.outputs).toEqual([{ address: zecInput.to, value: 498000 }])
   })
 })

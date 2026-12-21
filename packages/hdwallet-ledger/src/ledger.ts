@@ -486,7 +486,7 @@ export class LedgerHDWallet
    * Throws WrongApp error if app associated with coin is not open
    * @param coin  Name of coin for app name lookup ie "BitcoinCash"
    */
-  public async validateCurrentApp(coin?: core.Coin): Promise<void> {
+  public async validateCurrentApp(coin?: core.Coin) {
     if (!coin) {
       throw new Error(`No coin provided`)
     }
@@ -505,6 +505,8 @@ export class LedgerHDWallet
     if (currentApp !== appName) {
       throw new core.WrongApp('Ledger', appName)
     }
+
+    return res.payload
   }
 
   /**
@@ -609,8 +611,8 @@ export class LedgerHDWallet
   }
 
   public async btcSignTx(msg: core.BTCSignTxLedger): Promise<core.BTCSignedTx> {
-    await this.validateCurrentApp(msg.coin)
-    return btc.btcSignTx(this, this.transport, msg)
+    const { version } = await this.validateCurrentApp(msg.coin)
+    return btc.btcSignTx(this, this.transport, msg, version)
   }
 
   public async btcSignMessage(msg: core.BTCSignMessage): Promise<core.BTCSignedMessage> {

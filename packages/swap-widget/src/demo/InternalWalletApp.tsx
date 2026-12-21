@@ -2,7 +2,7 @@ import './App.css'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { SwapWidget } from '../components/SwapWidget'
+import { SwapWidget } from '../index'
 import { DemoCustomizer, useDemoTheme } from './DemoCustomizer'
 import { useIntegratorConfig } from './useIntegratorConfig'
 import { WidgetModal } from './WidgetModal'

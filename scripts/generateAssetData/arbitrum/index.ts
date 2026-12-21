@@ -16,8 +16,8 @@ const uniV2EthFoxAsset: Readonly<Asset> = Object.freeze({
   symbol: 'WETH/FOX',
   color: '#FFFFFF',
   icons: [
-    'https://rawcdn.githack.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png',
-    '/fox-token-logo.png',
+    'https://coin-images.coingecko.com/coins/images/2518/large/weth.png?1696503332',
+    'https://coin-images.coingecko.com/coins/images/9988/large/fox_token.png?1728373561',
   ],
   explorer: arbitrum.explorer,
   explorerAddressLink: arbitrum.explorerAddressLink,

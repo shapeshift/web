@@ -4,6 +4,7 @@ export type InputCta = {
   text: string
   disabled: boolean
   action: InputCtaAction
+  isError?: boolean
 }
 
 type GetInputCtaArgs = {
@@ -18,6 +19,8 @@ type GetInputCtaArgs = {
   hasReceiveAddress: boolean
   hasSendAddress: boolean
   hasAmount: boolean
+  isLoadingBalance: boolean
+  hasInsufficientBalance: boolean
   isLoadingRates: boolean
   hasRates: boolean
   hasRatesError: boolean
@@ -26,7 +29,7 @@ type GetInputCtaArgs = {
 const getUnsupportedCta = (allowShapeshiftRedirect: boolean): InputCta =>
   allowShapeshiftRedirect
     ? { text: 'Proceed on ShapeShift', disabled: false, action: 'redirect' }
-    : { text: 'Route not supported', disabled: true, action: 'none' }
+    : { text: 'Route not supported', disabled: true, action: 'none', isError: true }
 
 const getConnectCta = (sellChainName: string): InputCta => ({
   text: `Connect ${sellChainName} wallet`,
@@ -45,6 +48,8 @@ export const getInputCta = ({
   hasReceiveAddress,
   hasSendAddress,
   hasAmount,
+  isLoadingBalance,
+  hasInsufficientBalance,
   isLoadingRates,
   hasRates,
   hasRatesError,
@@ -59,8 +64,9 @@ export const getInputCta = ({
   // Redirects even when rates fail, since the app may still have a route
   if (isUnsupportedChain && !isDepositRoute) return getUnsupportedCta(allowShapeshiftRedirect)
 
-  if (hasRatesError) return { text: 'Rates unavailable', disabled: true, action: 'none' }
-  if (!hasRates) return { text: 'No routes found', disabled: true, action: 'none' }
+  if (hasRatesError)
+    return { text: 'Rates unavailable', disabled: true, action: 'none', isError: true }
+  if (!hasRates) return { text: 'No routes found', disabled: true, action: 'none', isError: true }
 
   // A deposit route needs no wallet, so it outranks both connecting and the redirect
   if (isDepositRoute) {
@@ -74,6 +80,11 @@ export const getInputCta = ({
     if (isSellChainTypeConnected) return getUnsupportedCta(allowShapeshiftRedirect)
     return getConnectCta(sellChainName)
   }
+
+  if (isLoadingBalance) return { text: 'Loading balance…', disabled: true, action: 'none' }
+
+  if (hasInsufficientBalance)
+    return { text: 'Insufficient balance', disabled: true, action: 'none', isError: true }
 
   if (!hasReceiveAddress) return { text: 'Enter receive address', disabled: true, action: 'none' }
 

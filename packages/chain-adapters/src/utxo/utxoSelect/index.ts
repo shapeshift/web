@@ -4,9 +4,9 @@ import type * as unchained from '@shapeshiftoss/unchained-client'
 import coinSelect from 'coinselect'
 import split from 'coinselect/split'
 
-const ZCASH_MARGINAL_FEE = 5000
+const ZCASH_MARGINAL_FEE = 1000
 const ZCASH_GRACE_ACTIONS = 2
-const ZCASH_P2PKH_STANDARD_INPUT_SIZE = 150
+const ZCASH_P2PKH_STANDARD_INPUT_SIZE = 160
 const ZCASH_P2PKH_STANDARD_OUTPUT_SIZE = 34
 const TX_OUTPUT_BASE = 9
 

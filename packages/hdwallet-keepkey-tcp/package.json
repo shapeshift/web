@@ -31,7 +31,7 @@
   "dependencies": {
     "@shapeshiftoss/hdwallet-core": "workspace:^",
     "@shapeshiftoss/hdwallet-keepkey": "workspace:^",
-    "axios": "^1.13.5"
+    "axios": "^1.22.0"
   },
   "sideEffects": false
 }

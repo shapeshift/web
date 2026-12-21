@@ -43,7 +43,8 @@ export class CoinCapMarketService implements MarketService {
     const { count } = argsToUse
     const perPage = count > 250 ? 250 : count
     const pages = Math.ceil(bnOrZero(count).div(perPage).toNumber())
-    const urlAtPage = (page: number) => `${this.baseUrl}/assets?limit=${perPage}&offset=${page}`
+    const urlAtPage = (page: number) =>
+      `${this.baseUrl}/assets?limit=${perPage}&offset=${(page - 1) * perPage}`
     const pageCount = Array(pages)
       .fill(0)
       .map((_v, i) => i + 1)

@@ -4,16 +4,15 @@ import { bnOrZero } from '@shapeshiftoss/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Virtuoso } from 'react-virtuoso'
 
+import { useSwapWallet } from '../contexts/SwapWalletContext'
 import type { ChainInfo } from '../hooks/useAssets'
 import { useAssets, useChains } from '../hooks/useAssets'
 import { useMultiChainBalances } from '../hooks/useBalances'
-import { useBitcoinSigning } from '../hooks/useBitcoinSigning'
-import { useEvmSigning } from '../hooks/useEvmSigning'
 import { useAllMarketData } from '../hooks/useMarketData'
-import { useSolanaSigning } from '../hooks/useSolanaSigning'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { Asset, AssetId, ChainId } from '../types'
 import { isWidgetSupportedChainId, isWidgetSwappableChainId } from '../types'
+import { AssetIcon } from './AssetIcon'
 
 const VISIBLE_BUFFER = 10
 
@@ -85,9 +84,10 @@ export const TokenSelectModal = ({
   const { data: allAssets, isLoading: isLoadingAssets } = useAssets()
   const { data: chains, isLoading: isLoadingChains } = useChains()
 
-  const { address: evmAddress } = useEvmSigning()
-  const { address: bitcoinAddress } = useBitcoinSigning()
-  const { address: solanaAddress } = useSolanaSigning()
+  const { evm, bitcoin, solana } = useSwapWallet()
+  const evmAddress = evm.address
+  const bitcoinAddress = bitcoin?.address
+  const solanaAddress = solana?.address
 
   const sellAssetId = SwapMachineCtx.useSelector(s => s.context.sellAsset.assetId)
   const buyAssetId = SwapMachineCtx.useSelector(s => s.context.buyAsset.assetId)
@@ -451,16 +451,7 @@ export const TokenSelectModal = ({
                         type='button'
                       >
                         <div className='ssw-token-icon-wrapper'>
-                          {asset.icon ? (
-                            <img src={asset.icon} alt={asset.symbol} className='ssw-token-icon' />
-                          ) : (
-                            <div
-                              className='ssw-token-icon-placeholder'
-                              style={{ backgroundColor: asset.color ?? '#888' }}
-                            >
-                              {asset.symbol?.charAt(0) ?? '?'}
-                            </div>
-                          )}
+                          <AssetIcon asset={asset} placeholderColor={asset.color ?? '#888'} />
                           {chainInfo?.icon && (
                             <img
                               src={chainInfo.icon}

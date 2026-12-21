@@ -1,4 +1,3 @@
-import type { AddressLookupTableAccount } from '@solana/web3.js'
 import { useEffect, useRef } from 'react'
 import type { Hex, WalletClient } from 'viem'
 import { getAddress } from 'viem'
@@ -6,16 +5,8 @@ import { getAddress } from 'viem'
 import { switchOrAddChain, VIEM_CHAINS_BY_ID } from '../constants/viemChains'
 import { useSwapWallet } from '../contexts/SwapWalletContext'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
-import type {
-  EvmTransactionData,
-  SolanaSerializedTxTransactionData,
-  SolanaTransactionData,
-  UtxoTransactionData,
-} from '../types'
+import type { EvmTransactionData } from '../types'
 import { getErrorMessage } from '../utils/errors'
-
-type BitcoinSigner = ReturnType<typeof useSwapWallet>['bitcoin']
-type SolanaSigner = ReturnType<typeof useSwapWallet>['solana']
 
 const executeEvm = async (
   txData: EvmTransactionData,
@@ -53,113 +44,9 @@ const executeEvm = async (
   })
 }
 
-const executeUtxo = (txData: UtxoTransactionData, bitcoin: BitcoinSigner): Promise<string> => {
-  if (!bitcoin.isConnected || !bitcoin.address) throw new Error('Bitcoin wallet not connected')
-
-  bitcoin.reset()
-
-  return bitcoin.sendTransaction({
-    to: txData.to,
-    value: txData.value,
-    opReturnData: txData.opReturnData,
-  })
-}
-
-const executeSolana = async (
-  txData: SolanaTransactionData,
-  solana: SolanaSigner,
-): Promise<string> => {
-  if (!solana.isConnected || !solana.address || !solana.connection) {
-    throw new Error('Solana wallet not connected')
-  }
-
-  solana.reset()
-
-  const {
-    ComputeBudgetProgram,
-    PublicKey,
-    TransactionInstruction,
-    TransactionMessage,
-    VersionedTransaction,
-  } = await import('@solana/web3.js')
-
-  const instructions = txData.instructions.map(ix => {
-    return new TransactionInstruction({
-      keys: ix.keys.map(key => ({
-        pubkey: new PublicKey(key.pubkey),
-        isSigner: key.isSigner,
-        isWritable: key.isWritable,
-      })),
-      programId: new PublicKey(ix.programId),
-      data: Buffer.from(ix.data, 'base64'),
-    })
-  })
-
-  const conn = solana.connection as {
-    getLatestBlockhash: (commitment: string) => Promise<{ blockhash: string }>
-    getAddressLookupTable: (
-      key: InstanceType<typeof PublicKey>,
-    ) => Promise<{ value: AddressLookupTableAccount | null }>
-    getRecentPrioritizationFees: () => Promise<{ prioritizationFee: number }[]>
-  }
-
-  // Quote instructions carry the static compute unit limit - append only the dynamic priority
-  // fee here; plain native transfers carry no compute budget and broadcast without one
-  const includeComputeBudget = instructions.some(ix =>
-    ix.programId.equals(ComputeBudgetProgram.programId),
-  )
-
-  if (includeComputeBudget) {
-    const recentFees = await conn.getRecentPrioritizationFees()
-    const fees = recentFees
-      .map(fee => fee.prioritizationFee)
-      .filter(fee => fee > 0)
-      .sort((a, b) => a - b)
-    // 75th percentile of recent fees approximates a fast priority fee
-    const priorityFee = fees[Math.floor(fees.length * 0.75)] ?? 0
-
-    if (priorityFee > 0) {
-      instructions.push(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priorityFee }))
-    }
-  }
-
-  const lookupTableAccounts = (
-    await Promise.all(
-      txData.addressLookupTableAddresses.map(async address => {
-        const { value } = await conn.getAddressLookupTable(new PublicKey(address))
-        return value
-      }),
-    )
-  ).filter((account): account is AddressLookupTableAccount => account !== null)
-
-  const { blockhash } = await conn.getLatestBlockhash('confirmed')
-
-  const message = new TransactionMessage({
-    payerKey: new PublicKey(solana.address),
-    recentBlockhash: blockhash,
-    instructions,
-  }).compileToV0Message(lookupTableAccounts)
-
-  return solana.sendTransaction({ transaction: new VersionedTransaction(message) })
-}
-
-const executeSolanaSerializedTx = async (
-  txData: SolanaSerializedTxTransactionData,
-  solana: SolanaSigner,
-): Promise<string> => {
-  if (!solana.isConnected || !solana.address || !solana.connection) {
-    throw new Error('Solana wallet not connected')
-  }
-
-  solana.reset()
-
-  const { VersionedTransaction } = await import('@solana/web3.js')
-
-  const transaction = VersionedTransaction.deserialize(
-    new Uint8Array(Buffer.from(txData.serializedTx, 'base64')),
-  )
-
-  return solana.sendTransaction({ transaction })
+const requireWallet = <Wallet>(wallet: Wallet | undefined, chainName: string): Wallet => {
+  if (!wallet) throw new Error(`${chainName} wallet not connected`)
+  return wallet
 }
 
 export const useSwapExecution = () => {
@@ -207,11 +94,11 @@ export const useSwapExecution = () => {
             case 'evm':
               return executeEvm(txData, walletClient, walletAddress)
             case 'utxo':
-              return executeUtxo(txData, bitcoin)
+              return requireWallet(bitcoin, 'Bitcoin').sendTransaction(txData)
             case 'solana_instructions':
-              return executeSolana(txData, solana)
+              return requireWallet(solana, 'Solana').sendInstructions(txData)
             case 'solana_serialized_tx':
-              return executeSolanaSerializedTx(txData, solana)
+              return requireWallet(solana, 'Solana').sendSerializedTransaction(txData)
             case 'cosmossdk_msg_send':
             case 'cosmossdk_msg_deposit':
             case 'tron':

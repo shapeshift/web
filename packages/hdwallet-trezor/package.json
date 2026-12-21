@@ -35,7 +35,7 @@
     "base64-js": "^1.5.1",
     "bchaddrjs": "^0.4.4",
     "ethers": "5.7.2",
-    "lodash": "^4.17.23"
+    "lodash": "^4.18.1"
   },
   "devDependencies": {
     "@types/bchaddrjs": "^0.4.0",

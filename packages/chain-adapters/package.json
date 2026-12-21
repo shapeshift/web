@@ -1,6 +1,6 @@
 {
   "name": "@shapeshiftoss/chain-adapters",
-  "version": "11.12.0",
+  "version": "11.13.0",
   "repository": "https://github.com/shapeshift/web",
   "license": "MIT",
   "type": "module",
@@ -46,18 +46,20 @@
     "@solana/web3.js": "1.98.0",
     "@ton/core": "^0.62.1",
     "@ton/crypto": "^3.3.0",
-    "axios": "^1.13.5",
+    "axios": "^1.22.0",
     "bech32": "^2.0.0",
     "bignumber.js": "^9.3.1",
     "bs58check": "^2.1.2",
     "coinselect": "^3.1.13",
     "ethers": "6.11.1",
-    "lodash": "^4.17.23",
+    "lodash": "^4.18.1",
     "node-polyglot": "^2.4.0",
     "p-queue": "^8.0.1",
     "viem": "2.55.11"
   },
   "devDependencies": {
+    "@shapeshiftoss/bitcoinjs-lib": "7.0.0-shapeshift.3",
+    "@shapeshiftoss/hdwallet-native": "workspace:^",
     "@types/bs58check": "^2.1.0",
     "@types/lodash": "^4.14.178",
     "@types/node-polyglot": "^2.4.2"

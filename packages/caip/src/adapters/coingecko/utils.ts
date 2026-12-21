@@ -85,7 +85,6 @@ import {
   dogecoinAssetMap,
   getAptosAssetNamespace,
   litecoinAssetMap,
-  mayachainAssetMap,
   thorchainAssetMap,
   zcashAssetMap,
 } from '../../utils'
@@ -657,6 +656,7 @@ export const parseData = (coins: CoingeckoCoin[]): Promise<AssetMap> => {
     [zecChainId]: zcashAssetMap,
     [cosmosChainId]: cosmosAssetMap,
     [thorchainChainId]: thorchainAssetMap,
-    [mayachainChainId]: mayachainAssetMap,
+    // CoinGecko delisted CACAO, which is priced from MAYAChain's BTC pool instead
+    [mayachainChainId]: {},
   })
 }

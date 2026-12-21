@@ -1,14 +1,15 @@
-import { Box, Button, Card, CardBody, Flex, Text } from '@chakra-ui/react'
+import { Box, Button, Card, CardBody, Center, Flex, Text } from '@chakra-ui/react'
 import type { AssetId } from '@shapeshiftoss/caip'
 import { HistoryTimeframe } from '@shapeshiftoss/types'
 import { bnOrZero } from '@shapeshiftoss/utils'
 import noop from 'lodash/noop'
-import { useCallback } from 'react'
+import { Suspense, useCallback } from 'react'
 
 import { Amount } from '@/components/Amount/Amount'
 import { WatchAssetButton } from '@/components/AssetHeader/WatchAssetButton'
 import { AssetIcon } from '@/components/AssetIcon'
 import { ChartErrorBoundary } from '@/components/ErrorBoundary'
+import { GraphLoading } from '@/components/Graph/GraphLoading'
 import { ParsedHtml } from '@/components/ParsedHtml/ParsedHtml'
 import { PriceChart } from '@/components/PriceChart/PriceChart'
 import { markdownLinkToHTML } from '@/lib/utils'
@@ -17,6 +18,12 @@ import { useGetAssetDescriptionQuery } from '@/state/slices/assetsSlice/assetsSl
 import { preferences } from '@/state/slices/preferencesSlice/preferencesSlice'
 import { selectAssetById, selectMarketDataByAssetIdUserCurrency } from '@/state/slices/selectors'
 import { useAppSelector } from '@/state/store'
+
+const priceChartFallback = (
+  <Center height='150px' overflow='hidden'>
+    <GraphLoading />
+  </Center>
+)
 
 export const CardWithSparkline: React.FC<{
   assetId: AssetId
@@ -81,14 +88,16 @@ export const CardWithSparkline: React.FC<{
         </Box>
         <Box mx={-6}>
           <ChartErrorBoundary height='150px'>
-            <PriceChart
-              assetId={assetId}
-              timeframe={HistoryTimeframe.DAY}
-              percentChange={changePercent24Hr}
-              setPercentChange={noop}
-              chartHeight='150px'
-              hideAxis={true}
-            />
+            <Suspense fallback={priceChartFallback}>
+              <PriceChart
+                assetId={assetId}
+                timeframe={HistoryTimeframe.DAY}
+                percentChange={changePercent24Hr}
+                setPercentChange={noop}
+                chartHeight='150px'
+                hideAxis={true}
+              />
+            </Suspense>
           </ChartErrorBoundary>
         </Box>
       </CardBody>

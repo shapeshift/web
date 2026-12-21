@@ -1,24 +1,24 @@
 import type { TradeRate } from '../types'
-import { isWidgetExecutableChainId } from '../types'
 
 export const isExternalPaymentRate = (rate: TradeRate): boolean =>
   rate.supportsExternalPayment === true
 
-export const isSwappableRate = (sellChainId: string, rate: TradeRate): boolean =>
-  isWidgetExecutableChainId(sellChainId) || isExternalPaymentRate(rate)
+export const isSwappableRate = (canSignSellChain: boolean, rate: TradeRate): boolean =>
+  canSignSellChain || isExternalPaymentRate(rate)
 
 export const pickDefaultRate = (
   rates: TradeRate[] | undefined,
-  sellChainId: string,
-): TradeRate | undefined => rates?.find(rate => isSwappableRate(sellChainId, rate)) ?? rates?.[0]
+  canSignSellChain: boolean,
+): TradeRate | undefined =>
+  rates?.find(rate => isSwappableRate(canSignSellChain, rate)) ?? rates?.[0]
 
 export const getActiveRate = (
   rates: TradeRate[] | undefined,
   selectedRate: TradeRate | null,
-  sellChainId: string,
+  canSignSellChain: boolean,
 ): TradeRate | undefined =>
   rates?.find(rate => rate.swapperName === selectedRate?.swapperName) ??
-  pickDefaultRate(rates, sellChainId)
+  pickDefaultRate(rates, canSignSellChain)
 
 type ShouldUseDepositFlowArgs = {
   rate: TradeRate | undefined

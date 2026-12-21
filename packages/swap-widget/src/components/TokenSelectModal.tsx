@@ -43,7 +43,7 @@ const isNativeAsset = (assetId: string): boolean => {
 }
 
 const scoreAsset = (asset: Asset, query: string): number => {
-  const lowerQuery = query.toLowerCase()
+  const lowerQuery = query.trim().toLowerCase()
   const symbolLower = asset.symbol.toLowerCase()
   const nameLower = asset.name.toLowerCase()
 
@@ -132,7 +132,7 @@ export const TokenSelectModal = ({
 
     if (!chainSearchQuery.trim()) return enabledChains
 
-    const lowerQuery = chainSearchQuery.toLowerCase()
+    const lowerQuery = chainSearchQuery.trim().toLowerCase()
     return enabledChains.filter(chain => chain.name.toLowerCase().includes(lowerQuery))
   }, [
     chains,
@@ -175,7 +175,7 @@ export const TokenSelectModal = ({
       return [...natives, ...others]
     }
 
-    const lowerQuery = searchQuery.toLowerCase()
+    const lowerQuery = searchQuery.trim().toLowerCase()
     return assets
       .filter(
         asset =>

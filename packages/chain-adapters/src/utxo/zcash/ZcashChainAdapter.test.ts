@@ -16,6 +16,8 @@ vi.mock('../../utils/assertAddressNotSanctioned', () => ({
 const vault = 'tex1q7q55q00lfyuqvea56ufzer4ud84frkeskgggx'
 const t1 = 't1JZHcqnibJxTv35jNahwsq86VPwZ4fE567'
 const memo = '=:e:0x1111111111111111111111111111111111111111'
+// The payment, change and memo account for four logical actions at 1,000 zatoshis each.
+const expectedChange = 500000n - 461673n - 4000n
 const request = {
   to: vault,
   value: '461673',
@@ -61,7 +63,11 @@ describe('Zcash ZIP 320 deposits', () => {
     expect(deposit.inputs[0].scriptType).toBe(BTCInputScriptType.SpendAddress)
     expect(deposit.outputs).toMatchObject([
       { addressType: BTCOutputAddressType.Spend, address: t1, amount: request.value },
-      { addressType: BTCOutputAddressType.Change, isChange: true, amount: '18327' },
+      {
+        addressType: BTCOutputAddressType.Change,
+        isChange: true,
+        amount: expectedChange.toString(),
+      },
     ])
     expect(deposit.opReturnData).toBe(memo)
   })
@@ -90,7 +96,7 @@ describe('Zcash ZIP 320 deposits', () => {
       const signed = await wallet.btcSignTx(deposit)
       if (!signed) throw new Error('Missing signed deposit')
       const tx = Transaction.fromHex(signed.serializedTx)
-      expect(tx.outs.map(output => output.value)).toEqual([461673n, 18327n, 0n])
+      expect(tx.outs.map(output => output.value)).toEqual([461673n, expectedChange, 0n])
       expect(Buffer.from(tx.outs[0].script).toString('hex')).toBe(
         '76a91407814a01effa49c0333da6b8916475e34f548ed988ac',
       )

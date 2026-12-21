@@ -34,7 +34,7 @@
     "@shapeshiftoss/utils": "workspace:^",
     "@uniswap/sdk": "^3.0.3",
     "ethers5": "npm:ethers@5.7.2",
-    "lodash": "^4.17.23",
+    "lodash": "^4.18.1",
     "viem": "2.55.11"
   },
   "devDependencies": {

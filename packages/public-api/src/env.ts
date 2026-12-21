@@ -97,6 +97,7 @@ export const env = Object.freeze({
   VITE_ELYSIUM_NODE_URL: 'https://rpc.elysium.kinetiq.xyz',
   VITE_HYPEREVM_NODE_URL: 'https://rpc.hyperliquid.xyz/evm',
   VITE_KATANA_NODE_URL: 'https://rpc.katana.network',
+  VITE_MANTLE_NODE_URL: 'https://rpc.mantle.xyz',
   VITE_MEGAETH_NODE_URL: 'https://mainnet.megaeth.com/rpc',
   VITE_MONAD_NODE_URL: 'https://rpc.monad.xyz',
   VITE_PLASMA_NODE_URL: 'https://rpc.plasma.to',

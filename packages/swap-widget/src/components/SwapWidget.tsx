@@ -4,14 +4,14 @@ import { useAppKitAccount } from '@reown/appkit/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { createApiClient } from '../api/client'
+import { useBitcoinWallet } from '../contexts/BitcoinWalletContext'
+import { useSolanaWallet } from '../contexts/SolanaWalletContext'
 import type { SwapWalletContextValue } from '../contexts/SwapWalletContext'
 import { SwapWalletProvider } from '../contexts/SwapWalletContext'
-import { useBitcoinSigning } from '../hooks/useBitcoinSigning'
 import { useCustomAddress } from '../hooks/useCustomAddress'
 import { useDepositPolling } from '../hooks/useDepositPolling'
 import { useEvmSigning } from '../hooks/useEvmSigning'
 import { useSellFiatSync } from '../hooks/useSellFiatSync'
-import { useSolanaSigning } from '../hooks/useSolanaSigning'
 import { useStatusPolling } from '../hooks/useStatusPolling'
 import { useSwapApproval } from '../hooks/useSwapApproval'
 import { useSwapCallbacks } from '../hooks/useSwapCallbacks'
@@ -21,7 +21,13 @@ import { useSwapHandlers } from '../hooks/useSwapHandlers'
 import { useSwapQuoting } from '../hooks/useSwapQuoting'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { Asset, SwapWidgetFilters, SwapWidgetProps } from '../types'
-import { formatAmountForInput, getChainType, isWidgetExecutableUtxoChainId } from '../types'
+import {
+  formatAmountForInput,
+  getChainType,
+  isWidgetExecutableEvmChainId,
+  isWidgetExecutableSolanaChainId,
+  isWidgetExecutableUtxoChainId,
+} from '../types'
 import { validateAddress } from '../utils/addressValidation'
 import {
   clearPendingDeposit,
@@ -301,11 +307,16 @@ const SwapWidgetCore = ({
   const actorRef = SwapMachineCtx.useActorRef()
 
   const evm = useEvmSigning()
-  const bitcoin = useBitcoinSigning()
-  const solana = useSolanaSigning()
+  const bitcoin = useBitcoinWallet()
+  const solana = useSolanaWallet()
 
   const sellChainId = SwapMachineCtx.useSelector(s => s.context.sellAsset.chainId)
   const buyChainId = SwapMachineCtx.useSelector(s => s.context.buyAsset.chainId)
+
+  const canSignSellChain =
+    isWidgetExecutableEvmChainId(sellChainId) ||
+    (!!bitcoin && isWidgetExecutableUtxoChainId(sellChainId)) ||
+    (!!solana && isWidgetExecutableSolanaChainId(sellChainId))
 
   const [customReceiveAddress, setCustomReceiveAddress] = useCustomAddress(buyChainId)
   const [customRefundAddress, setCustomRefundAddress] = useCustomAddress(sellChainId)
@@ -330,14 +341,14 @@ const SwapWidgetCore = ({
     (chainType: ReturnType<typeof getChainType>, chainId: string): string | undefined => {
       const address = (() => {
         if (chainType === 'evm') return evm.address
-        if (chainType === 'utxo' && isWidgetExecutableUtxoChainId(chainId)) return bitcoin.address
-        if (chainType === 'solana') return solana.address
+        if (chainType === 'utxo' && isWidgetExecutableUtxoChainId(chainId)) return bitcoin?.address
+        if (chainType === 'solana') return solana?.address
         return undefined
       })()
 
       return address && validateAddress(address, chainId).valid ? address : undefined
     },
-    [evm.address, bitcoin.address, solana.address],
+    [evm.address, bitcoin?.address, solana?.address],
   )
 
   const walletSendAddress = useMemo(
@@ -454,6 +465,7 @@ const SwapWidgetCore = ({
       evm,
       bitcoin,
       solana,
+      canSignSellChain,
     }),
     [
       sendAddress,
@@ -467,6 +479,7 @@ const SwapWidgetCore = ({
       evm,
       bitcoin,
       solana,
+      canSignSellChain,
     ],
   )
 
@@ -511,7 +524,7 @@ export const SwapWidget = (props: SwapWidgetProps) => {
   )
 
   return (
-    <AppKitWalletProvider projectId={props.walletConnectProjectId}>
+    <AppKitWalletProvider projectId={props.walletConnectProjectId} chainTypes={props.chainTypes}>
       <DefaultAssets
         theme={props.theme}
         showPoweredBy={props.showPoweredBy ?? true}

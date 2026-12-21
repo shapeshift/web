@@ -49,7 +49,7 @@
     "eth-rpc-errors": "^4.0.3",
     "ethers": "5.7.2",
     "eventemitter2": "^5.0.1",
-    "lodash": "^4.17.23",
+    "lodash": "^4.18.1",
     "rxjs": "^6.4.0",
     "type-assertions": "^1.1.0"
   },

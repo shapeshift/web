@@ -40,6 +40,7 @@ export const CategoryCard = memo(
     const translate = useTranslate()
     const assetActionsDrawer = useModal('assetActionsDrawer')
     const { ref, inView } = useInView({
+      triggerOnce: true,
       initialInView:
         category === MarketsCategories.Trending || category === MarketsCategories.TopMovers,
     })

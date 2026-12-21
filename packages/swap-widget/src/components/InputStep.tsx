@@ -10,6 +10,7 @@ import { shouldUseDepositFlow } from '../utils/depositFlow'
 import { cryptoToFiat } from '../utils/fiatConversion'
 import type { InputCtaAction } from '../utils/inputCta'
 import { getInputCta, getSecondaryCta } from '../utils/inputCta'
+import { AssetIcon } from './AssetIcon'
 import { QuoteSelector } from './QuoteSelector'
 import { ReceiveAddressRow } from './ReceiveAddressRow'
 import { RefundAddressRow } from './RefundAddressRow'
@@ -57,14 +58,14 @@ export const InputStep = ({
     evm,
     bitcoin,
     solana,
+    canSignSellChain,
   } = useSwapWallet()
 
   const buyChainId = context.buyAsset.chainId
-  const hasAnyWalletAddress = !!evm.address || !!bitcoin.address || !!solana.address
+  const hasAnyWalletAddress = !!evm.address || !!bitcoin?.address || !!solana?.address
   const hasActiveWallet = !!receiveAddress || hasAnyWalletAddress || isReceiveAddressResolving
 
-  const isUnsupportedChain =
-    !context.isSellAssetEvm && !context.isSellAssetUtxo && !context.isSellAssetSolana
+  const isUnsupportedChain = !canSignSellChain
 
   const supportsDepositRoute = isExternalPaymentSellChainId(context.sellAsset.chainId)
   const sellChainName = getChainName(context.sellAsset.chainId)
@@ -128,9 +129,9 @@ export const InputStep = ({
   const isSellChainTypeConnected = context.isSellAssetEvm
     ? evm.isConnected
     : context.isSellAssetUtxo
-    ? bitcoin.isConnected
+    ? !!bitcoin?.isConnected
     : context.isSellAssetSolana
-    ? solana.isConnected
+    ? !!solana?.isConnected
     : false
 
   const needsAnAddress =
@@ -140,6 +141,7 @@ export const InputStep = ({
     text: buttonText,
     disabled: isButtonDisabled,
     action: buttonAction,
+    isError: isButtonError,
   } = useMemo(() => {
     const drivingAmount = displayValues.isExactOutput
       ? context.buyAmountBaseUnit
@@ -156,6 +158,8 @@ export const InputStep = ({
       hasReceiveAddress: !!receiveAddress,
       hasSendAddress: !!sendAddress,
       hasAmount: !!drivingAmount && drivingAmount !== '0',
+      isLoadingBalance: displayValues.isSellBalanceLoading,
+      hasInsufficientBalance: displayValues.hasInsufficientBalance,
       isLoadingRates: displayValues.isLoadingRates,
       hasRates: !!displayValues.rates?.length,
       hasRatesError: !!displayValues.ratesError,
@@ -173,6 +177,8 @@ export const InputStep = ({
     context.sellAmount,
     displayValues.isExactOutput,
     context.buyAmountBaseUnit,
+    displayValues.isSellBalanceLoading,
+    displayValues.hasInsufficientBalance,
     displayValues.isLoadingRates,
     displayValues.ratesError,
     displayValues.rates,
@@ -217,17 +223,7 @@ export const InputStep = ({
               onClick={() => onOpenTokenModal('sell')}
               type='button'
             >
-              {context.sellAsset.icon ? (
-                <img
-                  src={context.sellAsset.icon}
-                  alt={context.sellAsset.symbol}
-                  className='ssw-token-icon'
-                />
-              ) : (
-                <div className='ssw-token-icon-placeholder'>
-                  {context.sellAsset.symbol.charAt(0)}
-                </div>
-              )}
+              <AssetIcon asset={context.sellAsset} />
               <div className='ssw-token-info'>
                 <span className='ssw-token-symbol'>{context.sellAsset.symbol}</span>
                 <span className='ssw-token-chain'>
@@ -339,17 +335,7 @@ export const InputStep = ({
               disabled={isBuyAssetLocked}
               type='button'
             >
-              {context.buyAsset.icon ? (
-                <img
-                  src={context.buyAsset.icon}
-                  alt={context.buyAsset.symbol}
-                  className='ssw-token-icon'
-                />
-              ) : (
-                <div className='ssw-token-icon-placeholder'>
-                  {context.buyAsset.symbol.charAt(0)}
-                </div>
-              )}
+              <AssetIcon asset={context.buyAsset} />
               <div className='ssw-token-info'>
                 <span className='ssw-token-symbol'>{context.buyAsset.symbol}</span>
                 <span className='ssw-token-chain'>
@@ -442,7 +428,9 @@ export const InputStep = ({
       )}
 
       <button
-        className={`ssw-action-btn ${buttonAction === 'redirect' ? 'ssw-secondary' : ''}`}
+        className={`ssw-action-btn ${buttonAction === 'redirect' ? 'ssw-secondary' : ''} ${
+          isButtonError ? 'ssw-error' : ''
+        }`}
         disabled={isButtonDisabled || isQuoting}
         onClick={() => onButtonClick(buttonAction)}
         type='button'

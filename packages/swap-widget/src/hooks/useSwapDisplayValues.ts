@@ -41,6 +41,7 @@ export type SwapDisplayValues = {
   buyAmount: string | undefined
   isExactOutput: boolean
   sellAmountBaseUnit: string | undefined
+  hasInsufficientBalance: boolean
   sellChainNativeAsset: ShapeshiftAsset | undefined
   networkFeeDisplay: string | undefined
   sellUsdValue: string
@@ -61,10 +62,11 @@ export const useSwapDisplayValues = ({
   const isPollingRates = SwapMachineCtx.useSelector(s => shouldPollRates(s.value))
   const { sellAsset, buyAsset, buyAmountBaseUnit, selectedRate } = context
 
-  const { receiveAddress, isReceiveAddressBlocked, evm, bitcoin, solana } = useSwapWallet()
+  const { receiveAddress, isReceiveAddressBlocked, evm, bitcoin, solana, canSignSellChain } =
+    useSwapWallet()
   const evmAddress = evm.address
-  const bitcoinAddress = bitcoin.address
-  const solanaAddress = solana.address
+  const bitcoinAddress = bitcoin?.address
+  const solanaAddress = solana?.address
 
   const buyChainType = getChainType(buyAsset.chainId)
 
@@ -77,7 +79,7 @@ export const useSwapDisplayValues = ({
     error: ratesError,
   } = useSwapRates(apiClient, {
     sellAssetId: sellAsset.assetId,
-    sellChainId: sellAsset.chainId,
+    canSignSellChain,
     buyAssetId: buyAsset.assetId,
     allowShapeshiftRedirect,
     sellAmountCryptoBaseUnit: context.sellAmountBaseUnit,
@@ -129,8 +131,8 @@ export const useSwapDisplayValues = ({
   const { data: buyChainInfo } = useChainInfo(buyAsset.chainId)
 
   const displayRate = useMemo(
-    () => getActiveRate(rates, selectedRate, sellAsset.chainId),
-    [rates, selectedRate, sellAsset.chainId],
+    () => getActiveRate(rates, selectedRate, canSignSellChain),
+    [rates, selectedRate, canSignSellChain],
   )
   const buyAmount = displayRate?.buyAmountCryptoBaseUnit
 
@@ -138,6 +140,11 @@ export const useSwapDisplayValues = ({
   const sellAmountBaseUnit = isExactOutput
     ? displayRate?.sellAmountCryptoBaseUnit
     : context.sellAmountBaseUnit
+
+  const hasInsufficientBalance =
+    !!sellAmountBaseUnit &&
+    !!sellAssetBalance?.balance &&
+    bn(sellAmountBaseUnit).gt(sellAssetBalance.balance)
 
   const sellChainNativeAsset = useMemo(() => getBaseAsset(sellAsset.chainId), [sellAsset.chainId])
 
@@ -211,6 +218,7 @@ export const useSwapDisplayValues = ({
       buyAmount,
       isExactOutput,
       sellAmountBaseUnit,
+      hasInsufficientBalance,
       sellChainNativeAsset,
       networkFeeDisplay,
       sellUsdValue,
@@ -236,6 +244,7 @@ export const useSwapDisplayValues = ({
       buyAmount,
       isExactOutput,
       sellAmountBaseUnit,
+      hasInsufficientBalance,
       sellChainNativeAsset,
       networkFeeDisplay,
       sellUsdValue,

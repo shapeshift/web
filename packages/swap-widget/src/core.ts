@@ -1,5 +1,7 @@
 export { SwapWidget } from './components/SwapWidget'
 
+export type { SwapWidgetChainType } from './chainTypes/types'
+
 export type {
   Asset,
   AssetId,

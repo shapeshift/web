@@ -285,6 +285,8 @@ describe('dogecoin', () => {
 })
 
 describe('zcash', () => {
+  const TEX = 'tex1q7q55q00lfyuqvea56ufzer4ud84frkeskgggx'
+
   it('accepts transparent addresses', () => {
     expectAll(
       zecChainId,
@@ -293,13 +295,39 @@ describe('zcash', () => {
     )
   })
 
-  it('rejects shielded, unified and TEX addresses our wallets cannot pay', () => {
+  it('accepts ZIP 320 TEX addresses', () => {
+    expectAll(zecChainId, [TEX, TEX.toUpperCase()], true)
+  })
+
+  it('normalizes TEX addresses to the t1 address of the same hash', () => {
+    for (const address of [TEX, TEX.toUpperCase()]) {
+      expect(normalizeAddress(zecChainId, address)).toBe('t1JZHcqnibJxTv35jNahwsq86VPwZ4fE567')
+    }
+  })
+
+  it('rejects TEX addresses with the wrong prefix, length, checksum or padding', () => {
+    const { words } = bech32m.decode(TEX)
+    expectAll(
+      zecChainId,
+      [
+        TEX.replace('tex', 'Tex'),
+        corrupt(TEX),
+        bech32.encode('tex', words),
+        bech32m.encode('textest', words),
+        bech32m.encode('tex', [...words, 1]),
+        bech32m.encode('tex', bech32m.toWords(bytes(19))),
+        bech32m.encode('tex', bech32m.toWords(bytes(21))),
+      ],
+      false,
+    )
+  })
+
+  it('rejects shielded and unified addresses our wallets cannot pay', () => {
     expectAll(
       zecChainId,
       [
         bech32.encode('zs', bech32.toWords(bytes(43)), 1023),
         bech32m.encode('u', bech32m.toWords(bytes(107)), 1023),
-        bech32m.encode('tex', bech32m.toWords(bytes(20)), 1023),
       ],
       false,
     )

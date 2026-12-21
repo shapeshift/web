@@ -145,7 +145,7 @@ export const YieldDetail = memo(() => {
         return {
           name: provider.name,
           logoURI: provider.logoURI,
-          description: provider.description,
+          description: provider.type === 'protocol' ? provider.description : undefined,
           documentation: provider.references?.[0] ?? provider.website,
         }
       }
@@ -323,6 +323,7 @@ export const YieldDetail = memo(() => {
                 providerName={maybeValidatorOrProvider.name}
                 providerLogoURI={maybeValidatorOrProvider.logoURI}
                 providerWebsite={maybeValidatorOrProvider.documentation}
+                providerDescription={maybeValidatorOrProvider.description}
               />
             )}
             <YieldRelatedMarkets
@@ -347,6 +348,7 @@ export const YieldDetail = memo(() => {
                   providerName={maybeValidatorOrProvider.name}
                   providerLogoURI={maybeValidatorOrProvider.logoURI}
                   providerWebsite={maybeValidatorOrProvider.documentation}
+                  providerDescription={maybeValidatorOrProvider.description}
                 />
               )}
               <YieldRelatedMarkets

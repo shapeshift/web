@@ -62,7 +62,7 @@
     "pretty-ms": "7.0.1",
     "qs": "^6.17.2",
     "retry-axios": "^2.6.0",
-    "uuid": "^11.1.1",
+    "uuid": "^14.0.0",
     "viem": "2.55.11"
   },
   "devDependencies": {

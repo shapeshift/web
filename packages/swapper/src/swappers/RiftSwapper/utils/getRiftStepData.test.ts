@@ -78,6 +78,20 @@ describe('getRiftStepData', () => {
     })
   })
 
+  it('returns an error when the deposit address is invalid', async () => {
+    const actual = await getRiftStepData({
+      type: 'quote',
+      input: evmInput,
+      deps: evmDeps,
+      sellAsset: USDC_ARBITRUM,
+      sellAmountCryptoBaseUnit: '100000000',
+      depositAddress: 'invalid',
+      from: FROM,
+    })
+
+    expect(actual.isErr()).toBe(true)
+  })
+
   it('sends BTC to the deposit address with no memo', async () => {
     const actual = await getRiftStepData({
       type: 'quote',

@@ -6,7 +6,11 @@ import { Err, Ok } from '@sniptt/monads'
 
 import type { StepDataArgs, SwapErrorRight, TxBuildData } from '../../../types'
 import { TradeQuoteError } from '../../../types'
-import { makeNetworkFeeEstimationFailedErr, makeSwapErrorRight } from '../../../utils'
+import {
+  makeNetworkFeeEstimationFailedErr,
+  makeSwapErrorRight,
+  makeTradeStepBuildFailedErr,
+} from '../../../utils'
 import { getEvmNetworkFeeCryptoBaseUnit } from '../../../utils/evm'
 import { isNativeEvmAsset } from '../../../utils/helpers'
 import { getUtxoNetworkFeeCryptoBaseUnit, UTXO_PLACEHOLDER_ADDRESS } from '../../../utils/utxo'
@@ -71,7 +75,13 @@ export async function getRiftStepData(
       }
 
       const contractAddress = contractAddressOrUndefined(sellAsset.assetId)
-      const data = evm.getErc20Data(depositAddress, sellAmountCryptoBaseUnit, contractAddress)
+
+      let data: string
+      try {
+        data = evm.getErc20Data(depositAddress, sellAmountCryptoBaseUnit, contractAddress)
+      } catch (error) {
+        return Err(makeTradeStepBuildFailedErr('getRiftStepData', error))
+      }
 
       const transactionData: TxBuildData = {
         type: 'evm',

@@ -81,7 +81,7 @@ export type RiftOrderResponse = {
   quote_id: string
   from: string
   to: string
-  amount_in: string
+  quoted_amount_in: string
   amount_out: string | null
   deposit_address: string
   deposit_tx: string | null

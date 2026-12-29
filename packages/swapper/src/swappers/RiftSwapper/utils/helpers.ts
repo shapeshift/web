@@ -59,16 +59,6 @@ export const assertValidTrade = ({
     )
   }
 
-  // The fee is paid in the payout tx, and a Safe treasury rejecting a native transfer fails the user's delivery
-  if (isNativeEvmAsset(buyAsset.assetId)) {
-    return Err(
-      makeSwapErrorRight({
-        message: 'Rift does not support native EVM buy assets',
-        code: TradeQuoteError.UnsupportedTradePair,
-      }),
-    )
-  }
-
   return Ok<RiftChainIds, SwapErrorRight>({ sellChainId, buyChainId })
 }
 

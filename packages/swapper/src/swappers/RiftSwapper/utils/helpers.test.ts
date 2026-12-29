@@ -50,7 +50,7 @@ const ORDER: RiftOrderResponse = {
   quote_id: '01a21844-feb2-7c73-be0e-0a4595d1f287',
   from: 'bitcoin.btc',
   to: 'evm:8453.0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
-  amount_in: '170000000',
+  quoted_amount_in: '170000000',
   amount_out: null,
   deposit_address: 'bc1qcdvphlf88n669qpq295027cea7xs82qw72562l',
   deposit_tx: null,

@@ -146,6 +146,7 @@ describe('getRiftTradeStatus', () => {
       buyTxHash: PAYOUT_TX,
       sellTxHash: DEPOSIT_TX,
       swapperTxId: ORDER.id,
+      swapperTxLink: `https://www.rift.trade/transactions/${ORDER.id}`,
       message: undefined,
       actualBuyAmountCryptoBaseUnit: '102549838565',
     })

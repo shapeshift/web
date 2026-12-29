@@ -24,7 +24,13 @@ import type {
   RiftQuoteResponse,
 } from '../types'
 import type { RiftSupportedChainId } from './constants'
-import { RIFT_CHAINS, RIFT_MAX_FEE_BPS, RIFT_NATIVE_ASSETS, RiftStatusMessage } from './constants'
+import {
+  RIFT_CHAINS,
+  RIFT_EXPLORER_URL,
+  RIFT_MAX_FEE_BPS,
+  RIFT_NATIVE_ASSETS,
+  RiftStatusMessage,
+} from './constants'
 
 type RiftChainIds = { sellChainId: RiftSupportedChainId; buyChainId: RiftSupportedChainId }
 
@@ -148,13 +154,16 @@ export const getRiftRequestError = (error: SwapErrorRight): SwapErrorRight => {
 
 export const getRiftTradeStatus = (order: RiftOrderResponse): TradeStatus => {
   const sellTxHash = order.deposit_tx ?? undefined
-  const swapperTxId = order.id
+  const swapperTx = {
+    swapperTxId: order.id,
+    swapperTxLink: `${RIFT_EXPLORER_URL}/${order.id}`,
+  }
 
   const pending = (message: RiftStatusMessage): TradeStatus => ({
     status: TxStatus.Pending,
     buyTxHash: undefined,
     sellTxHash,
-    swapperTxId,
+    ...swapperTx,
     message,
   })
 
@@ -162,7 +171,7 @@ export const getRiftTradeStatus = (order: RiftOrderResponse): TradeStatus => {
     status: TxStatus.Failed,
     buyTxHash: undefined,
     sellTxHash,
-    swapperTxId,
+    ...swapperTx,
     message,
   })
 
@@ -180,7 +189,7 @@ export const getRiftTradeStatus = (order: RiftOrderResponse): TradeStatus => {
         status: TxStatus.Confirmed,
         buyTxHash: order.payout_tx ?? undefined,
         sellTxHash,
-        swapperTxId,
+        ...swapperTx,
         message: undefined,
         actualBuyAmountCryptoBaseUnit: order.amount_out ?? undefined,
       }

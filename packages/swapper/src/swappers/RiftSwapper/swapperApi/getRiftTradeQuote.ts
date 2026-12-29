@@ -47,6 +47,7 @@ export const getRiftTradeQuote = async (
     ...tradeCommon,
     quoteOrRate: 'quote' as const,
     receiveAddress,
+    // Rift fills late deposits at market with no min-out, so stop signing once the quoted price expires
     deadline: Date.parse(expiresAt),
     steps: [
       {

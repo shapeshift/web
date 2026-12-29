@@ -1,17 +1,21 @@
 import { KnownChainIds } from '@shapeshiftoss/types'
+import type { TreasuryChainId } from '@shapeshiftoss/utils'
+
+export const RIFT_EXPLORER_URL = 'https://www.rift.trade/transactions'
 
 export const RIFT_CHAINS = {
   [KnownChainIds.BitcoinMainnet]: 'bitcoin',
   [KnownChainIds.EthereumMainnet]: 'evm:1',
   [KnownChainIds.ArbitrumMainnet]: 'evm:42161',
   [KnownChainIds.BaseMainnet]: 'evm:8453',
+  [KnownChainIds.OptimismMainnet]: 'evm:10',
   [KnownChainIds.BnbSmartChainMainnet]: 'evm:56',
   [KnownChainIds.PolygonMainnet]: 'evm:137',
   [KnownChainIds.GnosisMainnet]: 'evm:100',
   [KnownChainIds.InkMainnet]: 'evm:57073',
   [KnownChainIds.MantleMainnet]: 'evm:5000',
   [KnownChainIds.PlasmaMainnet]: 'evm:9745',
-} as const
+} as const satisfies Partial<Record<TreasuryChainId, string>>
 
 export type RiftSupportedChainId = keyof typeof RIFT_CHAINS
 
@@ -21,6 +25,7 @@ export const RIFT_NATIVE_ASSETS: Record<RiftSupportedChainId, string> = {
   [KnownChainIds.EthereumMainnet]: 'evm:1.eth',
   [KnownChainIds.ArbitrumMainnet]: 'evm:42161.eth',
   [KnownChainIds.BaseMainnet]: 'evm:8453.eth',
+  [KnownChainIds.OptimismMainnet]: 'evm:10.eth',
   [KnownChainIds.BnbSmartChainMainnet]: 'evm:56.bnb',
   [KnownChainIds.PolygonMainnet]: 'evm:137.pol',
   [KnownChainIds.GnosisMainnet]: 'evm:100.xdai',
@@ -38,6 +43,7 @@ export const RIFT_VENUE_BLOCKLIST = [
   'near_intents',
   'across',
   'cowswap',
+  'kyberswap',
 ] as const
 
 export enum RiftStatusMessage {

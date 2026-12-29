@@ -8,6 +8,7 @@ import { SettingsCard } from './SettingsCard'
 
 interface RegisterCardProps {
   address: string
+  defaultPartnerCode?: string
   isLoading: boolean
   onRegister: (args: { bps: number; partnerCode: string }) => void
   onValidationError: (message: ActionMessage) => void
@@ -38,12 +39,13 @@ const Row = ({
 
 export const RegisterCard = ({
   address,
+  defaultPartnerCode = '',
   isLoading,
   onRegister,
   onValidationError,
 }: RegisterCardProps): React.JSX.Element => {
   const [bps, setBps] = useState(String(DEFAULT_BPS))
-  const [partnerCode, setPartnerCode] = useState('')
+  const [partnerCode, setPartnerCode] = useState(defaultPartnerCode)
 
   const parsedBps = parseBps(bps)
   const parsedCode = parsePartnerCode(partnerCode)

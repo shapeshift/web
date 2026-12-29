@@ -35,3 +35,13 @@ export const parsePartnerCode = (v: string): string | null => {
   const trimmed = v.trim()
   return PARTNER_CODE_REGEX.test(trimmed) ? trimmed : null
 }
+
+// Turns a partner name into a valid code, or '' when too little of it is usable.
+export const suggestPartnerCode = (name: string): string => {
+  const code = name
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 32)
+  return parsePartnerCode(code) ?? ''
+}

@@ -6,7 +6,7 @@ import type { UseAccountReturn } from '../../hooks/useAccount'
 import { useAffiliateActions } from '../../hooks/useAffiliateActions'
 import { useAffiliateConfig } from '../../hooks/useAffiliateConfig'
 import { useSiweAuth } from '../../hooks/useSiweAuth'
-import { shortenAddress } from '../../lib/format'
+import { shortenAddress, suggestPartnerCode } from '../../lib/format'
 import { ActionMessage } from '../settings/ActionMessage'
 import { RegisterCard } from '../settings/RegisterCard'
 import { DuotoneIcon } from './DuotoneIcon'
@@ -142,6 +142,7 @@ export const WalletStep = ({ account, onDone }: StepProps): React.JSX.Element =>
           )}
           <RegisterCard
             address={shortenAddress(address)}
+            defaultPartnerCode={suggestPartnerCode(account.account?.partnerName ?? '')}
             isLoading={actions.isLoading}
             onRegister={args => actions.register(args)}
             onValidationError={message => actions.setMessage(message)}

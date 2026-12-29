@@ -40,6 +40,7 @@ const envSchema = z.object({
   RATE_LIMIT_SWAP_STATUS_MAX: z.coerce.number().int().min(1),
   RATE_LIMIT_AFFILIATE_STATS_MAX: z.coerce.number().int().min(1),
   RATE_LIMIT_AFFILIATE_MUTATION_MAX: z.coerce.number().int().min(1),
+  RATE_LIMIT_ACCOUNT_MAX: z.coerce.number().int().min(1).default(10),
 })
 
 const result = envSchema.safeParse(process.env)

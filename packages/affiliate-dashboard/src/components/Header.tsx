@@ -1,13 +1,24 @@
-import { Flex, Heading, Stack } from '@chakra-ui/react'
+import { Button, Flex, Heading, Stack } from '@chakra-ui/react'
 
 import { ShapeShiftLogo } from './ShapeShiftLogo'
 import { WalletButton } from './WalletButton'
 
-export const Header = (): React.JSX.Element => (
+interface HeaderProps {
+  onLogout?: () => void
+}
+
+export const Header = ({ onLogout }: HeaderProps): React.JSX.Element => (
   <Stack as='header' spacing={{ base: 6, md: 8 }} mb={{ base: 6, md: 8 }}>
     <Flex justify='space-between' align='center' gap={4} wrap='wrap'>
       <ShapeShiftLogo />
-      <WalletButton />
+      <Flex gap={3}>
+        <WalletButton />
+        {onLogout && (
+          <Button size='sm' variant='ghost' colorScheme='gray' onClick={onLogout}>
+            Log out
+          </Button>
+        )}
+      </Flex>
     </Flex>
     <Stack spacing={1}>
       <Heading

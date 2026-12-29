@@ -5,7 +5,7 @@ import ReactDOM from 'react-dom/client'
 import type { Config } from 'wagmi'
 import { WagmiProvider } from 'wagmi'
 
-import { App } from './App'
+import { Portal } from './components/portal/Portal'
 import { wagmiAdapter } from './config/wagmi'
 import { theme } from './theme'
 
@@ -20,7 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ChakraProvider theme={theme}>
       <WagmiProvider config={wagmiAdapter.wagmiConfig as unknown as Config}>
         <QueryClientProvider client={queryClient}>
-          <App />
+          <Portal />
         </QueryClientProvider>
       </WagmiProvider>
     </ChakraProvider>

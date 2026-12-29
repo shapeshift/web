@@ -19,12 +19,19 @@ const RESEND_SECONDS = 60
 
 interface LoginScreenProps {
   account: UseAccountReturn
+  isUnknownWallet: boolean
   onUnverified: (credentials: Credentials) => void
   onSignUp: () => void
   onForgot: () => void
 }
 
-export const LoginScreen = ({ account, onUnverified, onSignUp, onForgot }: LoginScreenProps) => {
+export const LoginScreen = ({
+  account,
+  isUnknownWallet,
+  onUnverified,
+  onSignUp,
+  onForgot,
+}: LoginScreenProps) => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { error, isLoading, onSubmit } = useSubmit(async () => {
@@ -34,7 +41,15 @@ export const LoginScreen = ({ account, onUnverified, onSignUp, onForgot }: Login
 
   return (
     <form onSubmit={onSubmit}>
-      <Title>Log in</Title>
+      <Title
+        sub={
+          isUnknownWallet
+            ? "This wallet isn't registered yet. Sign up to create your partner account."
+            : undefined
+        }
+      >
+        Log in
+      </Title>
       <Field
         label='Email'
         type='email'

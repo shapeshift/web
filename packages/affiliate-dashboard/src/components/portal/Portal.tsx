@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { App } from '../../App'
 import type { Credentials } from '../../hooks/useAccount'
 import { useAccount } from '../../hooks/useAccount'
+import { useIsRegisteredWallet } from '../../hooks/useIsRegisteredWallet'
 import { AccountStep, LoginScreen, ResetScreen, VerifyStep } from './AuthScreens'
 import { PortalLayout } from './PortalLayout'
 import { ProfileStep, SuccessScreen, WalletStep } from './SetupScreens'
@@ -17,9 +18,11 @@ type Screen = 'home' | 'reset' | 'success' | Step
 
 export const Portal = (): React.JSX.Element => {
   const account = useAccount()
-  const { isConnected } = useAppKitAccount()
+  const { address, isConnected } = useAppKitAccount()
   const { disconnect } = useDisconnect()
   const [screen, setScreen] = useState<Screen>('home')
+  const walletToCheck = !account.token && isConnected && address ? address : ''
+  const registeredQuery = useIsRegisteredWallet(walletToCheck)
   const [credentials, setCredentials] = useState<Credentials | null>(null)
 
   const goHome = (): void => setScreen('home')
@@ -35,13 +38,17 @@ export const Portal = (): React.JSX.Element => {
     setScreen('Verify')
   }
 
-  if (account.token && !account.account) {
+  const isCheckingWallet =
+    screen === 'home' && walletToCheck !== '' && registeredQuery.data === undefined
+
+  if ((account.token && !account.account) || isCheckingWallet) {
+    const error = isCheckingWallet ? registeredQuery.error : account.error
     return (
       <PortalLayout>
         <Center flexDirection='column'>
-          {account.error ? (
+          {error ? (
             <>
-              <ErrorText>{account.error.message}</ErrorText>
+              <ErrorText>{error.message}</ErrorText>
               <PrimaryButton onClick={handleLogout}>Back to login</PrimaryButton>
             </>
           ) : (
@@ -55,8 +62,8 @@ export const Portal = (): React.JSX.Element => {
   const profile = account.account
   const isSignedOut = !profile
 
-  // Existing partners keep signing in with their wallet alone
-  if (screen === 'home' && isSignedOut && isConnected) return <App />
+  // Existing partners keep signing in with their wallet alone; new ones have to sign up first
+  if (screen === 'home' && isSignedOut && registeredQuery.data) return <App />
 
   if (screen === 'home' && profile?.partnerName) {
     return (
@@ -98,6 +105,7 @@ export const Portal = (): React.JSX.Element => {
         return (
           <LoginScreen
             account={account}
+            isUnknownWallet={registeredQuery.data === false}
             onUnverified={handleCredentials}
             onSignUp={() => setScreen('Account')}
             onForgot={() => setScreen('reset')}

@@ -116,6 +116,7 @@ export const env = Object.freeze({
   FYND_BASE_URL: proxyUrl('fynd'),
   KYBER_BASE_URL: proxyUrl('kyber'),
   PORTALS_BASE_URL: proxyUrl('portals'),
+  RIFT_BASE_URL: proxyUrl('rift'),
   SYMBIOSIS_API_URL: proxyUrl('symbiosis'),
   ZRX_BASE_URL: proxyUrl('zrx'),
   CHAINFLIP_API_URL: 'https://chainflip-broker.io',

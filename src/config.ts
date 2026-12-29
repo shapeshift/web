@@ -237,6 +237,8 @@ const validators = {
   VITE_BOB_GATEWAY_API_KEY: str(),
   VITE_FEATURE_SYMBIOSIS_SWAP: bool({ default: false }),
   VITE_SYMBIOSIS_API_URL: url(),
+  VITE_FEATURE_RIFT_SWAP: bool({ default: false }),
+  VITE_RIFT_BASE_URL: url(),
   VITE_PANORA_API_KEY: str(),
   VITE_AFFILIATE_REVENUE_URL: url(),
   VITE_FEATURE_LEDGER_READ_ONLY: bool({ default: false }),

@@ -164,7 +164,8 @@ export const TradeConfirmFooter: FC<TradeConfirmFooterProps> = ({
 
     const swapperMetadataDepositAddress =
       tradeQuoteStep.swapperMetadata?.name === 'chainflip' ||
-      tradeQuoteStep.swapperMetadata?.name === 'nearIntents'
+      tradeQuoteStep.swapperMetadata?.name === 'nearIntents' ||
+      tradeQuoteStep.swapperMetadata?.name === 'rift'
         ? tradeQuoteStep.swapperMetadata.depositAddress
         : undefined
 

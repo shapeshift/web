@@ -55,6 +55,7 @@ import type { CowMessageToSign } from './swappers/CowSwapper/types'
 import type { DebridgeMetadata } from './swappers/DebridgeSwapper/utils/types'
 import type { NearIntentsMetadata } from './swappers/NearIntentsSwapper/types'
 import type { RelayMetadata } from './swappers/RelaySwapper/utils/types'
+import type { RiftMetadata } from './swappers/RiftSwapper/types'
 import type { StonfiMetadata, StonfiTransactionData } from './swappers/StonfiSwapper/types'
 import type { makeSwapperAxiosServiceMonadic } from './utils'
 import type { MayachainMetadata, ThorchainMetadata } from './utils/thorchain/types'
@@ -85,6 +86,7 @@ export type SwapperConfig = {
   VITE_ZRX_BASE_URL: string
   VITE_FYND_BASE_URL: string
   VITE_KYBER_BASE_URL: string
+  VITE_RIFT_BASE_URL: string
   VITE_CHAINFLIP_API_KEY: string
   VITE_CHAINFLIP_API_URL: string
   VITE_FEATURE_CHAINFLIP_SWAP_DCA: boolean
@@ -124,6 +126,7 @@ export enum SwapperName {
   Fynd = 'Fynd',
   KyberSwap = 'KyberSwap',
   Panora = 'Panora',
+  Rift = 'Rift',
 }
 
 export type SwapSource = SwapperName | `${SwapperName} • ${string}`
@@ -556,6 +559,7 @@ export type SwapperMetadata =
   | ThorchainMetadata
   | MayachainMetadata
   | StonfiMetadata
+  | RiftMetadata
 
 export type SwapMetadata = CommonSwapMetadata & { swapperMetadata?: SwapperMetadata }
 

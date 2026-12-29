@@ -111,6 +111,7 @@ export type FeatureFlags = {
   BobGatewaySwap: boolean
   SymbiosisSwap: boolean
   PanoraSwap: boolean
+  RiftSwap: boolean
   LedgerReadOnly: boolean
   QuickBuy: boolean
   AddressBook: boolean
@@ -269,6 +270,7 @@ const initialState: Preferences = {
     BobGatewaySwap: getConfig().VITE_FEATURE_BOB_GATEWAY_SWAP,
     SymbiosisSwap: getConfig().VITE_FEATURE_SYMBIOSIS_SWAP,
     PanoraSwap: getConfig().VITE_FEATURE_PANORA_SWAP,
+    RiftSwap: getConfig().VITE_FEATURE_RIFT_SWAP,
     LedgerReadOnly: getConfig().VITE_FEATURE_LEDGER_READ_ONLY,
     QuickBuy: getConfig().VITE_FEATURE_QUICK_BUY,
     AddressBook: getConfig().VITE_FEATURE_ADDRESS_BOOK,

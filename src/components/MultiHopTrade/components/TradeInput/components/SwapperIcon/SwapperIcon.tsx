@@ -20,6 +20,7 @@ import NearIntentsIcon from './near-intents-icon.png'
 import PanoraIcon from './panora-icon.png'
 import PortalsIcon from './portals-icon.png'
 import RelayIcon from './relay-icon.svg'
+import RiftIcon from './rift-icon.png'
 import StonfiIcon from './stonfi-icon.png'
 import SunioIcon from './sunio-icon.png'
 import SymbiosisIcon from './symbiosis-icon.png'
@@ -81,6 +82,8 @@ export const SwapperIcon = ({
         return SymbiosisIcon
       case SwapperName.Panora:
         return PanoraIcon
+      case SwapperName.Rift:
+        return RiftIcon
       case SwapperName.Test:
         return ''
       default:

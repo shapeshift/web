@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import type { ApiClient } from '../api/client'
+import { ApiError } from '../api/client'
 import { useSwapWallet } from '../contexts/SwapWalletContext'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { TradeRate } from '../types'
@@ -27,14 +28,16 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
 
   const { sendAddress, receiveAddress, canSignSellChain } = useSwapWallet()
 
-  const quotingRef = useRef(false)
+  const activeSessionRef = useRef<number | null>(null)
 
   useEffect(() => {
     const snap = actorRef.getSnapshot()
+    const sessionId = snap.context.sessionId
 
-    if (!snap.matches('quoting') || quotingRef.current) return
+    if (!snap.matches('quoting') || activeSessionRef.current === sessionId) return
 
-    quotingRef.current = true
+    activeSessionRef.current = sessionId
+    const isCurrentSession = () => actorRef.getSnapshot().context.sessionId === sessionId
 
     const fetchQuote = async () => {
       try {
@@ -53,14 +56,16 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
           const amountBigInt = BigInt(sellAmountBaseUnit)
 
           if (amountBigInt > balanceBigInt) {
-            actorRef.send({ type: 'QUOTE_ERROR', error: 'Insufficient balance' })
+            if (!isCurrentSession()) return
+            actorRef.send({ type: 'QUOTE_ERROR', error: 'Insufficient balance', sessionId })
             return
           }
         }
 
         const slippageDecimal = toSlippageDecimal(context.slippage)
         if (slippageDecimal === undefined) {
-          actorRef.send({ type: 'QUOTE_ERROR', error: 'Check your slippage setting' })
+          if (!isCurrentSession()) return
+          actorRef.send({ type: 'QUOTE_ERROR', error: 'Check your slippage setting', sessionId })
           return
         }
 
@@ -69,23 +74,28 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
           : context.sellAmountBaseUnit
 
         if (!rateToUse || !amountBaseUnit) {
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'QUOTE_ERROR',
             error: 'Could not build a quote — please try again',
+            sessionId,
           })
           return
         }
 
         if (!sendAddress) {
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'QUOTE_ERROR',
             error: context.isDepositFlow ? 'Enter a refund address' : 'No wallet connected',
+            sessionId,
           })
           return
         }
 
         if (!receiveAddress) {
-          actorRef.send({ type: 'QUOTE_ERROR', error: 'Enter a receive address' })
+          if (!isCurrentSession()) return
+          actorRef.send({ type: 'QUOTE_ERROR', error: 'Enter a receive address', sessionId })
           return
         }
 
@@ -101,16 +111,33 @@ export const useSwapQuoting = ({ apiClient, rates, sellAssetBalance }: UseSwapQu
           slippageTolerancePercentageDecimal: slippageDecimal,
         })
 
-        actorRef.send({ type: 'QUOTE_SUCCESS', quote: response })
+        if (!isCurrentSession()) return
+        actorRef.send({ type: 'QUOTE_SUCCESS', quote: response, sessionId })
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Failed to get quote'
-        actorRef.send({ type: 'QUOTE_ERROR', error: errorMessage })
+        if (!isCurrentSession()) return
+        if (error instanceof ApiError) {
+          actorRef.send({
+            type: 'QUOTE_ERROR',
+            error: error.message,
+            code: error.code,
+            details: error.details,
+            sessionId,
+          })
+        } else {
+          actorRef.send({
+            type: 'QUOTE_ERROR',
+            error: error instanceof Error ? error.message : 'Failed to get quote',
+            sessionId,
+          })
+        }
       } finally {
-        quotingRef.current = false
+        if (activeSessionRef.current === sessionId) {
+          activeSessionRef.current = null
+        }
       }
     }
 
     fetchQuote()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- stateValue is the sole trigger; the rest are read from the render that entered quoting
-  }, [stateValue])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stateValue and sessionId are the sole triggers; the rest are read from the render that entered quoting
+  }, [stateValue, context.sessionId])
 }

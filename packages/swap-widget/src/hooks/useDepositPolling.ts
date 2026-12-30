@@ -17,11 +17,13 @@ type UseDepositPollingParams = {
 
 export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
   const stateValue = SwapMachineCtx.useSelector(s => s.value)
+  const currentSessionId = SwapMachineCtx.useSelector(s => s.context.sessionId)
   const actorRef = SwapMachineCtx.useActorRef()
   const pollingRef = useRef(false)
 
   useEffect(() => {
     const snap = actorRef.getSnapshot()
+    const sessionId = snap.context.sessionId
 
     // Keeps polling past expiry, so a deposit the provider still settles is picked up
     const isDepositTracking =
@@ -41,16 +43,17 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const depositObservedAt = snap.context.depositObservedAt ?? undefined
+    const isStale = () => stopped || actorRef.getSnapshot().context.sessionId !== sessionId
 
     const poll = async () => {
-      if (stopped) return
+      if (isStale()) return
 
       const quoteId = actorRef.getSnapshot().context.quote?.quoteId
 
       if (quoteId) {
         try {
           const response = (await apiClient.getSwapStatus({ quoteId })) as SwapStatusResponse
-          if (stopped) return
+          if (isStale()) return
 
           const { txLink, swapperTxLink } = actorRef.getSnapshot().context
           const event = resolveDepositStatusEvent(
@@ -62,17 +65,27 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
           )
 
           if (event) {
-            actorRef.send(event)
+            actorRef.send(
+              event.type === 'DEPOSIT_DETECTED' ||
+                event.type === 'DEPOSIT_EXPIRED' ||
+                event.type === 'STATUS_CONFIRMED' ||
+                event.type === 'STATUS_FAILED' ||
+                event.type === 'TX_LINKS_UPDATED'
+                ? { ...event, sessionId }
+                : event,
+            )
             // Every other event leaves this state, and the state change restarts polling
             if (event.type !== 'TX_LINKS_UPDATED') return
           }
         } catch (error) {
-          if (stopped) return
+          if (isStale()) return
 
           // Quote gone from the api: a funded deposit may still settle, an unfunded address must not be paid
           if (isQuoteNotFound(error)) {
             actorRef.send(
-              depositObservedAt ? { type: 'TRACKING_TIMEOUT' } : { type: 'DEPOSIT_EXPIRED' },
+              depositObservedAt
+                ? { type: 'TRACKING_TIMEOUT', sessionId }
+                : { type: 'DEPOSIT_EXPIRED', sessionId },
             )
             return
           }
@@ -81,6 +94,7 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
         }
       }
 
+      if (isStale()) return
       const { quote } = actorRef.getSnapshot().context
       if (
         quote &&
@@ -91,7 +105,7 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
         })
       ) {
         // Only polling_status handles this - the expired screen already offers a way forward
-        actorRef.send({ type: 'TRACKING_TIMEOUT' })
+        actorRef.send({ type: 'TRACKING_TIMEOUT', sessionId })
         return
       }
 
@@ -105,6 +119,6 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
       pollingRef.current = false
       clearTimeout(timer)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- stateValue is the sole trigger; other deps are stable refs or read from snapshot
-  }, [stateValue])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stateValue and sessionId are the sole triggers; other deps are stable refs or read from snapshot
+  }, [stateValue, currentSessionId])
 }

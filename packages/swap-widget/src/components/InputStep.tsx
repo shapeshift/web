@@ -137,6 +137,15 @@ export const InputStep = ({
   const needsAnAddress =
     (!receiveAddress && !isReceiveAddressResolving) || (isDepositFlowAvailable && !sendAddress)
 
+  const minimumAmountError = context.minimumAmountError ?? displayValues.minimumAmountError
+
+  const minimumAmount =
+    minimumAmountError && minimumAmountError.assetId === context.sellAsset.assetId
+      ? `${formatAmount(minimumAmountError.minAmountCryptoBaseUnit, context.sellAsset.precision)} ${
+          context.sellAsset.symbol
+        }`
+      : undefined
+
   const {
     text: buttonText,
     disabled: isButtonDisabled,
@@ -163,6 +172,7 @@ export const InputStep = ({
       isLoadingRates: displayValues.isLoadingRates,
       hasRates: !!displayValues.rates?.length,
       hasRatesError: !!displayValues.ratesError,
+      minimumAmount,
     })
   }, [
     isDepositFlowAvailable,
@@ -182,6 +192,7 @@ export const InputStep = ({
     displayValues.isLoadingRates,
     displayValues.ratesError,
     displayValues.rates,
+    minimumAmount,
   ])
 
   const secondaryCta = getSecondaryCta({

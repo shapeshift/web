@@ -1,4 +1,4 @@
-import { assign, setup } from 'xstate'
+import { and, assign, setup } from 'xstate'
 
 import { DEFAULT_BUY_ASSET, DEFAULT_SELL_ASSET } from '../constants/defaults'
 import type { Asset, QuoteResponse, TradeRate } from '../types'
@@ -45,7 +45,9 @@ export const createInitialContext = (input?: {
     approvalTxIndex: 0,
     error: null,
     errorSource: null,
+    minimumAmountError: null,
     retryCount: 0,
+    sessionId: 1,
     chainType: sellChainType,
     isDepositFlow: false,
     slippage: input?.slippage ?? '0.5',
@@ -65,6 +67,10 @@ export const swapMachine = setup({
   },
   guards: {
     hasValidInput: ({ context }) => guardFns.hasValidInput(context),
+    isCurrentSession: ({ context, event }) => {
+      const eventSessionId = (event as { sessionId?: number }).sessionId
+      return eventSessionId === undefined || eventSessionId === context.sessionId
+    },
     isApprovalRequired: ({ context, event }) => {
       const quote = (event as { type: 'QUOTE_SUCCESS'; quote: QuoteResponse }).quote
       if (quote?.approval?.isRequired !== true || context.chainType !== 'evm') return false
@@ -82,10 +88,13 @@ export const swapMachine = setup({
     isRestoredDepositFunded: ({ event }) =>
       !!(event as Extract<SwapMachineEvent, { type: 'RESTORE_DEPOSIT' }>).txHash,
     canRetry: ({ context }) => guardFns.canRetry(context),
+    hasTxHash: ({ context }) => !!context.txHash,
     isQuoteError: ({ context }) => context.errorSource === 'QUOTE_ERROR',
     isQuoteExpired: ({ context }) => context.errorSource === 'QUOTE_EXPIRED',
     isApprovalError: ({ context }) => context.errorSource === 'APPROVAL_ERROR',
+    isExecuteError: ({ context }) => context.errorSource === 'EXECUTE_ERROR',
     isStatusFailed: ({ context }) => context.errorSource === 'STATUS_FAILED',
+    isTrackingTimeout: ({ context }) => context.errorSource === 'TRACKING_TIMEOUT',
   },
   actions: {
     assignSellAsset: assign(({ context, event }) => {
@@ -155,7 +164,14 @@ export const swapMachine = setup({
       quote: (event as { type: 'QUOTE_SUCCESS'; quote: QuoteResponse }).quote,
     })),
     assignQuoteError: assign(({ event }) => ({
-      error: (event as { type: 'QUOTE_ERROR'; error: string }).error,
+      error: (
+        event as {
+          type: 'QUOTE_ERROR'
+          error: string
+          code?: string
+          details?: unknown
+        }
+      ).error,
       errorSource: 'QUOTE_ERROR' as const,
     })),
     assignApprovalTxHash: assign(({ event }) => ({
@@ -330,7 +346,13 @@ export const swapMachine = setup({
       approvalTxHash: null,
       approvalTxIndex: 0,
     })),
+    resumeTracking: assign(({ context }) => ({
+      retryCount: context.retryCount + 1,
+      error: null,
+      errorSource: null,
+    })),
     resetSwapState: assign(({ context }) => ({
+      sessionId: context.sessionId + 1,
       quote: null,
       txHash: null,
       txLink: null,
@@ -395,28 +417,31 @@ export const swapMachine = setup({
         QUOTE_SUCCESS: [
           {
             target: 'awaiting_deposit',
-            guard: 'isDepositQuote',
+            guard: and(['isCurrentSession', 'isDepositQuote']),
             actions: 'assignQuote',
           },
           {
             target: 'error',
-            guard: 'isDepositFlowWithoutAddress',
+            guard: and(['isCurrentSession', 'isDepositFlowWithoutAddress']),
             actions: 'assignDepositUnavailableError',
           },
           {
             target: 'approval_needed',
-            guard: 'isApprovalRequired',
+            guard: and(['isCurrentSession', 'isApprovalRequired']),
             actions: 'assignQuote',
           },
           {
             target: 'executing',
+            guard: 'isCurrentSession',
             actions: 'assignQuote',
           },
         ],
         QUOTE_ERROR: {
           target: 'error',
+          guard: 'isCurrentSession',
           actions: 'assignQuoteError',
         },
+        RESET: { target: 'input', actions: 'resetSwapState' },
       },
     },
     approval_needed: {
@@ -427,60 +452,100 @@ export const swapMachine = setup({
     },
     approving: {
       on: {
-        APPROVAL_TX_STARTED: { actions: 'assignApprovalTxIndex' },
+        APPROVAL_TX_STARTED: { guard: 'isCurrentSession', actions: 'assignApprovalTxIndex' },
         APPROVAL_SUCCESS: {
           target: 'executing',
+          guard: 'isCurrentSession',
           actions: 'assignApprovalTxHash',
         },
         APPROVAL_ERROR: {
           target: 'error',
+          guard: 'isCurrentSession',
           actions: 'assignApprovalError',
         },
+        RESET: { target: 'input', actions: 'resetSwapState' },
       },
     },
     executing: {
       on: {
         EXECUTE_SUCCESS: {
           target: 'polling_status',
+          guard: 'isCurrentSession',
           actions: 'assignTxHash',
         },
         EXECUTE_ERROR: {
           target: 'error',
+          guard: 'isCurrentSession',
           actions: 'assignExecuteError',
         },
-        QUOTE_EXPIRED: { target: 'error', actions: 'assignQuoteExpired' },
+        QUOTE_EXPIRED: {
+          target: 'error',
+          guard: 'isCurrentSession',
+          actions: 'assignQuoteExpired',
+        },
+        RESET: { target: 'input', actions: 'resetSwapState' },
       },
     },
     // Both deposit states take a terminal status - a provider can settle or refund without a hash
     awaiting_deposit: {
       on: {
-        DEPOSIT_DETECTED: { target: 'polling_status', actions: 'assignDepositTxHash' },
-        DEPOSIT_EXPIRED: { target: 'deposit_expired' },
-        STATUS_CONFIRMED: { target: 'complete', actions: 'assignConfirmedTxLinks' },
-        STATUS_FAILED: { target: 'error', actions: 'assignStatusFailed' },
+        DEPOSIT_DETECTED: {
+          target: 'polling_status',
+          guard: 'isCurrentSession',
+          actions: 'assignDepositTxHash',
+        },
+        DEPOSIT_EXPIRED: { target: 'deposit_expired', guard: 'isCurrentSession' },
+        STATUS_CONFIRMED: {
+          target: 'complete',
+          guard: 'isCurrentSession',
+          actions: 'assignConfirmedTxLinks',
+        },
+        STATUS_FAILED: {
+          target: 'error',
+          guard: 'isCurrentSession',
+          actions: 'assignStatusFailed',
+        },
         RESET: { target: 'input', actions: 'resetSwapState' },
       },
     },
     deposit_expired: {
       on: {
-        DEPOSIT_DETECTED: { target: 'polling_status', actions: 'assignDepositTxHash' },
-        STATUS_CONFIRMED: { target: 'complete', actions: 'assignConfirmedTxLinks' },
-        STATUS_FAILED: { target: 'error', actions: 'assignStatusFailed' },
-        RETRY: { target: 'quoting', actions: 'incrementRetryCount' },
+        DEPOSIT_DETECTED: {
+          target: 'polling_status',
+          guard: 'isCurrentSession',
+          actions: 'assignDepositTxHash',
+        },
+        STATUS_CONFIRMED: {
+          target: 'complete',
+          guard: 'isCurrentSession',
+          actions: 'assignConfirmedTxLinks',
+        },
+        STATUS_FAILED: {
+          target: 'error',
+          guard: 'isCurrentSession',
+          actions: 'assignStatusFailed',
+        },
+        RETRY: { target: 'quoting', guard: 'canRetry', actions: 'incrementRetryCount' },
         RESET: { target: 'input', actions: 'resetSwapState' },
       },
     },
     polling_status: {
       on: {
-        STATUS_CONFIRMED: { target: 'complete', actions: 'assignConfirmedTxLinks' },
+        STATUS_CONFIRMED: {
+          target: 'complete',
+          guard: 'isCurrentSession',
+          actions: 'assignConfirmedTxLinks',
+        },
         STATUS_FAILED: {
           target: 'error',
+          guard: 'isCurrentSession',
           actions: 'assignStatusFailed',
         },
-        TX_LINKS_UPDATED: { actions: 'assignTxLinks' },
+        TX_LINKS_UPDATED: { guard: 'isCurrentSession', actions: 'assignTxLinks' },
         // This screen has no controls, so a swap the api stops following can't be left spinning
         TRACKING_TIMEOUT: {
           target: 'error',
+          guard: 'isCurrentSession',
           actions: 'assignTrackingTimeout',
         },
         // A swap settles server-side whether or not anyone watches it
@@ -497,27 +562,32 @@ export const swapMachine = setup({
         RETRY: [
           {
             target: 'quoting',
-            guard: { type: 'isQuoteError' },
+            guard: and(['canRetry', 'isQuoteError']),
             actions: 'incrementRetryCount',
           },
           {
             target: 'quoting',
-            guard: { type: 'isQuoteExpired' },
+            guard: and(['canRetry', 'isQuoteExpired']),
             actions: 'incrementRetryCount',
           },
           {
             target: 'approving',
-            guard: { type: 'isApprovalError' },
+            guard: and(['canRetry', 'isApprovalError']),
             actions: 'incrementRetryCount',
           },
           {
             target: 'quoting',
-            guard: { type: 'isStatusFailed' },
+            guard: and(['canRetry', 'isStatusFailed']),
             actions: 'incrementRetryCount',
           },
           {
+            target: 'polling_status',
+            guard: and(['canRetry', 'isTrackingTimeout', 'hasTxHash']),
+            actions: 'resumeTracking',
+          },
+          {
             target: 'executing',
-            guard: { type: 'canRetry' },
+            guard: and(['canRetry', 'isExecuteError']),
             actions: 'incrementRetryCount',
           },
         ],

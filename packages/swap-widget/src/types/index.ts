@@ -128,6 +128,7 @@ export type TradeRate = {
   error?: {
     code: string
     message: string
+    details?: unknown
   }
 }
 

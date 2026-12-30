@@ -246,6 +246,7 @@ export const swapMachine = setup({
         buyAmountBaseUnit,
         txHash,
         depositObservedAt,
+        trackingResumedAt,
         txLink,
         swapperTxLink,
       } = event as Extract<SwapMachineEvent, { type: 'RESTORE_DEPOSIT' }>
@@ -256,7 +257,7 @@ export const swapMachine = setup({
         receiveAddress,
         txHash: txHash ?? null,
         depositObservedAt: depositObservedAt ?? null,
-        trackingResumedAt: null,
+        trackingResumedAt: trackingResumedAt ?? null,
         txLink: txLink ?? null,
         swapperTxLink: swapperTxLink ?? null,
         isDepositFlow: true,

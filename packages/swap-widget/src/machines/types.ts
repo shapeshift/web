@@ -84,6 +84,7 @@ export type SwapMachineEvent =
       buyAmountBaseUnit: string | undefined
       txHash: string | undefined
       depositObservedAt: number | undefined
+      trackingResumedAt?: number
       txLink?: string
       swapperTxLink?: string
     }

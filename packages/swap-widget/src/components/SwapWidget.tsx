@@ -138,8 +138,15 @@ const SwapWidgetContent = ({
   const hasSavedDepositRef = useRef(false)
   useEffect(() => {
     const snap = actorRef.getSnapshot()
-    const { quote, sendAddress, receiveAddress, isDepositFlow, txHash, depositObservedAt } =
-      snap.context
+    const {
+      quote,
+      sendAddress,
+      receiveAddress,
+      isDepositFlow,
+      txHash,
+      depositObservedAt,
+      trackingResumedAt,
+    } = snap.context
 
     // The saved entry lives as long as tracking does, so a reload mid-settlement keeps the swap
     const isTrackingDeposit =
@@ -157,6 +164,7 @@ const SwapWidgetContent = ({
         buyAmountBaseUnit: snap.context.buyAmountBaseUnit,
         txHash: txHash ?? undefined,
         depositObservedAt: depositObservedAt ?? undefined,
+        trackingResumedAt: trackingResumedAt ?? undefined,
         txLink: snap.context.txLink ?? undefined,
         swapperTxLink: snap.context.swapperTxLink ?? undefined,
       })
@@ -169,7 +177,12 @@ const SwapWidgetContent = ({
 
     // A link can arrive without a transition, and the saved entry has to carry it
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest of the context is read from the snapshot
-  }, [state.value, state.context.txLink, state.context.swapperTxLink])
+  }, [
+    state.value,
+    state.context.txLink,
+    state.context.swapperTxLink,
+    state.context.trackingResumedAt,
+  ])
 
   return (
     <>
@@ -434,6 +447,7 @@ const SwapWidgetCore = ({
         buyAmountBaseUnit: pending.buyAmountBaseUnit,
         txHash: pending.txHash,
         depositObservedAt: pending.depositObservedAt,
+        trackingResumedAt: pending.trackingResumedAt,
         txLink: pending.txLink,
         swapperTxLink: pending.swapperTxLink,
       })

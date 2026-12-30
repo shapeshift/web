@@ -1085,6 +1085,30 @@ describe('restoring a deposit that was already funded', () => {
     const actor = restoreWith(undefined)
     expect(actor.getSnapshot().matches('awaiting_deposit')).toBe(true)
     expect(actor.getSnapshot().context.txHash).toBeNull()
+    expect(actor.getSnapshot().context.trackingResumedAt).toBeNull()
+    actor.stop()
+  })
+
+  it('restores both original depositObservedAt and persisted trackingResumedAt', () => {
+    const actor = createActor(swapMachine)
+    actor.start()
+    actor.send({
+      type: 'RESTORE_DEPOSIT',
+      quote: TEST_DEPOSIT_QUOTE,
+      sendAddress: 'bc1qrefund',
+      receiveAddress: '0xreceive',
+      sellAmountBaseUnit: '10000000',
+      buyAmountBaseUnit: undefined,
+      txHash: '0xresumed',
+      depositObservedAt: 1_000_000,
+      trackingResumedAt: 91_000_000,
+    })
+
+    const { value, context } = actor.getSnapshot()
+    expect(value).toBe('polling_status')
+    expect(context.txHash).toBe('0xresumed')
+    expect(context.depositObservedAt).toBe(1_000_000)
+    expect(context.trackingResumedAt).toBe(91_000_000)
     actor.stop()
   })
 })

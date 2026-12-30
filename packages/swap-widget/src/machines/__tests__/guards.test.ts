@@ -31,6 +31,7 @@ const createTestContext = (overrides?: Partial<SwapMachineContext>): SwapMachine
   buyTxLink: null,
   swapperTxLink: null,
   depositObservedAt: null,
+  trackingResumedAt: null,
   approvalTxHash: null,
   approvalTxIndex: 0,
   error: null,

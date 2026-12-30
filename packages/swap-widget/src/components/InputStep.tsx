@@ -7,6 +7,7 @@ import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { TradeRate } from '../types'
 import { formatAmount, isExternalPaymentSellChainId } from '../types'
 import { shouldUseDepositFlow } from '../utils/depositFlow'
+import { formatMinimumAmount } from '../utils/errors'
 import { cryptoToFiat } from '../utils/fiatConversion'
 import type { InputCtaAction } from '../utils/inputCta'
 import { getInputCta, getSecondaryCta } from '../utils/inputCta'
@@ -139,12 +140,7 @@ export const InputStep = ({
 
   const minimumAmountError = context.minimumAmountError ?? displayValues.minimumAmountError
 
-  const minimumAmount =
-    minimumAmountError && minimumAmountError.assetId === context.sellAsset.assetId
-      ? `${formatAmount(minimumAmountError.minAmountCryptoBaseUnit, context.sellAsset.precision)} ${
-          context.sellAsset.symbol
-        }`
-      : undefined
+  const minimumAmount = formatMinimumAmount(minimumAmountError, context.sellAsset)
 
   const {
     text: buttonText,

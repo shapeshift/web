@@ -2,6 +2,7 @@ import { buildPaymentUri } from '@shapeshiftoss/utils'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { getChainIcon } from '../constants/chains'
+import { canRetry } from '../machines/guards'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import { formatAmount, formatAmountForInput, truncateAddress } from '../types'
 import { formatCountdown } from '../utils/countdown'
@@ -52,6 +53,7 @@ export const DepositStep = () => {
   const actorRef = SwapMachineCtx.useActorRef()
 
   const { quote, sendAddress, receiveAddress } = context
+  const canRequestNewQuote = canRetry(context)
 
   const [msRemaining, setMsRemaining] = useState(() => (quote ? quote.expiresAt - Date.now() : 0))
 
@@ -78,7 +80,10 @@ export const DepositStep = () => {
   }, [quote, isExpired, isRequoting, actorRef])
 
   const handleNewSwap = useCallback(() => actorRef.send({ type: 'RESET' }), [actorRef])
-  const handleNewQuote = useCallback(() => actorRef.send({ type: 'RETRY' }), [actorRef])
+  const handleNewQuote = useCallback(() => {
+    if (!canRetry(actorRef.getSnapshot().context)) return
+    actorRef.send({ type: 'RETRY' })
+  }, [actorRef])
 
   const handleShowAddressOnly = useCallback(() => {
     setIsAmountInQr(false)
@@ -198,7 +203,9 @@ export const DepositStep = () => {
         </div>
         <div className='ssw-step-title'>Quote Expired</div>
         <div className='ssw-step-subtitle'>
-          Don't send to the previous address. Request a new quote to continue.
+          {canRequestNewQuote
+            ? "Don't send to the previous address. Request a new quote to continue."
+            : "You've reached the maximum number of quote attempts. Start a new swap to continue."}
         </div>
         <div className='ssw-deposit-watching'>
           {isStillWatching ? (
@@ -225,7 +232,12 @@ export const DepositStep = () => {
           )}
         </div>
         <div className='ssw-step-actions'>
-          <button className='ssw-action-btn' onClick={handleNewQuote} type='button'>
+          <button
+            className='ssw-action-btn'
+            disabled={!canRequestNewQuote}
+            onClick={handleNewQuote}
+            type='button'
+          >
             Request New Quote
           </button>
           <button className='ssw-action-btn ssw-secondary' onClick={handleNewSwap} type='button'>

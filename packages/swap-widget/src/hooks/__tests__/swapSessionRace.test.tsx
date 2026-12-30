@@ -7,6 +7,8 @@ import type { SwapWalletContextValue } from '../../contexts/SwapWalletContext'
 import { SwapWalletProvider } from '../../contexts/SwapWalletContext'
 import { SwapMachineCtx } from '../../machines/SwapMachineContext'
 import type { Asset, QuoteResponse, TradeRate } from '../../types'
+import { useDepositPolling } from '../useDepositPolling'
+import { useStatusPolling } from '../useStatusPolling'
 import { useSwapApproval } from '../useSwapApproval'
 import { useSwapExecution } from '../useSwapExecution'
 import { useSwapQuoting } from '../useSwapQuoting'
@@ -457,5 +459,165 @@ describe('swap session race conditions', () => {
 
     expect(sendTransaction).not.toHaveBeenCalled()
     expect(result.current.snapshot.value).toBe('input')
+  })
+
+  it('recovers an expired deposit tracking window via RETRY, receives subsequent updates, and ignores stale polls after RESET', async () => {
+    vi.useFakeTimers()
+    try {
+      const now = 1_700_000_000_000
+      vi.setSystemTime(now)
+      const originalObservedAt = now - 25 * 60 * 60 * 1000
+
+      const getSwapStatus = vi
+        .fn()
+        .mockResolvedValueOnce({ status: 'submitted', txHash: '0xDepositTx' })
+        .mockResolvedValueOnce({ status: 'submitted', txHash: '0xDepositTx' })
+        .mockResolvedValueOnce({ status: 'confirmed', buyTxLink: 'https://explorer/tx/0xBuy' })
+
+      const apiClient = { getSwapStatus } as unknown as ApiClient
+      const wallet = makeWalletValue(vi.fn())
+
+      const { result } = renderHook(
+        () => {
+          useDepositPolling({ apiClient })
+          return {
+            snapshot: SwapMachineCtx.useSelector(s => s),
+            actorRef: SwapMachineCtx.useActorRef(),
+          }
+        },
+        { wrapper: createWrapper(wallet) },
+      )
+
+      const depositQuote = {
+        ...makeQuote('dep-recover-1'),
+        depositAddress: 'bc1qdeposit',
+        expiresAt: originalObservedAt - 10_000,
+      } as unknown as QuoteResponse
+
+      // Restore funded deposit whose 24h window already expired
+      await act(async () => {
+        result.current.actorRef.send({
+          type: 'RESTORE_DEPOSIT',
+          quote: depositQuote,
+          sendAddress: 'bc1qrefund',
+          receiveAddress: '0xreceive',
+          sellAmountBaseUnit: '10000000',
+          buyAmountBaseUnit: undefined,
+          txHash: '0xDepositTx',
+          depositObservedAt: originalObservedAt,
+          txLink: 'https://explorer/tx/0xDepositTx',
+        })
+        await Promise.resolve()
+      })
+
+      // First poll sees original window expired -> TRACKING_TIMEOUT
+      expect(result.current.snapshot.value).toBe('error')
+      expect(result.current.snapshot.context.errorSource).toBe('TRACKING_TIMEOUT')
+
+      // Resume Tracking -> polling_status with trackingResumedAt set and original depositObservedAt preserved
+      await act(async () => {
+        result.current.actorRef.send({ type: 'RETRY' })
+        await Promise.resolve()
+      })
+      expect(result.current.snapshot.value).toBe('polling_status')
+      expect(result.current.snapshot.context.depositObservedAt).toBe(originalObservedAt)
+      expect(result.current.snapshot.context.trackingResumedAt).toBe(now)
+      expect(result.current.snapshot.context.txHash).toBe('0xDepositTx')
+      expect(result.current.snapshot.context.txLink).toBe('https://explorer/tx/0xDepositTx')
+
+      // Advance timer to next poll -> confirmed!
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000)
+      })
+      expect(result.current.snapshot.value).toBe('complete')
+      expect(result.current.snapshot.context.buyTxLink).toBe('https://explorer/tx/0xBuy')
+
+      // Also verify RESET during resumed polling ignores a late status response
+      const latePoll = createDeferred<{ status: 'confirmed' }>()
+      getSwapStatus.mockReturnValueOnce(latePoll.promise)
+
+      await act(async () => {
+        result.current.actorRef.send({ type: 'RESET' })
+        result.current.actorRef.send({
+          type: 'RESTORE_DEPOSIT',
+          quote: depositQuote,
+          sendAddress: 'bc1qrefund',
+          receiveAddress: '0xreceive',
+          sellAmountBaseUnit: '10000000',
+          buyAmountBaseUnit: undefined,
+          txHash: '0xDepositTx2',
+          depositObservedAt: now,
+        })
+        await Promise.resolve()
+      })
+      expect(result.current.snapshot.value).toBe('polling_status')
+
+      act(() => {
+        result.current.actorRef.send({ type: 'RESET' })
+      })
+      expect(result.current.snapshot.value).toBe('input')
+
+      await act(async () => {
+        latePoll.resolve({ status: 'confirmed' })
+        await latePoll.promise
+      })
+      expect(result.current.snapshot.value).toBe('input')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('resumes non-deposit status polling after TRACKING_TIMEOUT without re-executing', async () => {
+    const getSwapStatus = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'submitted' })
+      .mockResolvedValueOnce({ status: 'confirmed', buyTxLink: 'https://explorer/tx/0xOut' })
+    const apiClient = { getSwapStatus } as unknown as ApiClient
+    const sendTransaction = vi.fn().mockResolvedValue('0xSwapTx')
+    const wallet = makeWalletValue(sendTransaction)
+
+    const { result } = renderHook(
+      () => {
+        useSwapExecution()
+        useStatusPolling({ apiClient })
+        return {
+          snapshot: SwapMachineCtx.useSelector(s => s),
+          actorRef: SwapMachineCtx.useActorRef(),
+        }
+      },
+      { wrapper: createWrapper(wallet) },
+    )
+
+    act(() => {
+      result.current.actorRef.send({
+        type: 'SET_SELL_AMOUNT',
+        amount: '1',
+        amountBaseUnit: '1000000000000000000',
+        fiatValue: '',
+      })
+      result.current.actorRef.send({ type: 'FETCH_QUOTE' })
+      result.current.actorRef.send({ type: 'QUOTE_SUCCESS', quote: makeQuote('non-dep-1') })
+    })
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(sendTransaction).toHaveBeenCalledTimes(1)
+
+    // Simulate tracking timeout then RETRY
+    act(() => {
+      result.current.actorRef.send({ type: 'TRACKING_TIMEOUT' })
+    })
+    expect(result.current.snapshot.value).toBe('error')
+
+    await act(async () => {
+      result.current.actorRef.send({ type: 'RETRY' })
+      await Promise.resolve()
+    })
+
+    // Must NOT call sendTransaction again; status polling confirms directly
+    expect(sendTransaction).toHaveBeenCalledTimes(1)
+    expect(result.current.snapshot.value).toBe('complete')
+    expect(result.current.snapshot.context.txHash).toBe('0xSwapTx')
   })
 })

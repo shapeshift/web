@@ -2161,3 +2161,212 @@ describe('regression — tracking timeout retry, retry limits, and async reset',
     actor.stop()
   })
 })
+
+describe('SellAmountBelowMinimum quote error lifecycle', () => {
+  const startQuoting = () => {
+    const actor = createActor(swapMachine)
+    actor.start()
+    actor.send({ type: 'SET_SELL_ASSET', asset: TEST_ETH })
+    actor.send({ type: 'SET_BUY_ASSET', asset: TEST_USDC })
+    actor.send({
+      type: 'SET_SELL_AMOUNT',
+      amount: '0.001',
+      amountBaseUnit: '1000000000000000',
+      fiatValue: '',
+    })
+    actor.send({ type: 'FETCH_QUOTE' })
+    return actor
+  }
+
+  it('populates minimumAmountError for a valid SellAmountBelowMinimum quote error', () => {
+    const actor = startQuoting()
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+        assetId: TEST_ETH.assetId,
+      },
+    })
+
+    expect(actor.getSnapshot().value).toBe('error')
+    expect(actor.getSnapshot().context.minimumAmountError).toEqual({
+      minAmountCryptoBaseUnit: '10000000000000001',
+      assetId: TEST_ETH.assetId,
+    })
+    actor.stop()
+  })
+
+  it('falls back to sellAsset.assetId when SellAmountBelowMinimum details omit assetId', () => {
+    const actor = startQuoting()
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+      },
+    })
+
+    expect(actor.getSnapshot().context.minimumAmountError).toEqual({
+      minAmountCryptoBaseUnit: '10000000000000001',
+      assetId: TEST_ETH.assetId,
+    })
+    actor.stop()
+  })
+
+  it('does not populate minimumAmountError for non-minimum quote errors', () => {
+    const actor = startQuoting()
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'No route available',
+      code: 'NO_ROUTE',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+        assetId: TEST_ETH.assetId,
+      },
+    })
+
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    actor.stop()
+  })
+
+  it.each([
+    ['undefined details', undefined],
+    ['null details', null],
+    ['string details', 'invalid'],
+    ['missing minAmountCryptoBaseUnit', { assetId: TEST_ETH.assetId }],
+    ['zero minAmountCryptoBaseUnit', { minAmountCryptoBaseUnit: '0', assetId: TEST_ETH.assetId }],
+    [
+      'negative minAmountCryptoBaseUnit',
+      { minAmountCryptoBaseUnit: '-100', assetId: TEST_ETH.assetId },
+    ],
+    [
+      'decimal minAmountCryptoBaseUnit',
+      { minAmountCryptoBaseUnit: '1.5', assetId: TEST_ETH.assetId },
+    ],
+    ['empty assetId', { minAmountCryptoBaseUnit: '1000', assetId: '' }],
+    ['non-string assetId', { minAmountCryptoBaseUnit: '1000', assetId: 123 }],
+  ])('ignores malformed details (%s) without crashing', (_label, details) => {
+    const actor = startQuoting()
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details,
+    })
+
+    expect(actor.getSnapshot().value).toBe('error')
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    actor.stop()
+  })
+
+  it('clears stale minimumAmountError on RESET, input changes, new quote, and QUOTE_SUCCESS', () => {
+    const actor = startQuoting()
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+        assetId: TEST_ETH.assetId,
+      },
+    })
+    expect(actor.getSnapshot().context.minimumAmountError).not.toBeNull()
+
+    // 1. RETRY (starts a new quote) clears minimumAmountError
+    actor.send({ type: 'RETRY' })
+    expect(actor.getSnapshot().value).toBe('quoting')
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+
+    // 2. QUOTE_SUCCESS clears minimumAmountError (even if re-set before success)
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+        assetId: TEST_ETH.assetId,
+      },
+    })
+    actor.send({ type: 'RETRY' })
+    actor.send({ type: 'QUOTE_SUCCESS', quote: TEST_QUOTE_NO_APPROVAL })
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+
+    // 3. RESET clears minimumAmountError
+    actor.send({ type: 'RESET' })
+    actor.send({ type: 'FETCH_QUOTE' })
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+        assetId: TEST_ETH.assetId,
+      },
+    })
+    actor.send({ type: 'RESET' })
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+
+    // 4. Input changes (SET_SELL_AMOUNT, SET_BUY_AMOUNT, SET_SELL_ASSET, SET_BUY_ASSET) clear minimumAmountError
+    const triggerMinError = () => {
+      actor.send({ type: 'FETCH_QUOTE' })
+      actor.send({
+        type: 'QUOTE_ERROR',
+        error: 'Sell amount below minimum',
+        code: 'SellAmountBelowMinimum',
+        details: {
+          minAmountCryptoBaseUnit: '10000000000000001',
+          assetId: actor.getSnapshot().context.sellAsset.assetId,
+        },
+      })
+      actor.send({ type: 'RESET' })
+    }
+
+    // Direct check via RESET vs input events when in input state
+    triggerMinError()
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+
+    // Verify FETCH_QUOTE from input clears any existing minimumAmountError
+    actor.send({ type: 'SET_SELL_ASSET', asset: TEST_BTC })
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    actor.send({ type: 'SET_BUY_ASSET', asset: TEST_ETH })
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    actor.send({
+      type: 'SET_SELL_AMOUNT',
+      amount: '1',
+      amountBaseUnit: '100000000',
+      fiatValue: '',
+    })
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    actor.send({ type: 'SET_BUY_AMOUNT', amount: '1', amountBaseUnit: '1000000000000000000' })
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    actor.stop()
+  })
+
+  it('ignores late SellAmountBelowMinimum QUOTE_ERROR from an older session', () => {
+    const actor = startQuoting()
+    expect(actor.getSnapshot().context.sessionId).toBe(1)
+
+    actor.send({ type: 'RESET' })
+    expect(actor.getSnapshot().context.sessionId).toBe(2)
+
+    actor.send({ type: 'FETCH_QUOTE' })
+    actor.send({
+      type: 'QUOTE_ERROR',
+      error: 'Sell amount below minimum',
+      code: 'SellAmountBelowMinimum',
+      details: {
+        minAmountCryptoBaseUnit: '10000000000000001',
+        assetId: TEST_ETH.assetId,
+      },
+      sessionId: 1,
+    })
+
+    expect(actor.getSnapshot().value).toBe('quoting')
+    expect(actor.getSnapshot().context.minimumAmountError).toBeNull()
+    expect(actor.getSnapshot().context.error).toBeNull()
+    actor.stop()
+  })
+})

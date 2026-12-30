@@ -28,6 +28,8 @@ export type SwapMachineContext = {
   swapperTxLink: string | null
   // Start of the settlement tracking window
   depositObservedAt: number | null
+  // Start of the latest resumed tracking window after a tracking timeout
+  trackingResumedAt: number | null
   approvalTxHash: string | null
   // Which of the quote's approval txs is in flight - a reset and an approval look alike otherwise
   approvalTxIndex: number

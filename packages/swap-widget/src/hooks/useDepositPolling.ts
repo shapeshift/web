@@ -43,6 +43,7 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const depositObservedAt = snap.context.depositObservedAt ?? undefined
+    const trackingResumedAt = snap.context.trackingResumedAt ?? undefined
     const isStale = () => stopped || actorRef.getSnapshot().context.sessionId !== sessionId
 
     const poll = async () => {
@@ -101,6 +102,7 @@ export const useDepositPolling = ({ apiClient }: UseDepositPollingParams) => {
         !shouldKeepTrackingDeposit({
           quoteDeadline: quote.expiresAt,
           depositObservedAt,
+          trackingResumedAt,
           now: Date.now(),
         })
       ) {

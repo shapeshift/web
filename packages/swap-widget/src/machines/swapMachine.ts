@@ -10,6 +10,7 @@ import {
   isWidgetExecutableUtxoChainId,
   parseAmount,
 } from '../types'
+import { parseMinimumAmountDetails } from '../utils/errors'
 import * as guardFns from './guards'
 import type { SwapMachineContext, SwapMachineEvent } from './types'
 
@@ -41,6 +42,7 @@ export const createInitialContext = (input?: {
     buyTxLink: null,
     swapperTxLink: null,
     depositObservedAt: null,
+    trackingResumedAt: null,
     approvalTxHash: null,
     approvalTxIndex: 0,
     error: null,
@@ -117,6 +119,7 @@ export const swapMachine = setup({
         isSellAssetSolana: isWidgetExecutableSolanaChainId(asset.chainId),
         selectedRate: null,
         quote: null,
+        minimumAmountError: null,
       }
     }),
     assignBuyAsset: assign(({ context, event }) => {
@@ -131,6 +134,7 @@ export const swapMachine = setup({
           : undefined,
         selectedRate: null,
         quote: null,
+        minimumAmountError: null,
       }
     }),
     assignSellAmount: assign(({ event }) => {
@@ -148,6 +152,7 @@ export const swapMachine = setup({
         buyAmountBaseUnit: undefined,
         selectedRate: null,
         quote: null,
+        minimumAmountError: null,
       }
     }),
     assignSellFiatMode: assign(({ event }) => {
@@ -162,18 +167,21 @@ export const swapMachine = setup({
     })),
     assignQuote: assign(({ event }) => ({
       quote: (event as { type: 'QUOTE_SUCCESS'; quote: QuoteResponse }).quote,
+      minimumAmountError: null,
     })),
-    assignQuoteError: assign(({ event }) => ({
-      error: (
-        event as {
-          type: 'QUOTE_ERROR'
-          error: string
-          code?: string
-          details?: unknown
-        }
-      ).error,
-      errorSource: 'QUOTE_ERROR' as const,
-    })),
+    assignQuoteError: assign(({ context, event }) => {
+      const { error, code, details } = event as Extract<SwapMachineEvent, { type: 'QUOTE_ERROR' }>
+      const minimumAmountError =
+        code === 'SellAmountBelowMinimum'
+          ? parseMinimumAmountDetails(details, context.sellAsset.assetId)
+          : null
+
+      return {
+        error,
+        errorSource: 'QUOTE_ERROR' as const,
+        minimumAmountError,
+      }
+    }),
     assignApprovalTxHash: assign(({ event }) => ({
       approvalTxHash: (event as { type: 'APPROVAL_SUCCESS'; txHash: string }).txHash,
     })),
@@ -195,6 +203,7 @@ export const swapMachine = setup({
     assignDepositFlow: assign(({ event }) => ({
       isDepositFlow:
         (event as { type: 'FETCH_QUOTE'; isDepositFlow?: boolean }).isDepositFlow === true,
+      minimumAmountError: null,
     })),
     assignDepositTxHash: assign(({ event }) => {
       const { txHash, txLink, swapperTxLink, observedAt } = event as Extract<
@@ -247,6 +256,7 @@ export const swapMachine = setup({
         receiveAddress,
         txHash: txHash ?? null,
         depositObservedAt: depositObservedAt ?? null,
+        trackingResumedAt: null,
         txLink: txLink ?? null,
         swapperTxLink: swapperTxLink ?? null,
         isDepositFlow: true,
@@ -267,6 +277,7 @@ export const swapMachine = setup({
         isBuyAssetEvm: getChainType(buyAsset.chainId) === 'evm',
         error: null,
         errorSource: null,
+        minimumAmountError: null,
       }
     }),
     assignQuoteExpired: assign(() => ({
@@ -321,6 +332,7 @@ export const swapMachine = setup({
         isSellAmountFiat: false,
         selectedRate: null,
         quote: null,
+        minimumAmountError: null,
       }
     }),
     assignChainInfo: assign(({ event }) => {
@@ -337,12 +349,14 @@ export const swapMachine = setup({
       retryCount: context.retryCount + 1,
       error: null,
       errorSource: null,
+      minimumAmountError: null,
       // Every retry re-quotes or re-signs, so a carried-over hash would mark the next one funded
       txHash: null,
       txLink: null,
       buyTxLink: null,
       swapperTxLink: null,
       depositObservedAt: null,
+      trackingResumedAt: null,
       approvalTxHash: null,
       approvalTxIndex: 0,
     })),
@@ -350,6 +364,8 @@ export const swapMachine = setup({
       retryCount: context.retryCount + 1,
       error: null,
       errorSource: null,
+      minimumAmountError: null,
+      trackingResumedAt: Date.now(),
     })),
     resetSwapState: assign(({ context }) => ({
       sessionId: context.sessionId + 1,
@@ -359,10 +375,12 @@ export const swapMachine = setup({
       buyTxLink: null,
       swapperTxLink: null,
       depositObservedAt: null,
+      trackingResumedAt: null,
       approvalTxHash: null,
       approvalTxIndex: 0,
       error: null,
       errorSource: null,
+      minimumAmountError: null,
       retryCount: 0,
       selectedRate: null,
       isDepositFlow: false,

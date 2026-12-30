@@ -11,38 +11,49 @@ import { getErrorMessage } from '../utils/errors'
 
 export const useSwapApproval = () => {
   const stateValue = SwapMachineCtx.useSelector(s => s.value)
+  const currentSessionId = SwapMachineCtx.useSelector(s => s.context.sessionId)
   const actorRef = SwapMachineCtx.useActorRef()
 
   const { evm } = useSwapWallet()
   const { walletClient, address: walletAddress } = evm
 
-  const approvingRef = useRef(false)
+  const activeSessionRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (stateValue !== 'approving' || approvingRef.current) return
-    approvingRef.current = true
+    const snap = actorRef.getSnapshot()
+    const sessionId = snap.context.sessionId
+    if (!snap.matches('approving') || activeSessionRef.current === sessionId) return
+    activeSessionRef.current = sessionId
+
+    const isCurrentSession = () => actorRef.getSnapshot().context.sessionId === sessionId
+    const isSessionActive = () => isCurrentSession() && actorRef.getSnapshot().matches('approving')
 
     const executeApproval = async () => {
       try {
         if (!walletClient || !walletAddress) {
-          actorRef.send({ type: 'APPROVAL_ERROR', error: 'No wallet connected' })
+          if (!isCurrentSession()) return
+          actorRef.send({ type: 'APPROVAL_ERROR', error: 'No wallet connected', sessionId })
           return
         }
 
         const { quote, sellAsset, sellAmountBaseUnit } = actorRef.getSnapshot().context
 
         if (!quote?.approval?.spender) {
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'APPROVAL_ERROR',
             error: 'Could not prepare the approval — please try again',
+            sessionId,
           })
           return
         }
 
         if (!sellAmountBaseUnit || sellAmountBaseUnit === '0') {
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'APPROVAL_ERROR',
             error: 'Could not prepare the approval — please try again',
+            sessionId,
           })
           return
         }
@@ -50,9 +61,11 @@ export const useSwapApproval = () => {
         // api-supplied approvals are exact and in broadcast order (reset-then-approve for USDT-likes)
         const approvalTxs = quote.approval.approvalTxs
         if (!approvalTxs?.length) {
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'APPROVAL_ERROR',
             error: 'Could not prepare the approval — please try again',
+            sessionId,
           })
           return
         }
@@ -61,8 +74,10 @@ export const useSwapApproval = () => {
         const client = walletClient as WalletClient
 
         const currentChainId = await client.getChainId()
+        if (!isSessionActive()) return
         if (currentChainId !== requiredChainId) {
           await switchOrAddChain(client, requiredChainId)
+          if (!isSessionActive()) return
         }
 
         const baseAsset = getBaseAsset(sellAsset.chainId)
@@ -86,7 +101,8 @@ export const useSwapApproval = () => {
 
         let approvalHash: `0x${string}` | undefined
         for (const [index, approvalTx] of approvalTxs.entries()) {
-          actorRef.send({ type: 'APPROVAL_TX_STARTED', index })
+          if (!isSessionActive()) return
+          actorRef.send({ type: 'APPROVAL_TX_STARTED', index, sessionId })
           approvalHash = await client.sendTransaction({
             to: approvalTx.to as `0x${string}`,
             data: approvalTx.data as `0x${string}`,
@@ -95,23 +111,29 @@ export const useSwapApproval = () => {
             account: walletAddress as `0x${string}`,
           })
           const receipt = await publicClient.waitForTransactionReceipt({ hash: approvalHash })
+          if (!isSessionActive()) return
           if (receipt.status !== 'success') throw new Error('Approval transaction reverted')
         }
 
+        if (!isSessionActive()) return
         if (!approvalHash) throw new Error('Expected at least one approval transaction')
 
-        actorRef.send({ type: 'APPROVAL_SUCCESS', txHash: approvalHash })
+        actorRef.send({ type: 'APPROVAL_SUCCESS', txHash: approvalHash, sessionId })
       } catch (error) {
+        if (!isCurrentSession()) return
         actorRef.send({
           type: 'APPROVAL_ERROR',
           error: getErrorMessage(error, 'Approval failed'),
+          sessionId,
         })
       } finally {
-        approvingRef.current = false
+        if (activeSessionRef.current === sessionId) {
+          activeSessionRef.current = null
+        }
       }
     }
 
     executeApproval()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-fire on state machine transitions; wallet handles close over the latest render
-  }, [stateValue])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-fire on state machine transitions or new sessions; wallet handles close over the latest render
+  }, [stateValue, currentSessionId])
 }

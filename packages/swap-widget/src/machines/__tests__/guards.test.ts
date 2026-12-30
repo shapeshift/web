@@ -31,11 +31,14 @@ const createTestContext = (overrides?: Partial<SwapMachineContext>): SwapMachine
   buyTxLink: null,
   swapperTxLink: null,
   depositObservedAt: null,
+  trackingResumedAt: null,
   approvalTxHash: null,
   approvalTxIndex: 0,
   error: null,
   errorSource: null,
+  minimumAmountError: null,
   retryCount: 0,
+  sessionId: 1,
   chainType: 'evm',
   isDepositFlow: false,
   slippage: '0.5',
@@ -79,6 +82,49 @@ describe('guards', () => {
       expect(
         hasValidInput(createTestContext({ sellAmountBaseUnit: undefined, buyAmountBaseUnit: '0' })),
       ).toBe(false)
+    })
+
+    it('returns false for negative, multi-zero, and malformed base-unit strings', () => {
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: '-1' }))).toBe(false)
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: '-1000000' }))).toBe(false)
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: '000' }))).toBe(false)
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: '1.5' }))).toBe(false)
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: '1e18' }))).toBe(false)
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: 'abc' }))).toBe(false)
+      expect(hasValidInput(createTestContext({ sellAmountBaseUnit: ' 100 ' }))).toBe(false)
+      expect(
+        hasValidInput(
+          createTestContext({ sellAmountBaseUnit: undefined, buyAmountBaseUnit: '-5' }),
+        ),
+      ).toBe(false)
+      expect(
+        hasValidInput(
+          createTestContext({ sellAmountBaseUnit: undefined, buyAmountBaseUnit: '1.25' }),
+        ),
+      ).toBe(false)
+    })
+
+    it('returns false when sellAsset and buyAsset have the same assetId', () => {
+      const eth = createTestContext().sellAsset
+      expect(hasValidInput(createTestContext({ sellAsset: eth, buyAsset: { ...eth } }))).toBe(false)
+    })
+
+    it('returns true for very large base-unit integers and cross-chain same-symbol assets', () => {
+      const ethMainnet = createTestContext().sellAsset
+      const ethArbitrum = {
+        ...ethMainnet,
+        assetId: 'eip155:42161/slip44:60',
+        chainId: 'eip155:42161',
+      }
+      expect(
+        hasValidInput(
+          createTestContext({
+            sellAsset: ethMainnet,
+            buyAsset: ethArbitrum,
+            sellAmountBaseUnit: '1000000000000000000000000000000',
+          }),
+        ),
+      ).toBe(true)
     })
   })
 

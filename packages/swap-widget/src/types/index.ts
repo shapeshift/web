@@ -34,7 +34,7 @@ import {
   zecChainId,
 } from '@shapeshiftoss/caip'
 import type { TransactionData } from '@shapeshiftoss/types'
-import { BigAmount } from '@shapeshiftoss/utils'
+import { BigAmount, bnOrZero } from '@shapeshiftoss/utils'
 
 import type { SwapWidgetChainType } from '../chainTypes/types'
 
@@ -128,6 +128,7 @@ export type TradeRate = {
   error?: {
     code: string
     message: string
+    details?: unknown
   }
 }
 
@@ -381,7 +382,7 @@ export const formatAmount = (amount: string, decimals: number, maxDecimals?: num
 
 // Ungrouped and unrounded, unlike formatAmount - an input's value is parsed back into base units
 export const formatAmountForInput = (amount: string, decimals: number): string =>
-  BigAmount.fromBaseUnit({ value: amount, precision: decimals }).toPrecision()
+  bnOrZero(amount).shiftedBy(-decimals).toFixed()
 
 export const parseAmount = (amount: string, decimals: number): string => {
   return BigAmount.fromPrecision({ value: amount, precision: decimals }).toBaseUnit()

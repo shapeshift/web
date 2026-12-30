@@ -18,11 +18,13 @@ type UseStatusPollingParams = {
 
 export const useStatusPolling = ({ apiClient }: UseStatusPollingParams) => {
   const stateValue = SwapMachineCtx.useSelector(s => s.value)
+  const currentSessionId = SwapMachineCtx.useSelector(s => s.context.sessionId)
   const actorRef = SwapMachineCtx.useActorRef()
   const pollingRef = useRef(false)
 
   useEffect(() => {
     const snap = actorRef.getSnapshot()
+    const sessionId = snap.context.sessionId
 
     // useDepositPolling tracks the deposit flow
     if (!snap.matches('polling_status') || snap.context.isDepositFlow) {
@@ -36,9 +38,10 @@ export const useStatusPolling = ({ apiClient }: UseStatusPollingParams) => {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const trackingStartedAt = Date.now()
+    const isStale = () => stopped || actorRef.getSnapshot().context.sessionId !== sessionId
 
     const poll = async () => {
-      if (stopped) return
+      if (isStale()) return
 
       const { quote, txHash } = actorRef.getSnapshot().context
       if (!quote || !txHash) return
@@ -49,7 +52,7 @@ export const useStatusPolling = ({ apiClient }: UseStatusPollingParams) => {
           quoteId: quote.quoteId,
           txHash,
         })) as SwapStatusResponse
-        if (stopped) return
+        if (isStale()) return
 
         const { txLink, swapperTxLink } = actorRef.getSnapshot().context
         const event =
@@ -57,24 +60,31 @@ export const useStatusPolling = ({ apiClient }: UseStatusPollingParams) => {
           resolveTxLinksEvent(response, { txLink, swapperTxLink })
 
         if (event) {
-          actorRef.send(event)
+          actorRef.send(
+            event.type === 'STATUS_CONFIRMED' ||
+              event.type === 'STATUS_FAILED' ||
+              event.type === 'TX_LINKS_UPDATED'
+              ? { ...event, sessionId }
+              : event,
+          )
           // Every other event leaves this state, and the state change restarts polling
           if (event.type !== 'TX_LINKS_UPDATED') return
         }
       } catch (error) {
-        if (stopped) return
+        if (isStale()) return
 
         // The swap may still settle on chain, so this stops tracking rather than failing it
         if (isPermanentApiError(error)) {
-          actorRef.send({ type: 'TRACKING_TIMEOUT' })
+          actorRef.send({ type: 'TRACKING_TIMEOUT', sessionId })
           return
         }
 
         // A transient status failure retries on the next tick
       }
 
+      if (isStale()) return
       if (!isWithinSettlementWindow(trackingStartedAt, Date.now())) {
-        actorRef.send({ type: 'TRACKING_TIMEOUT' })
+        actorRef.send({ type: 'TRACKING_TIMEOUT', sessionId })
         return
       }
 
@@ -88,6 +98,6 @@ export const useStatusPolling = ({ apiClient }: UseStatusPollingParams) => {
       pollingRef.current = false
       clearTimeout(timer)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- stateValue is the sole trigger; other deps are stable refs or read from snapshot
-  }, [stateValue])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stateValue and sessionId are the sole triggers; other deps are stable refs or read from snapshot
+  }, [stateValue, currentSessionId])
 }

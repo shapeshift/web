@@ -16,6 +16,7 @@ import { useChainInfo } from './useAssets'
 import type { BalanceResult } from './useBalances'
 import { useMultiChainBalance } from './useBalances'
 import { formatUsdValue, useMarketData } from './useMarketData'
+import type { MinimumAmountDetails } from './useSwapRates'
 import { useSwapRates } from './useSwapRates'
 
 type UseSwapDisplayValuesParams = {
@@ -27,6 +28,7 @@ type UseSwapDisplayValuesParams = {
 
 export type SwapDisplayValues = {
   rates: TradeRate[] | undefined
+  minimumAmountError: MinimumAmountDetails | undefined
   isLoadingRates: boolean
   ratesError: Error | null
   sellAssetBalance: BalanceResult | undefined
@@ -74,7 +76,7 @@ export const useSwapDisplayValues = ({
   const amountBaseUnit = isExactOutput ? buyAmountBaseUnit : context.sellAmountBaseUnit
 
   const {
-    data: rates,
+    data: ratesData,
     isLoading: isLoadingRates,
     error: ratesError,
   } = useSwapRates(apiClient, {
@@ -95,6 +97,9 @@ export const useSwapDisplayValues = ({
       amountBaseUnit !== '0' &&
       !isReceiveAddressBlocked,
   })
+
+  const rates = ratesData?.rates
+  const minimumAmountError = ratesData?.minimumAmountError
 
   const {
     data: sellAssetBalance,
@@ -204,6 +209,7 @@ export const useSwapDisplayValues = ({
   return useMemo(
     () => ({
       rates,
+      minimumAmountError,
       isLoadingRates,
       ratesError,
       sellAssetBalance,
@@ -230,6 +236,7 @@ export const useSwapDisplayValues = ({
     }),
     [
       rates,
+      minimumAmountError,
       isLoadingRates,
       ratesError,
       sellAssetBalance,

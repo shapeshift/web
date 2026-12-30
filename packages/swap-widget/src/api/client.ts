@@ -7,16 +7,23 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string | undefined,
     message: string,
+    readonly details?: unknown,
   ) {
     super(message)
     this.name = 'ApiError'
   }
 }
 
-const readErrorCode = async (response: Response): Promise<string | undefined> => {
+type ApiErrorBody = {
+  code?: unknown
+  error?: unknown
+  details?: unknown
+}
+
+const readErrorBody = async (response: Response): Promise<ApiErrorBody | undefined> => {
   const body: unknown = await response.json().catch(() => undefined)
-  const code = (body as { code?: unknown } | undefined)?.code
-  return typeof code === 'string' ? code : undefined
+  if (!body || typeof body !== 'object') return undefined
+  return body as ApiErrorBody
 }
 
 export type ApiClientConfig = {
@@ -71,10 +78,15 @@ export const createApiClient = (config: ApiClientConfig = {}) => {
       clearTimeout(timeoutId)
     })
     if (!response.ok) {
+      const body = await readErrorBody(response)
+
       throw new ApiError(
         response.status,
-        await readErrorCode(response),
-        `API error: ${response.status} ${response.statusText}`,
+        typeof body?.code === 'string' ? body.code : undefined,
+        typeof body?.error === 'string'
+          ? body.error
+          : `API error: ${response.status} ${response.statusText}`,
+        body?.details,
       )
     }
     return response.json() as Promise<T>

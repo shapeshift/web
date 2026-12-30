@@ -87,14 +87,16 @@ export const isWithinSettlementWindow = (startedAt: number, now: number): boolea
 type ShouldKeepTrackingArgs = {
   quoteDeadline: number
   depositObservedAt: number | undefined
+  trackingResumedAt?: number
   now: number
 }
 
 export const shouldKeepTrackingDeposit = ({
   quoteDeadline,
   depositObservedAt,
+  trackingResumedAt,
   now,
 }: ShouldKeepTrackingArgs): boolean =>
   depositObservedAt
-    ? isWithinSettlementWindow(depositObservedAt, now)
+    ? isWithinSettlementWindow(Math.max(depositObservedAt, trackingResumedAt ?? 0), now)
     : now <= quoteDeadline + UNFUNDED_DEPOSIT_TRACKING_MS

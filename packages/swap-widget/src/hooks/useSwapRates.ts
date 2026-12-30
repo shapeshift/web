@@ -10,6 +10,16 @@ import { sortRatesByValue } from '../utils/rateDisplay'
 
 const ENABLED_SWAPPER_NAMES = new Set<string>(Object.values(SwapperName))
 
+export type MinimumAmountDetails = {
+  minAmountCryptoBaseUnit: string
+  assetId: AssetId
+}
+
+export type SwapRatesResult = {
+  rates: TradeRate[]
+  minimumAmountError?: MinimumAmountDetails
+}
+
 export type UseSwapRatesParams = {
   sellAssetId: AssetId | undefined
   canSignSellChain: boolean
@@ -23,10 +33,23 @@ export type UseSwapRatesParams = {
   refetchInterval?: number
 }
 
+const isMinimumAmountDetails = (
+  details: unknown,
+  sellAssetId: AssetId,
+): details is MinimumAmountDetails =>
+  !!details &&
+  typeof details === 'object' &&
+  'minAmountCryptoBaseUnit' in details &&
+  typeof details.minAmountCryptoBaseUnit === 'string' &&
+  /^\d+$/.test(details.minAmountCryptoBaseUnit) &&
+  BigInt(details.minAmountCryptoBaseUnit) > BigInt(0) &&
+  'assetId' in details &&
+  details.assetId === sellAssetId
+
 export const useSwapRates = (
   apiClient: ApiClient,
   params: UseSwapRatesParams,
-): UseQueryResult<TradeRate[]> => {
+): UseQueryResult<SwapRatesResult> => {
   const {
     sellAssetId,
     canSignSellChain,
@@ -55,9 +78,9 @@ export const useSwapRates = (
       allowShapeshiftRedirect,
       canSignSellChain,
     ],
-    queryFn: async (): Promise<TradeRate[]> => {
+    queryFn: async (): Promise<SwapRatesResult> => {
       if (!sellAssetId || !buyAssetId || !amountCryptoBaseUnit) {
-        return []
+        return { rates: [] }
       }
       const response = await apiClient.getRates({
         sellAssetId,
@@ -68,19 +91,40 @@ export const useSwapRates = (
         slippageTolerancePercentageDecimal,
       })
 
-      let filteredRates = response.rates.filter(
+      const eligibleRates = response.rates.filter(
         rate =>
-          !rate.error &&
-          rate.buyAmountCryptoBaseUnit !== '0' &&
           ENABLED_SWAPPER_NAMES.has(rate.swapperName) &&
-          (allowShapeshiftRedirect || isSwappableRate(canSignSellChain, rate)),
+          (allowShapeshiftRedirect || isSwappableRate(canSignSellChain, rate)) &&
+          (!allowedSwapperNames?.length || allowedSwapperNames.includes(rate.swapperName)),
       )
 
-      if (allowedSwapperNames?.length) {
-        filteredRates = filteredRates.filter(rate => allowedSwapperNames.includes(rate.swapperName))
-      }
+      const validRates = eligibleRates.filter(
+        rate => !rate.error && rate.buyAmountCryptoBaseUnit !== '0',
+      )
 
-      return sortRatesByValue(filteredRates, isExactOutput)
+      const minimumAmountErrors = eligibleRates
+        .filter(rate => rate.error?.code === 'SellAmountBelowMinimum')
+        .map(rate => rate.error?.details)
+        .filter((details): details is MinimumAmountDetails =>
+          isMinimumAmountDetails(details, sellAssetId),
+        )
+
+      const minimumAmountError =
+        validRates.length === 0
+          ? minimumAmountErrors.reduce<MinimumAmountDetails | undefined>(
+              (best, current) =>
+                !best ||
+                BigInt(current.minAmountCryptoBaseUnit) < BigInt(best.minAmountCryptoBaseUnit)
+                  ? current
+                  : best,
+              undefined,
+            )
+          : undefined
+
+      return {
+        rates: sortRatesByValue(validRates, isExactOutput),
+        minimumAmountError,
+      }
     },
     enabled: enabled && !!sellAssetId && !!buyAssetId && !!amountCryptoBaseUnit,
     staleTime: 10_000,

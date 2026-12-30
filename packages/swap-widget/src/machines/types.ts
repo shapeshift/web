@@ -1,3 +1,4 @@
+import type { MinimumAmountDetails } from '../hooks/useSwapRates'
 import type { Asset, QuoteResponse, TradeRate } from '../types'
 
 export type ErrorSource =
@@ -27,12 +28,15 @@ export type SwapMachineContext = {
   swapperTxLink: string | null
   // Start of the settlement tracking window
   depositObservedAt: number | null
+  // Start of the latest resumed tracking window after a tracking timeout
+  trackingResumedAt: number | null
   approvalTxHash: string | null
   // Which of the quote's approval txs is in flight - a reset and an approval look alike otherwise
   approvalTxIndex: number
   error: string | null
   errorSource: ErrorSource | null
   retryCount: number
+  sessionId: number
   chainType: 'evm' | 'utxo' | 'solana' | 'cosmos' | 'other'
   isDepositFlow: boolean
   slippage: string
@@ -43,6 +47,7 @@ export type SwapMachineContext = {
   isSellAssetUtxo: boolean
   isSellAssetSolana: boolean
   isBuyAssetEvm: boolean
+  minimumAmountError: MinimumAmountDetails | null
 }
 
 export type SwapMachineEvent =
@@ -65,10 +70,11 @@ export type SwapMachineEvent =
       txLink?: string
       swapperTxLink?: string
       observedAt: number
+      sessionId?: number
     }
-  | { type: 'DEPOSIT_EXPIRED' }
-  | { type: 'TRACKING_TIMEOUT' }
-  | { type: 'TX_LINKS_UPDATED'; txLink?: string; swapperTxLink?: string }
+  | { type: 'DEPOSIT_EXPIRED'; sessionId?: number }
+  | { type: 'TRACKING_TIMEOUT'; sessionId?: number }
+  | { type: 'TX_LINKS_UPDATED'; txLink?: string; swapperTxLink?: string; sessionId?: number }
   | {
       type: 'RESTORE_DEPOSIT'
       quote: QuoteResponse
@@ -78,20 +84,39 @@ export type SwapMachineEvent =
       buyAmountBaseUnit: string | undefined
       txHash: string | undefined
       depositObservedAt: number | undefined
+      trackingResumedAt?: number
       txLink?: string
       swapperTxLink?: string
     }
-  | { type: 'QUOTE_SUCCESS'; quote: QuoteResponse }
-  | { type: 'QUOTE_ERROR'; error: string }
+  | { type: 'QUOTE_SUCCESS'; quote: QuoteResponse; sessionId?: number }
+  | {
+      type: 'QUOTE_ERROR'
+      error: string
+      code?: string
+      details?: unknown
+      sessionId?: number
+    }
   | { type: 'APPROVE' }
-  | { type: 'APPROVAL_TX_STARTED'; index: number }
-  | { type: 'APPROVAL_SUCCESS'; txHash: string }
-  | { type: 'APPROVAL_ERROR'; error: string }
-  | { type: 'EXECUTE_SUCCESS'; txHash: string }
-  | { type: 'EXECUTE_ERROR'; error: string }
-  | { type: 'QUOTE_EXPIRED' }
-  | { type: 'STATUS_CONFIRMED'; txLink?: string; buyTxLink?: string; swapperTxLink?: string }
-  | { type: 'STATUS_FAILED'; error: string; txLink?: string; swapperTxLink?: string }
+  | { type: 'APPROVAL_TX_STARTED'; index: number; sessionId?: number }
+  | { type: 'APPROVAL_SUCCESS'; txHash: string; sessionId?: number }
+  | { type: 'APPROVAL_ERROR'; error: string; sessionId?: number }
+  | { type: 'EXECUTE_SUCCESS'; txHash: string; sessionId?: number }
+  | { type: 'EXECUTE_ERROR'; error: string; sessionId?: number }
+  | { type: 'QUOTE_EXPIRED'; sessionId?: number }
+  | {
+      type: 'STATUS_CONFIRMED'
+      txLink?: string
+      buyTxLink?: string
+      swapperTxLink?: string
+      sessionId?: number
+    }
+  | {
+      type: 'STATUS_FAILED'
+      error: string
+      txLink?: string
+      swapperTxLink?: string
+      sessionId?: number
+    }
   | { type: 'RETRY' }
   | { type: 'RESET' }
   | { type: 'SET_SEND_ADDRESS'; address: string | undefined }

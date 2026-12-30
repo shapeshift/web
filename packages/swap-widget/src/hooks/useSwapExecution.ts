@@ -12,7 +12,8 @@ const executeEvm = async (
   txData: EvmTransactionData,
   walletClient: unknown,
   walletAddress: string | undefined,
-): Promise<string> => {
+  isSessionActive: () => boolean,
+): Promise<string | undefined> => {
   if (!walletClient || !walletAddress) throw new Error('No wallet connected')
 
   if (!txData.to || !txData.data) {
@@ -24,8 +25,10 @@ const executeEvm = async (
   const requiredChainId = txData.chainId
 
   const currentChainId = await client.getChainId()
+  if (!isSessionActive()) return undefined
   if (currentChainId !== requiredChainId) {
     await switchOrAddChain(client, requiredChainId)
+    if (!isSessionActive()) return undefined
   }
 
   const chain = VIEM_CHAINS_BY_ID[requiredChainId]
@@ -51,48 +54,59 @@ const requireWallet = <Wallet>(wallet: Wallet | undefined, chainName: string): W
 
 export const useSwapExecution = () => {
   const stateValue = SwapMachineCtx.useSelector(s => s.value)
+  const currentSessionId = SwapMachineCtx.useSelector(s => s.context.sessionId)
   const actorRef = SwapMachineCtx.useActorRef()
 
   const { evm, bitcoin, solana } = useSwapWallet()
   const { walletClient, address: walletAddress } = evm
 
-  const executingRef = useRef(false)
+  const activeSessionRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (stateValue !== 'executing' || executingRef.current) return
-    executingRef.current = true
+    const snap = actorRef.getSnapshot()
+    const sessionId = snap.context.sessionId
+    if (!snap.matches('executing') || activeSessionRef.current === sessionId) return
+    activeSessionRef.current = sessionId
+
+    const isCurrentSession = () => actorRef.getSnapshot().context.sessionId === sessionId
+    const isSessionActive = () => isCurrentSession() && actorRef.getSnapshot().matches('executing')
 
     const executeSwap = async () => {
       try {
         const quote = actorRef.getSnapshot().context.quote
         if (!quote) {
           console.error('Reached executing state without a quote in context')
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'EXECUTE_ERROR',
             error: 'Failed to execute swap — please try again',
+            sessionId,
           })
           return
         }
 
         if (Date.now() >= quote.expiresAt) {
-          actorRef.send({ type: 'QUOTE_EXPIRED' })
+          if (!isCurrentSession()) return
+          actorRef.send({ type: 'QUOTE_EXPIRED', sessionId })
           return
         }
 
         const txData = quote.steps[0]?.transactionData
         if (!txData) {
           console.error('Quote missing transactionData in steps[0]', quote)
+          if (!isCurrentSession()) return
           actorRef.send({
             type: 'EXECUTE_ERROR',
             error: 'Failed to execute swap — please try again',
+            sessionId,
           })
           return
         }
 
-        const txHash = await ((): Promise<string> => {
+        const txHash = await ((): Promise<string | undefined> => {
           switch (txData.type) {
             case 'evm':
-              return executeEvm(txData, walletClient, walletAddress)
+              return executeEvm(txData, walletClient, walletAddress, isSessionActive)
             case 'utxo':
               return requireWallet(bitcoin, 'Bitcoin').sendTransaction(txData)
             case 'solana_instructions':
@@ -114,18 +128,23 @@ export const useSwapExecution = () => {
           }
         })()
 
-        actorRef.send({ type: 'EXECUTE_SUCCESS', txHash })
+        if (!isSessionActive() || !txHash) return
+        actorRef.send({ type: 'EXECUTE_SUCCESS', txHash, sessionId })
       } catch (error) {
+        if (!isCurrentSession()) return
         actorRef.send({
           type: 'EXECUTE_ERROR',
           error: getErrorMessage(error, 'Failed to execute swap — please try again'),
+          sessionId,
         })
       } finally {
-        executingRef.current = false
+        if (activeSessionRef.current === sessionId) {
+          activeSessionRef.current = null
+        }
       }
     }
 
     executeSwap()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-fire on state machine transitions; wallet handles close over the latest render
-  }, [stateValue])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-fire on state machine transitions or new sessions; wallet handles close over the latest render
+  }, [stateValue, currentSessionId])
 }

@@ -191,4 +191,94 @@ describe('getInputCta', () => {
     expect(getInputCta({ ...base, hasRates: false }).text).toBe('No routes found')
     expect(getInputCta({ ...base, hasAmount: false }).text).toBe('Enter an amount')
   })
+
+  describe('minimumAmount priority', () => {
+    const unsupportedDoge = {
+      ...base,
+      ...noWallet,
+      sellChainName: 'Dogecoin',
+      isUnsupportedChain: true,
+      supportsDepositRoute: true,
+      isDepositRoute: false,
+      hasRates: false,
+    }
+
+    it('shows minimum amount on an unsupported chain with deposit support when minimumAmount is set', () => {
+      const cta = getInputCta({
+        ...unsupportedDoge,
+        minimumAmount: '1 DOGE',
+      })
+      expect(cta).toEqual({
+        text: 'Minimum is 1 DOGE',
+        disabled: true,
+        action: 'none',
+        isError: true,
+      })
+    })
+
+    it('falls back to ShapeShift redirect when unsupported chain has no minimumAmount and redirect is enabled', () => {
+      const cta = getInputCta({
+        ...unsupportedDoge,
+        allowShapeshiftRedirect: true,
+      })
+      expect(cta).toEqual({
+        text: 'Proceed on ShapeShift',
+        disabled: false,
+        action: 'redirect',
+      })
+    })
+
+    it('falls back to Route not supported when unsupported chain has no minimumAmount and redirect is disabled', () => {
+      const cta = getInputCta({
+        ...unsupportedDoge,
+        allowShapeshiftRedirect: false,
+      })
+      expect(cta).toEqual({
+        text: 'Route not supported',
+        disabled: true,
+        action: 'none',
+        isError: true,
+      })
+    })
+
+    it('does not show minimum amount while rates are loading or when no amount is entered', () => {
+      expect(
+        getInputCta({
+          ...unsupportedDoge,
+          isLoadingRates: true,
+          minimumAmount: '1 DOGE',
+        }),
+      ).toEqual({
+        text: 'Finding rates…',
+        disabled: true,
+        action: 'none',
+      })
+
+      expect(
+        getInputCta({
+          ...unsupportedDoge,
+          hasAmount: false,
+          minimumAmount: '1 DOGE',
+        }),
+      ).toEqual({
+        text: 'Enter an amount',
+        disabled: true,
+        action: 'none',
+      })
+    })
+
+    it('retains early unsupported-chain fallback when supportsDepositRoute is false even if minimumAmount is passed', () => {
+      expect(
+        getInputCta({
+          ...unsupportedDoge,
+          supportsDepositRoute: false,
+          minimumAmount: '1 DOGE',
+        }),
+      ).toEqual({
+        text: 'Proceed on ShapeShift',
+        disabled: false,
+        action: 'redirect',
+      })
+    })
+  })
 })

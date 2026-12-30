@@ -224,6 +224,26 @@ describe('shouldKeepTrackingDeposit', () => {
         }),
       ).toBe(false)
     })
+
+    it('extends tracking from trackingResumedAt while preserving original depositObservedAt', () => {
+      const expiredNow = depositObservedAt + 24 * hour + 5_000
+      expect(
+        shouldKeepTrackingDeposit({
+          quoteDeadline,
+          depositObservedAt,
+          now: expiredNow,
+        }),
+      ).toBe(false)
+
+      expect(
+        shouldKeepTrackingDeposit({
+          quoteDeadline,
+          depositObservedAt,
+          trackingResumedAt: expiredNow,
+          now: expiredNow + 10_000,
+        }),
+      ).toBe(true)
+    })
   })
 })
 

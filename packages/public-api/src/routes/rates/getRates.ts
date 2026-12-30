@@ -138,6 +138,7 @@ export const getRates = async (req: Request, res: Response): Promise<void> => {
             error: {
               code: error.code ?? TradeQuoteError.UnknownError,
               message: error.message,
+              details: error.details,
             },
           }
         }

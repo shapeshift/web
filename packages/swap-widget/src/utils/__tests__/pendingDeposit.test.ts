@@ -53,6 +53,37 @@ describe('pendingDeposit', () => {
     expect(loadPendingDeposit(observedAt + 24 * 60 * 60 * 1000 + 1)).toBeUndefined()
   })
 
+  it('keeps a resumed deposit observed 25 hours ago when trackingResumedAt is still within 24 hours', () => {
+    const hour = 60 * 60 * 1000
+    const observedAt = 1_000_000
+    const resumedAt = observedAt + 25 * hour
+    savePendingDeposit({
+      ...makeDeposit(10_000),
+      txHash: '0xresumed',
+      depositObservedAt: observedAt,
+      trackingResumedAt: resumedAt,
+    })
+
+    const restored = loadPendingDeposit(resumedAt + hour)
+    expect(restored?.txHash).toBe('0xresumed')
+    expect(restored?.depositObservedAt).toBe(observedAt)
+    expect(restored?.trackingResumedAt).toBe(resumedAt)
+
+    expect(loadPendingDeposit(resumedAt + 24 * hour + 1)).toBeUndefined()
+  })
+
+  it('rejects malformed non-numeric trackingResumedAt', () => {
+    const observedAt = 1_000_000
+    savePendingDeposit({
+      ...makeDeposit(10_000),
+      txHash: '0xbad',
+      depositObservedAt: observedAt,
+      trackingResumedAt: 'invalid' as unknown as number,
+    })
+
+    expect(loadPendingDeposit(observedAt + 1000)).toBeUndefined()
+  })
+
   it('ignores a funded deposit with no observation time to resume from', () => {
     savePendingDeposit({
       ...makeDeposit(10_000),

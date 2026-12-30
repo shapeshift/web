@@ -24,6 +24,7 @@ type GetInputCtaArgs = {
   isLoadingRates: boolean
   hasRates: boolean
   hasRatesError: boolean
+  minimumAmount?: string
 }
 
 const getUnsupportedCta = (allowShapeshiftRedirect: boolean): InputCta =>
@@ -53,6 +54,7 @@ export const getInputCta = ({
   isLoadingRates,
   hasRates,
   hasRatesError,
+  minimumAmount,
 }: GetInputCtaArgs): InputCta => {
   // No rates are fetched here, so neither an amount nor rates can change the outcome
   if (isUnsupportedChain && !supportsDepositRoute) return getUnsupportedCta(allowShapeshiftRedirect)
@@ -60,6 +62,15 @@ export const getInputCta = ({
   if (!hasAmount) return { text: 'Enter an amount', disabled: true, action: 'none' }
 
   if (isLoadingRates) return { text: 'Finding rates…', disabled: true, action: 'none' }
+
+  if (minimumAmount) {
+    return {
+      text: `Minimum is ${minimumAmount}`,
+      disabled: true,
+      action: 'none',
+      isError: true,
+    }
+  }
 
   // Redirects even when rates fail, since the app may still have a route
   if (isUnsupportedChain && !isDepositRoute) return getUnsupportedCta(allowShapeshiftRedirect)

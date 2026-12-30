@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 
+import { canRetry } from '../machines/guards'
 import { SwapMachineCtx } from '../machines/SwapMachineContext'
 import type { ErrorSource } from '../machines/types'
-import { GENERIC_ERROR_MESSAGE } from '../utils/errors'
+import { formatMinimumAmount, GENERIC_ERROR_MESSAGE } from '../utils/errors'
 
 const ExplorerLink = ({ url, label }: { url: string; label: string }) => (
   <a href={url} target='_blank' rel='noopener noreferrer' className='ssw-step-explorer-link'>
@@ -53,16 +54,17 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
   const isPolling = SwapMachineCtx.useSelector(s => s.matches('polling_status'))
   const isComplete = SwapMachineCtx.useSelector(s => s.matches('complete'))
   const isError = SwapMachineCtx.useSelector(s => s.matches('error'))
-  const { send } = SwapMachineCtx.useActorRef()
+  const actorRef = SwapMachineCtx.useActorRef()
   const {
     sellAsset,
     buyAsset,
     quote,
+    txHash,
     buyTxLink,
     swapperTxLink,
     error,
     errorSource,
-    retryCount,
+    minimumAmountError,
     isDepositFlow,
   } = context
 
@@ -70,6 +72,8 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
 
   // The swap may well have settled, so no failure wording and no retry quoting a second one
   const hasStoppedTracking = errorSource === 'TRACKING_TIMEOUT'
+  const canRetryCurrent = canRetry(context)
+  const canResumeTracking = hasStoppedTracking && !!txHash
 
   const sellTxLink: TxLink = { url: context.txLink, label: explorerLabel }
 
@@ -85,10 +89,17 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
 
   const unsettledTxLinks = swapperTxLink ? [swapperLink] : [sellTxLink]
 
+  const minimumAmount =
+    errorSource === 'QUOTE_ERROR' ? formatMinimumAmount(minimumAmountError, sellAsset) : undefined
+
   const truncatedError = useMemo(
     () => (error && error.length > 100 ? `${error.slice(0, 100)}…` : error),
     [error],
   )
+
+  const errorSubtitle = minimumAmount
+    ? `Minimum is ${minimumAmount}`
+    : truncatedError ?? GENERIC_ERROR_MESSAGE
 
   return (
     <div className='ssw-step-screen'>
@@ -118,7 +129,7 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
             <div className='ssw-step-actions'>
               <button
                 className='ssw-action-btn ssw-secondary'
-                onClick={() => send({ type: 'RESET' })}
+                onClick={() => actorRef.send({ type: 'RESET' })}
                 type='button'
               >
                 New Swap
@@ -151,7 +162,7 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
             <div className='ssw-step-actions'>
               <button
                 className='ssw-action-btn'
-                onClick={() => send({ type: 'RESET' })}
+                onClick={() => actorRef.send({ type: 'RESET' })}
                 type='button'
               >
                 New Swap
@@ -183,13 +194,26 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
           <div className='ssw-step-title'>
             {errorSource ? ERROR_TITLES[errorSource] : 'Swap Failed'}
           </div>
-          <div className='ssw-step-subtitle'>{truncatedError ?? GENERIC_ERROR_MESSAGE}</div>
+          <div className='ssw-step-subtitle'>{errorSubtitle}</div>
           <TxLinks links={unsettledTxLinks} />
           <div className='ssw-step-actions'>
-            {!hasStoppedTracking && retryCount < 3 && (
+            {canResumeTracking && (
               <button
                 className='ssw-action-btn'
-                onClick={() => send({ type: 'RETRY' })}
+                disabled={!canRetryCurrent}
+                onClick={() => {
+                  if (!canRetry(actorRef.getSnapshot().context)) return
+                  actorRef.send({ type: 'RETRY' })
+                }}
+                type='button'
+              >
+                Resume Tracking
+              </button>
+            )}
+            {!hasStoppedTracking && canRetryCurrent && (
+              <button
+                className='ssw-action-btn'
+                onClick={() => actorRef.send({ type: 'RETRY' })}
                 type='button'
               >
                 Retry
@@ -197,7 +221,7 @@ export const StatusStep = ({ isPayment }: StatusStepProps) => {
             )}
             <button
               className='ssw-action-btn ssw-secondary'
-              onClick={() => send({ type: 'RESET' })}
+              onClick={() => actorRef.send({ type: 'RESET' })}
               type='button'
             >
               New Swap

@@ -1,7 +1,7 @@
 import { Box, Flex, Icon, Text } from '@chakra-ui/react'
 import { keyframes } from '@emotion/react'
 
-export const STEPS = ['Account', 'Verify', 'Profile', 'Wallet'] as const
+export const STEPS = ['Email', 'Profile', 'Wallet'] as const
 export type Step = (typeof STEPS)[number]
 
 const spin = keyframes`to { transform: rotate(360deg); }`

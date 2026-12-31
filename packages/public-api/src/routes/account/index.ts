@@ -4,9 +4,8 @@ import { accountLimiter, dataLimiter } from '../../middleware/rateLimit'
 import { proxyAccount } from './proxyAccount'
 import {
   AccountResponseSchema,
-  CodeRequestSchema,
-  CredentialsRequestSchema,
   EmailRequestSchema,
+  LoginRequestSchema,
   ProfileRequestSchema,
   SessionResponseSchema,
 } from './types'
@@ -14,24 +13,9 @@ import {
 export const accountRouter = Router()
 
 accountRouter.post(
-  '/sign-up',
+  '/login-link',
   accountLimiter,
-  proxyAccount({ method: 'POST', path: '/sign-up', request: CredentialsRequestSchema }),
-)
-accountRouter.post(
-  '/verify',
-  accountLimiter,
-  proxyAccount({
-    method: 'POST',
-    path: '/verify',
-    request: CodeRequestSchema,
-    response: SessionResponseSchema,
-  }),
-)
-accountRouter.post(
-  '/resend-code',
-  accountLimiter,
-  proxyAccount({ method: 'POST', path: '/resend-code', request: EmailRequestSchema }),
+  proxyAccount({ method: 'POST', path: '/login-link', request: EmailRequestSchema }),
 )
 accountRouter.post(
   '/login',
@@ -39,19 +23,9 @@ accountRouter.post(
   proxyAccount({
     method: 'POST',
     path: '/login',
-    request: CredentialsRequestSchema,
+    request: LoginRequestSchema,
     response: SessionResponseSchema,
   }),
-)
-accountRouter.post(
-  '/forgot-password',
-  accountLimiter,
-  proxyAccount({ method: 'POST', path: '/forgot-password', request: EmailRequestSchema }),
-)
-accountRouter.post(
-  '/reset-password',
-  accountLimiter,
-  proxyAccount({ method: 'POST', path: '/reset-password', request: CodeRequestSchema }),
 )
 accountRouter.post('/logout', dataLimiter, proxyAccount({ method: 'POST', path: '/logout' }))
 accountRouter.get(

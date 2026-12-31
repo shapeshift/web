@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 
 import { parseResponse, postJson } from '../lib/api'
@@ -8,7 +8,7 @@ import { API_BASE_URL } from '../lib/constants'
 const ACCOUNT_URL = `${API_BASE_URL}/account`
 const TOKEN_KEY = 'shapeshift.partner.accountToken'
 
-const SessionSchema = z.object({ token: z.string().nullable() })
+const SessionSchema = z.object({ token: z.string() })
 
 const AccountSchema = z.object({
   email: z.string(),
@@ -20,11 +20,6 @@ const AccountSchema = z.object({
 
 export type Account = z.infer<typeof AccountSchema>
 
-export interface Credentials {
-  email: string
-  password: string
-}
-
 export interface ProfileArgs {
   name: string
   partnerName: string
@@ -35,13 +30,8 @@ export interface UseAccountReturn {
   token: string | null
   account: Account | null | undefined
   error: Error | null
-  signUp: (credentials: Credentials) => Promise<void>
-  verify: (args: Credentials & { code: string }) => Promise<void>
-  resendCode: (email: string) => Promise<void>
-  // false when the email still has to be verified
-  login: (credentials: Credentials) => Promise<boolean>
-  forgotPassword: (email: string) => Promise<void>
-  resetPassword: (args: Credentials & { code: string }) => Promise<void>
+  sendLoginLink: (email: string) => Promise<void>
+  login: (linkToken: string) => Promise<void>
   updateProfile: (args: ProfileArgs) => Promise<void>
   linkWallet: (siweHeaders: Record<string, string>) => Promise<void>
   logout: () => void
@@ -61,13 +51,22 @@ const send = (
 
 export const useAccount = (): UseAccountReturn => {
   const queryClient = useQueryClient()
-  // Per tab: survives a refresh, gone when the tab closes
-  const [token, setTokenState] = useState<string | null>(() => sessionStorage.getItem(TOKEN_KEY))
+  // Kept in the browser until it expires or the partner logs out, as every login costs an email
+  const [token, setTokenState] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
 
   const setToken = useCallback((next: string | null): void => {
-    if (next) sessionStorage.setItem(TOKEN_KEY, next)
-    else sessionStorage.removeItem(TOKEN_KEY)
+    if (next) localStorage.setItem(TOKEN_KEY, next)
+    else localStorage.removeItem(TOKEN_KEY)
     setTokenState(next)
+  }, [])
+
+  // The link opens in a new tab: the one still waiting for it logs in too, and logging out applies to both
+  useEffect(() => {
+    const onStorage = (e: StorageEvent): void => {
+      if (e.key === TOKEN_KEY || e.key === null) setTokenState(localStorage.getItem(TOKEN_KEY))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [])
 
   const headers = useMemo((): Record<string, string> => {
@@ -93,22 +92,14 @@ export const useAccount = (): UseAccountReturn => {
     token,
     account: token ? query.data : null,
     error: query.error,
-    signUp: credentials => postJson(`${ACCOUNT_URL}/sign-up`, 'POST', credentials),
-    verify: async args => {
-      const session = await parseResponse(await send('/verify', 'POST', {}, args), SessionSchema)
-      setToken(session.token)
-    },
-    resendCode: email => postJson(`${ACCOUNT_URL}/resend-code`, 'POST', { email }),
-    login: async credentials => {
+    sendLoginLink: email => postJson(`${ACCOUNT_URL}/login-link`, 'POST', { email }),
+    login: async linkToken => {
       const session = await parseResponse(
-        await send('/login', 'POST', {}, credentials),
+        await send('/login', 'POST', {}, { token: linkToken }),
         SessionSchema,
       )
-      if (session.token) setToken(session.token)
-      return session.token !== null
+      setToken(session.token)
     },
-    forgotPassword: email => postJson(`${ACCOUNT_URL}/forgot-password`, 'POST', { email }),
-    resetPassword: args => postJson(`${ACCOUNT_URL}/reset-password`, 'POST', args),
     updateProfile: async args => {
       const account = await parseResponse(await send('/me', 'PATCH', headers, args), AccountSchema)
       queryClient.setQueryData(queryKey, account)

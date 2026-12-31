@@ -1,20 +1,19 @@
-import { Center, Flex, Spinner } from '@chakra-ui/react'
+import { Center, Flex, Spinner, Text } from '@chakra-ui/react'
 import { useAppKitAccount, useDisconnect } from '@reown/appkit/react'
 import { useState } from 'react'
 
 import { App } from '../../App'
-import type { Credentials } from '../../hooks/useAccount'
 import { useAccount } from '../../hooks/useAccount'
 import { useIsRegisteredWallet } from '../../hooks/useIsRegisteredWallet'
-import { AccountStep, LoginScreen, ResetScreen, VerifyStep } from './AuthScreens'
+import { useLoginLink } from '../../hooks/useLoginLink'
+import { LinkScreen, LoginScreen } from './AuthScreens'
 import { PortalLayout } from './PortalLayout'
 import { ProfileStep, SuccessScreen, WalletStep } from './SetupScreens'
-import type { Step } from './Stepper'
 import { Stepper } from './Stepper'
-import { ErrorText, PrimaryButton } from './ui'
+import { ErrorText, LinkButton, PrimaryButton } from './ui'
 
 // 'home' is where a visitor lands: login when signed out, the dashboard when signed in
-type Screen = 'home' | 'reset' | 'success' | Step
+type Screen = 'home' | 'Profile' | 'Wallet' | 'success'
 
 export const Portal = (): React.JSX.Element => {
   const account = useAccount()
@@ -23,7 +22,7 @@ export const Portal = (): React.JSX.Element => {
   const [screen, setScreen] = useState<Screen>('home')
   const walletToCheck = !account.token && isConnected && address ? address : ''
   const registeredQuery = useIsRegisteredWallet(walletToCheck)
-  const [credentials, setCredentials] = useState<Credentials | null>(null)
+  const { linkToken, clearLink } = useLoginLink()
 
   const goHome = (): void => setScreen('home')
 
@@ -33,13 +32,25 @@ export const Portal = (): React.JSX.Element => {
     if (isConnected) void disconnect()
   }
 
-  const handleCredentials = (next: Credentials): void => {
-    setCredentials(next)
-    setScreen('Verify')
+  if (linkToken) {
+    return (
+      <PortalLayout>
+        <Flex direction='column' w='full' maxW='408px'>
+          <LinkScreen
+            key={linkToken}
+            account={account}
+            linkToken={linkToken}
+            onDone={() => {
+              goHome()
+              clearLink()
+            }}
+          />
+        </Flex>
+      </PortalLayout>
+    )
   }
 
-  const isCheckingWallet =
-    screen === 'home' && walletToCheck !== '' && registeredQuery.data === undefined
+  const isCheckingWallet = walletToCheck !== '' && registeredQuery.data === undefined
 
   if ((account.token && !account.account) || isCheckingWallet) {
     const error = isCheckingWallet ? registeredQuery.error : account.error
@@ -60,10 +71,9 @@ export const Portal = (): React.JSX.Element => {
   }
 
   const profile = account.account
-  const isSignedOut = !profile
 
   // Existing partners keep signing in with their wallet alone; new ones have to sign up first
-  if (screen === 'home' && isSignedOut && registeredQuery.data) return <App />
+  if (!profile && registeredQuery.data) return <App />
 
   if (screen === 'home' && profile?.partnerName) {
     return (
@@ -75,55 +85,35 @@ export const Portal = (): React.JSX.Element => {
     )
   }
 
-  // A refresh between Verify and Profile lands here: signed in, profile still empty
-  const current: Screen = screen === 'home' && profile ? 'Profile' : screen
-
   const content = (() => {
-    switch (current) {
-      case 'Account':
-        return <AccountStep account={account} onDone={handleCredentials} onLogin={goHome} />
-      case 'Verify':
-        return credentials ? (
-          <VerifyStep
-            account={account}
-            credentials={credentials}
-            onDone={() => {
-              setCredentials(null)
-              goHome()
-            }}
-          />
-        ) : null
-      case 'Profile':
-        return <ProfileStep account={account} onDone={() => setScreen('Wallet')} />
+    // Whatever the screen, a session that ended leads back here
+    if (!profile) {
+      return <LoginScreen account={account} isUnknownWallet={registeredQuery.data === false} />
+    }
+    switch (screen) {
       case 'Wallet':
         return <WalletStep account={account} onDone={() => setScreen('success')} />
       case 'success':
         return <SuccessScreen onDone={goHome} />
-      case 'reset':
-        return <ResetScreen account={account} onLogin={goHome} />
       default:
-        return (
-          <LoginScreen
-            account={account}
-            isUnknownWallet={registeredQuery.data === false}
-            onUnverified={handleCredentials}
-            onSignUp={() => setScreen('Account')}
-            onForgot={() => setScreen('reset')}
-          />
-        )
+        return <ProfileStep account={account} onDone={() => setScreen('Wallet')} />
     }
   })()
 
-  const isStep =
-    current === 'Account' || current === 'Verify' || current === 'Profile' || current === 'Wallet'
+  const isStep = profile && screen !== 'success'
 
   return (
     <PortalLayout>
       <Flex direction='column' align='center' w='full' maxW='408px'>
-        {isStep && <Stepper current={current} />}
+        {isStep && <Stepper current={screen === 'Wallet' ? 'Wallet' : 'Profile'} />}
         <Flex direction='column' w='full'>
           {content}
         </Flex>
+        {isStep && (
+          <Text mt={6} fontSize='13px' textAlign='center' color='portal.muted'>
+            Signed in as {profile.email}. <LinkButton onClick={handleLogout}>Log out</LinkButton>
+          </Text>
+        )}
       </Flex>
     </PortalLayout>
   )

@@ -1,12 +1,9 @@
 import { z } from 'zod'
 
-const email = z.string().email().max(254)
-const password = z.string().min(1).max(128)
-const code = z.string().regex(/^\d{6}$/, 'Code must be 6 digits')
-
-export const EmailRequestSchema = z.object({ email })
-export const CredentialsRequestSchema = z.object({ email, password })
-export const CodeRequestSchema = z.object({ email, password, code })
+export const EmailRequestSchema = z.object({ email: z.string().email().max(254) })
+export const LoginRequestSchema = z.object({
+  token: z.string().regex(/^[a-zA-Z]{32}$/, 'Invalid login link'),
+})
 
 export const ProfileRequestSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
@@ -14,7 +11,7 @@ export const ProfileRequestSchema = z.object({
   telegram: z.string().max(33).optional(),
 })
 
-export const SessionResponseSchema = z.object({ token: z.string().nullable() })
+export const SessionResponseSchema = z.object({ token: z.string() })
 
 export const AccountResponseSchema = z.object({
   email: z.string(),

@@ -1,5 +1,5 @@
-import { Box, Flex } from '@chakra-ui/react'
-import { useAppKitAccount } from '@reown/appkit/react'
+import { Box, Button, Flex } from '@chakra-ui/react'
+import { useAppKit, useAppKitAccount } from '@reown/appkit/react'
 import { useMemo, useState } from 'react'
 
 import { ConfigBar } from './components/ConfigBar'
@@ -19,10 +19,22 @@ import { useAffiliateSwaps } from './hooks/useAffiliateSwaps'
 import { useSiweAuth } from './hooks/useSiweAuth'
 import { currentMonthKey, generatePeriods } from './lib/periods'
 
-export const App = (): React.JSX.Element => {
+interface AppProps {
+  // Wallet linked to the signed-in email account, used until a wallet is connected
+  accountAddress?: string
+  onSetupWallet?: () => void
+  onLogout?: () => void
+}
+
+export const App = ({
+  accountAddress = '',
+  onSetupWallet,
+  onLogout,
+}: AppProps): React.JSX.Element => {
   const [activeTab, setActiveTab] = useState<TabKey>('overview')
   const [selectedKey, setSelectedKey] = useState<string>(() => currentMonthKey())
 
+  const { open } = useAppKit()
   const { address, isConnected } = useAppKitAccount()
 
   const {
@@ -34,7 +46,7 @@ export const App = (): React.JSX.Element => {
     authHeaders,
   } = useSiweAuth()
 
-  const affiliateAddress = isConnected && address ? address : ''
+  const affiliateAddress = isConnected && address ? address : accountAddress
   const configQuery = useAffiliateConfig(affiliateAddress)
   const partnerCode = configQuery.data?.partnerCode ?? ''
 
@@ -56,11 +68,16 @@ export const App = (): React.JSX.Element => {
 
   return (
     <Layout>
-      <Header />
-      {!isConnected && (
+      <Header onLogout={onLogout} />
+      {!affiliateAddress && (
         <EmptyState>Connect your wallet to view your affiliate dashboard.</EmptyState>
       )}
-      {isConnected && affiliateAddress && (
+      {!affiliateAddress && onSetupWallet && (
+        <Button alignSelf='center' onClick={onSetupWallet}>
+          Finish wallet setup
+        </Button>
+      )}
+      {affiliateAddress && (
         <>
           {configQuery.data && <ConfigBar config={configQuery.data} />}
           <Flex
@@ -109,7 +126,7 @@ export const App = (): React.JSX.Element => {
                 isAuthenticated={isAuthenticated}
                 isAuthenticating={isAuthenticating}
                 authError={authError}
-                onSignIn={() => void signIn()}
+                onSignIn={() => void (isConnected ? signIn() : open())}
                 onSignOut={signOut}
                 onValidationError={message => actions.setMessage(message)}
               />

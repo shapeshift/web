@@ -18,6 +18,7 @@ import {
   swapRatesLimiter,
   swapStatusLimiter,
 } from './middleware/rateLimit'
+import { accountRouter } from './routes/account'
 import {
   addAffiliateMember,
   createAffiliate,
@@ -78,6 +79,8 @@ const startServer = async () => {
 
   v1Router.post('/auth/siwe/nonce', affiliateMutationLimiter, siweNonce)
   v1Router.post('/auth/siwe/verify', affiliateMutationLimiter, siweVerify)
+
+  v1Router.use('/account', accountRouter)
 
   v1Router.get('/chains', dataLimiter, getChains)
   v1Router.get('/chains/count', dataLimiter, getChainCount)

@@ -11,6 +11,8 @@ export const theme = extendTheme({
   fonts: {
     heading: '"DM Sans", -apple-system, BlinkMacSystemFont, sans-serif',
     body: '"DM Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+    portalHeading: '"Work Sans", "DM Sans", sans-serif',
+    portalBody: '"Inter", "DM Sans", sans-serif',
     mono: '"DM Mono", "SF Mono", monospace',
   },
   colors: {
@@ -54,6 +56,14 @@ export const theme = extendTheme({
       700: '#C74543',
       800: '#AE3C3B',
       900: '#923231',
+    },
+    portal: {
+      canvas: '#101214',
+      surface: 'rgba(188, 214, 240, 0.04)',
+      raised: 'rgba(161, 189, 217, 0.08)',
+      input: '#161a1d',
+      border: 'rgba(161, 189, 217, 0.08)',
+      muted: '#9fadbc',
     },
     success: '#4ade80',
     danger: '#f87171',

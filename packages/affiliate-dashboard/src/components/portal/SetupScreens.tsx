@@ -75,12 +75,20 @@ export const WalletStep = ({ account, onDone }: StepProps): React.JSX.Element =>
   const isUnregistered = isLinked && configQuery.isFetched && !configQuery.data
   const needsSignature = isConnected && !isRegistered && !siwe.isAuthenticated
 
+  // Another wallet starts clean: the previous one's error does not apply to it
+  useEffect(() => {
+    linkingAddress.current = null
+    setLinkError(null)
+  }, [address])
+
   // The signature proves the wallet; linking follows from it without a second click
   useEffect(() => {
     if (!siwe.isAuthenticated || isLinked || linkingAddress.current === address) return
     linkingAddress.current = address
     setLinkError(null)
-    linkWallet(siwe.authHeaders).catch((err: Error) => setLinkError(err.message))
+    linkWallet(siwe.authHeaders).catch((err: Error) => {
+      if (linkingAddress.current === address) setLinkError(err.message)
+    })
   }, [siwe.isAuthenticated, siwe.authHeaders, isLinked, address, linkWallet])
 
   const status = !isConnected

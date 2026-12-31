@@ -40,7 +40,7 @@ export const ProfileStep = ({ account, onDone }: StepProps): React.JSX.Element =
         label='Telegram handle'
         isOptional
         placeholder='@handle'
-        help="We'll only use this to reach you about support questions."
+        help="We'll use this for support and to tell you about new routes and chains."
         value={telegram}
         onChange={e => setTelegram(e.target.value)}
       />
